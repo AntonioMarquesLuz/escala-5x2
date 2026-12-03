@@ -37,3 +37,6 @@ test('nome nunca vira HTML', () => {
   for (const arq of listarArquivosDoSite().filter((a) => a.startsWith('js/')))
     assert.doesNotMatch(lerTexto(arq), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, arq);
 });
+test('o arquivo do domínio aponta para o endereço da ferramenta', () => {
+  assert.equal(lerTexto('CNAME').trim(), 'escala.esteniogroup.com.br');
+});
