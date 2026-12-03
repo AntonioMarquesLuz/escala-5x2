@@ -1,0 +1,9 @@
+{
+  "name": "escala-5x2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"testes/**/*.test.js\"",
+    "servir": "node testes/apoio/servir.mjs"
+  }
+}
