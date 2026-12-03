@@ -1,0 +1,215 @@
+/* tema.css — Taina Estenio · Gestão, Comunicação & Vendas
+   Pontos de quebra (escritos nas regras @media): 40rem e 64rem.
+   Página de impressão (escrita na regra @page): A4 landscape, margem de 10mm. */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- 1. MARCA (medido nos PNG; trocar aqui no rebranding) ---------- */
+  --cor-marca-verde: #293C36;
+  --cor-marca-creme: #EFEBE6;
+  --cor-marca-cinza: #818181; /* só marca-d'água e texto grande; não usar em texto normal */
+
+  /* ---------- 2. NEUTROS (mistura creme → verde em sRGB) ---------- */
+  --cor-neutro-0: #FFFFFF;
+  --cor-neutro-50: #F7F5F2;                   /* creme + 50% de branco */
+  --cor-neutro-100: var(--cor-marca-creme);
+  --cor-neutro-200: #DFDDD8;                  /* creme + 8% de verde */
+  --cor-neutro-300: #CBCCC6;                  /* creme + 18% de verde */
+  --cor-neutro-400: #AAAEA8;                  /* creme + 35% de verde */
+  --cor-neutro-600: #747E79;                  /* creme + 62% de verde */
+  --cor-neutro-700: #5A6862;                  /* creme + 75% de verde */
+  --cor-neutro-900: var(--cor-marca-verde);
+  --cor-neutro-950: #1F2D28;                  /* verde + 25% de preto */
+  --cor-neutro-975: #17211E;                  /* verde + 45% de preto */
+
+  /* ---------- 3. PAPÉIS DE COR ---------- */
+  --cor-fundo-pagina: var(--cor-neutro-100);
+  --cor-superficie: var(--cor-neutro-0);
+  --cor-superficie-sutil: var(--cor-neutro-50);
+  --cor-superficie-escura: var(--cor-neutro-900);
+
+  --cor-texto: var(--cor-neutro-900);
+  --cor-texto-secundario: var(--cor-neutro-700);
+  --cor-texto-sobre-escuro: var(--cor-neutro-100);
+  --cor-texto-secundario-sobre-escuro: var(--cor-neutro-300);
+
+  --cor-borda: var(--cor-neutro-300);
+  --cor-borda-controle: var(--cor-neutro-600);
+
+  --cor-foco: var(--cor-neutro-900);
+  --cor-foco-sobre-escuro: var(--cor-neutro-100);
+
+  --cor-primario-fundo: var(--cor-neutro-900);
+  --cor-primario-fundo-ao-passar: var(--cor-neutro-950);
+  --cor-primario-fundo-pressionado: var(--cor-neutro-975);
+  --cor-primario-texto: var(--cor-neutro-100);
+
+  --cor-secundario-fundo-ao-passar: var(--cor-neutro-200);
+  --cor-secundario-fundo-pressionado: var(--cor-neutro-300);
+
+  --cor-desabilitado-fundo: var(--cor-neutro-200);
+  --cor-desabilitado-texto: var(--cor-neutro-600);
+  --cor-desabilitado-borda: var(--cor-neutro-400);
+
+  --cor-chave-desligada: var(--cor-neutro-600);
+  --cor-chave-botao: var(--cor-neutro-0);
+  --cor-chave-botao-ligada: var(--cor-neutro-100);
+  --cor-chave-desabilitada: var(--cor-neutro-300);
+  --cor-chave-botao-desabilitada: var(--cor-neutro-50);
+
+  /* ---------- 4. ESTADOS (sempre com texto ou ícone junto) ---------- */
+  --cor-trabalho-fundo: #DCE8E1;
+  --cor-trabalho-texto: var(--cor-neutro-900);
+  --cor-trabalho-realce: #4F7566;
+
+  --cor-folga-fundo: var(--cor-neutro-100);
+  --cor-folga-texto: var(--cor-neutro-900);
+  --cor-folga-realce: var(--cor-neutro-600);
+
+  --cor-indisponivel-fundo: #EBE4EC;
+  --cor-indisponivel-texto: #5A3B60;
+  --cor-indisponivel-realce: #7E5A86;
+
+  --cor-erro-fundo: #F9E4DF;
+  --cor-erro-texto: #8C2B1D;
+  --cor-erro-realce: #B23A28;
+
+  --cor-aviso-fundo: #F8ECCB;
+  --cor-aviso-texto: #6B4A00;
+  --cor-aviso-realce: #A66F00;
+
+  --cor-informacao-fundo: #DFEAF0;
+  --cor-informacao-texto: #1F4E66;
+  --cor-informacao-realce: #2F6F8F;
+
+  --cor-sucesso-fundo: #DDEFD9;
+  --cor-sucesso-texto: #24602F;
+  --cor-sucesso-realce: #2F7D3E;
+
+  /* ---------- 5. WHATSAPP (única cor fora da marca) ---------- */
+  --cor-whatsapp-fundo: #25D366;
+  --cor-whatsapp-fundo-ao-passar: #1FBF5B;
+  --cor-whatsapp-texto: var(--cor-neutro-900);
+
+  /* ---------- 6. FONTES ---------- */
+  --fonte-titulo: "Sora", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fonte-texto: "Sora", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --peso-titulo: 600;
+  --peso-texto: 400;
+  --algarismos: tabular-nums;
+
+  --texto-pequeno: 0.875rem;
+  --texto-base: 1rem;
+  --texto-medio: 1.125rem;
+  --titulo-3: 1.25rem;
+  --titulo-2: 1.5rem;
+  --titulo-1: clamp(1.75rem, 1.45rem + 1.5vw, 2.25rem);
+
+  --altura-linha-titulo: 1.15;
+  --altura-linha-compacta: 1.3;
+  --altura-linha-texto: 1.5;
+  --espacamento-letras-pequeno: 0;
+
+  /* ---------- 7. ESPAÇO E MEDIDAS ---------- */
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --espaco-6: 2rem;
+  --espaco-7: 3rem;
+  --espaco-8: 4rem;
+
+  --alvo-toque-min: 2.75rem;
+  --altura-controle: 3rem;
+  --altura-linha-pessoa: 3.5rem;
+  --largura-campo-hora: 7.5rem;
+  --largura-leitura-max: 40rem;
+  --largura-conteudo-max: 72rem;
+
+  --tamanho-icone: 1.25rem;
+  --tamanho-icone-grande: 1.5rem;
+  --tamanho-caixa-marcar: 1.5rem;
+  --chave-largura: 3.25rem;
+  --chave-altura: 2rem;
+  --chave-botao: 1.5rem;
+
+  --cabecalho-altura: 3.5rem;
+  --cabecalho-altura-larga: 4rem;      /* a partir de 64rem de largura */
+  --logo-altura-cabecalho: 2.25rem;
+  --logo-nome-altura-min: 1.75rem;
+  --logo-completo-altura-min: 7rem;
+
+  /* ---------- 8. FORMA ---------- */
+  --raio-pequeno: 0.25rem;
+  --raio-medio: 0.5rem;
+  --raio-pilula: 999px;
+
+  --borda-fina: 1px;
+  --borda-media: 2px;
+  --borda-barra: 4px;
+  --foco-espessura: 3px;
+  --foco-afastamento: 2px;
+
+  --sombra-flutuante: 0 0.25rem 1rem rgb(41 60 54 / 0.16); /* verde da marca a 16% */
+
+  /* ---------- 9. MOVIMENTO ---------- */
+  --duracao-rapida: 120ms;
+  --duracao-media: 200ms;
+  --curva-saida: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- 10. IMPRESSÃO ---------- */
+  --impressao-tinta: #000000;
+  --impressao-papel: #FFFFFF;
+  --impressao-texto: 10pt;
+  --impressao-texto-pequeno: 8pt;
+  --impressao-titulo: 14pt;
+  --impressao-linha: 0.5pt;
+  --impressao-logo-altura: 10mm;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duracao-rapida: 0.01ms;
+    --duracao-media: 0.01ms;
+  }
+}
+
+@media print {
+  :root {
+    --cor-fundo-pagina: var(--impressao-papel);
+    --cor-superficie: var(--impressao-papel);
+    --cor-superficie-sutil: var(--impressao-papel);
+    --cor-texto: var(--impressao-tinta);
+    --cor-texto-secundario: var(--impressao-tinta);
+    --cor-borda: var(--impressao-tinta);
+    --cor-borda-controle: var(--impressao-tinta);
+
+    --cor-trabalho-fundo: var(--impressao-papel);
+    --cor-trabalho-texto: var(--impressao-tinta);
+    --cor-trabalho-realce: var(--impressao-tinta);
+    --cor-folga-fundo: var(--impressao-papel);
+    --cor-folga-texto: var(--impressao-tinta);
+    --cor-folga-realce: var(--impressao-tinta);
+    --cor-indisponivel-fundo: var(--impressao-papel);
+    --cor-indisponivel-texto: var(--impressao-tinta);
+    --cor-indisponivel-realce: var(--impressao-tinta);
+    --cor-erro-fundo: var(--impressao-papel);
+    --cor-erro-texto: var(--impressao-tinta);
+    --cor-erro-realce: var(--impressao-tinta);
+    --cor-aviso-fundo: var(--impressao-papel);
+    --cor-aviso-texto: var(--impressao-tinta);
+    --cor-aviso-realce: var(--impressao-tinta);
+
+    --sombra-flutuante: none;
+  }
+}
+
+@font-face {
+  font-family: "Sora";
+  src: url("../fontes/sora-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
