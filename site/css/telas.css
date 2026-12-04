@@ -23,7 +23,7 @@ main > .alerta:first-child { margin-top: 0; }
 .endereco { font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--texto-medio); overflow-wrap: anywhere; }
 
 /* Links soltos que a pessoa toca: altura de toque mínima */
-#tela > a { display: inline-flex; align-items: center; min-height: var(--alvo-toque-min); }
+#tela > a { display: inline-flex; align-items: center; min-height: var(--alvo-toque-min); margin-top: var(--espaco-2); }
 
 /* Pergunta de confirmação */
 .confirmacao {
@@ -97,8 +97,9 @@ main > .alerta:first-child { margin-top: 0; }
 #resultado > :is(p, .alerta), #veredito > :is(p, .alerta), #exemplo > :is(p, .alerta), .resumo-semana, .resumo-pessoas { max-width: var(--largura-leitura-max); }
 
 /* Passos Loja e Equipe */
-.indicador-passos ol { display: flex; gap: var(--espaco-2); margin: 0 0 var(--espaco-5); padding: 0; list-style: none; }
-.indicador-passos li { flex: 1 1 0; min-width: 0; }
+/* com texto grande os três passos não cabem numa linha: o que sobra desce, em vez de um nome passar por cima do outro */
+.indicador-passos ol { display: flex; flex-wrap: wrap; gap: var(--espaco-2); margin: 0 0 var(--espaco-5); padding: 0; list-style: none; }
+.indicador-passos li { flex: 1 1 0; }
 .indicador-passos a {
   display: flex; align-items: center; justify-content: center; min-height: var(--alvo-toque-min); padding: 0 var(--espaco-1);
   color: inherit; text-align: center; border-bottom: var(--borda-fina) solid var(--cor-borda);
@@ -113,7 +114,7 @@ main > .alerta:first-child { margin-top: 0; }
   background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
 .pessoa-texto { flex: 1 1 auto; min-width: 0; }
-.pessoa-cabecalho .nome, .pessoa-cabecalho .detalhe { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pessoa-cabecalho .nome, .pessoa-cabecalho .detalhe { display: block; overflow-wrap: anywhere; }
 .pessoa-cabecalho .nome { font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); }
 .pessoa-cabecalho .detalhe { font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .pessoa-cabecalho .acao { flex: none; font-size: var(--texto-pequeno); text-decoration: underline; }

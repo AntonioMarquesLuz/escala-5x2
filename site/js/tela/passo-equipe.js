@@ -200,6 +200,7 @@ function montarEntrada(ctx) {
     const mostrarBotao = () => document.getElementById('adicionar-pessoa')?.scrollIntoView({ block: 'nearest' });
     if (!podeAdicionar(ctx.dados.equipe, ctx.config)) {
       erro.textContent = textoDoErro('equipe-acima-do-limite', ctx.config);
+      nome.setAttribute('aria-describedby', erro.id);
       mostrarBotao();
       return;
     }

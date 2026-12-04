@@ -27,7 +27,13 @@ function barraDaSemana(ctx, semana, periodo) {
 
 function abas(ctx, m, abertos, atual) {
   const proximo = (de, passo) => { let i = de; do i = (i + passo + 7) % 7; while (!abertos[i]); return i; };
-  const escolher = (i) => { ctx.tela.dia = i; ctx.redesenhar(); document.getElementById(`aba-${i}`)?.focus({ preventScroll: true }); };
+  // o redesenho recria a barra no começo; quando ela rola de lado (texto grande), a aba escolhida é trazida para a vista
+  const escolher = (i) => {
+    ctx.tela.dia = i; ctx.redesenhar();
+    const aba = document.getElementById(`aba-${i}`);
+    aba?.focus({ preventScroll: true });
+    aba?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
   return el('div', { class: 'abas', role: 'tablist', 'aria-label': 'Dias da semana' }, m.dias.map((d, i) => {
     const notas = [d.feriado && 'feriado', !abertos[i] && 'sem expediente'].filter(Boolean);
     return el('button', {

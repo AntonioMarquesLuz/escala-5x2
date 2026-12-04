@@ -17,12 +17,15 @@ body {
 }
 h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); line-height: var(--altura-linha-titulo); margin: 0 0 var(--espaco-3); }
 h1 { font-size: var(--titulo-1); }
-h2 { font-size: var(--titulo-2); }
+h2 { font-size: var(--titulo-2); overflow-wrap: anywhere; }
 h3 { font-size: var(--titulo-3); }
 p { margin: 0 0 var(--espaco-3); }
 img { max-width: 100%; }
 [hidden] { display: none !important; } /* as classes de botão e alerta definem display com a mesma força e anulariam o atributo */
 main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 auto; padding: var(--espaco-5) var(--espaco-4); }
+
+/* Link com a cor do texto em volta: o azul do navegador não é um par do DESIGN §3.4 */
+a { color: inherit; }
 
 /* Foco (§6): nunca removido */
 :focus-visible { outline: var(--foco-espessura) solid var(--cor-foco); outline-offset: var(--foco-afastamento); }
@@ -34,6 +37,7 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
   padding: var(--espaco-2) var(--espaco-4);
   background: var(--cor-superficie); color: var(--cor-texto);
   border-radius: var(--raio-pequeno);
+  display: inline-flex; align-items: center; min-height: var(--alvo-toque-min);
   transform: translateY(-300%);
 }
 .pular:focus { transform: none; z-index: 10; }
@@ -69,7 +73,7 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
   padding: 0 var(--espaco-5);
   border: var(--borda-media) solid transparent; border-radius: var(--raio-pequeno);
   font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--texto-base);
-  text-decoration: none; cursor: pointer;
+  text-decoration: none; cursor: pointer; max-width: 100%; text-align: center; overflow-wrap: anywhere;
   transition: background-color var(--duracao-rapida) var(--curva-saida);
 }
 .botao-primario { background: var(--cor-primario-fundo); color: var(--cor-primario-texto); border-color: var(--cor-primario-fundo); }
@@ -131,7 +135,7 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
 .chave .estado { min-width: var(--espaco-6); font-size: var(--texto-pequeno); }
 
 /* §6.8 Abas */
-.abas { display: flex; position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--espaco-4)); background: var(--cor-fundo-pagina); border-bottom: var(--borda-fina) solid var(--cor-borda); }
+.abas { display: flex; overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--espaco-4)); background: var(--cor-fundo-pagina); border-bottom: var(--borda-fina) solid var(--cor-borda); }
 .abas [role="tab"] {
   position: relative; flex: 1 1 0; min-width: var(--alvo-toque-min); min-height: var(--altura-controle);
   padding: 0; background: transparent; color: var(--cor-texto); border: 0;
@@ -141,6 +145,13 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
 .abas [role="tab"][aria-selected="true"] { background: var(--cor-primario-fundo); color: var(--cor-primario-texto); }
 .abas [role="tab"]:focus-visible { outline-offset: calc(-1 * var(--foco-espessura)); }
 .abas [role="tab"][aria-disabled="true"] { color: var(--cor-desabilitado-texto); cursor: not-allowed; }
+@media (forced-colors: active) {
+  .abas [role="tab"][aria-selected="true"] { border-bottom: var(--borda-barra) solid Highlight; }
+  .chave input { border: var(--borda-media) solid ButtonText; background: Canvas; }
+  .chave input::before { background: ButtonText; }
+  .chave input:checked { background: Highlight; }
+  .chave input:checked::before { background: HighlightText; }
+}
 .abas .marca-erro { position: absolute; top: var(--espaco-1); right: var(--espaco-1); color: var(--cor-erro-realce); }
 
 /* §6.9 Cartão do dia */
@@ -165,6 +176,9 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
 .tabela-semanal caption { text-align: left; padding: var(--espaco-2) 0; font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); }
 .tabela-semanal th, .tabela-semanal td { padding: var(--espaco-2) var(--espaco-3); text-align: left; border-bottom: var(--borda-fina) solid var(--cor-borda); }
 .tabela-semanal thead th { position: sticky; top: 0; background: var(--cor-fundo-pagina); font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); }
+/* nome comprido sem espaço quebra em qualquer letra; a largura mínima impede que a coluna encolha até quebrar palavra comum */
+.tabela-semanal tbody th, .tabela-semanal tr.total td { overflow-wrap: anywhere; }
+.tabela-semanal tbody th { min-width: var(--largura-coluna-pessoa-min); }
 .tabela-semanal tbody th { position: sticky; left: 0; background: inherit; font-weight: var(--peso-titulo); }
 .tabela-semanal tbody tr:nth-child(odd) { background: var(--cor-superficie); }
 .tabela-semanal tbody tr:nth-child(even) { background: var(--cor-superficie-sutil); }
