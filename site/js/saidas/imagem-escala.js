@@ -115,7 +115,7 @@ export function desenharFolha(canvas, folha) {
   const xr = MARGEM + ctx.measureText('Responsável: ').width;
   if (folha.rodape.responsavel) texto(ctx, folha.rodape.responsavel, xr, yr + 26, { largura: metade - (xr - MARGEM) - 30 });
   else { ctx.beginPath(); ctx.moveTo(xr, yr + 28); ctx.lineTo(MARGEM + metade - 30, yr + 28); ctx.stroke(); }
-  texto(ctx, `Vigência: ${folha.rodape.vigencia}`, MARGEM + metade, yr + 26, { largura: metade });
+  texto(ctx, folha.rodape.vigencia, MARGEM + metade, yr + 26, { largura: metade });
   texto(ctx, folha.rodape.aviso, MARGEM, yr + 58, { largura });
   texto(ctx, folha.rodape.assinatura, MARGEM, yr + 90, { largura });
 }

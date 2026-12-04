@@ -1,4 +1,6 @@
 // Medidas e divisão em partes da folha impressa por imagem. Módulo puro: sem DOM nem canvas.
+import { CONFIG } from '../config.js';
+import { ROTULOS } from '../motor/apresentacao.js';
 
 /** @typedef {{ titulo: string, loja: string, periodo: string,
  *    parte: { n: number, de: number } | null,
@@ -48,4 +50,26 @@ export function partirEmPartes(folha) {
   }
   if (grupos.length === 1) return [{ ...folha, parte: null, linhas: grupos[0] }];
   return grupos.map((linhas, i) => ({ ...folha, parte: { n: i + 1, de: grupos.length }, linhas }));
+}
+
+/** Folha da semana a partir do modelo da tela. @returns {Folha} */
+export function folhaDaSemana(nomeDaLoja, modelo, semana, config = CONFIG) {
+  const { periodo, dias } = modelo;
+  const juntar = (nomes) => (nomes.length ? nomes.join(', ') : '—');
+  return {
+    titulo: 'Escala semanal', loja: nomeDaLoja, periodo: `Semana ${semana + 1} · ${periodo.inicio} a ${periodo.fim}`, parte: null,
+    colunas: dias.map((d) => ({ rotulo: `${d.curto} ${d.data}`, feriado: d.feriado })),
+    linhas: modelo.pessoas.map((p, i) => ({
+      nome: p.nome, funcao: dias[0].linhas[i].funcao, noturno: p.linhaNoturna,
+      celulas: dias.map((d) => {
+        const l = d.linhas[i];
+        return l.tipo === 'trabalho' ? (l.almoco ? [l.horario, l.almoco] : [l.horario]) : [ROTULOS[l.tipo]];
+      }),
+    })),
+    trabalhando: dias.map((d) => d.trabalhando), abre: dias.map((d) => juntar(d.abre)), fecha: dias.map((d) => juntar(d.fecha)),
+    rodape: {
+      responsavel: '', vigencia: `Vigência: ${periodo.inicioCompleto} a ${periodo.fimCompleto}`,
+      aviso: config.textos.avisoCurto, assinatura: 'Taina Estenio — Gestão, Comunicação & Vendas',
+    },
+  };
 }

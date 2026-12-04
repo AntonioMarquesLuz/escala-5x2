@@ -27,7 +27,7 @@ export function amostra(pessoas, { noturno = false } = {}) {
     abre: DIAS.map((_, d) => primeiro(d)),
     fecha: DIAS.map((_, d) => ultimo(d)),
     rodape: {
-      responsavel: '', vigencia: '07/12/2026 a 03/01/2027',
+      responsavel: '', vigencia: 'Vigência: 07/12/2026 a 03/01/2027',
       aviso: 'Guia: confirme com o contador e o sindicato.',
       assinatura: 'Taina Estenio — Gestão, Comunicação & Vendas · gerada em 03/12/2026',
     },
