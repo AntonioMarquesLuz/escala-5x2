@@ -152,3 +152,13 @@ test('validarDados não muda o que recebe', () => {
   const bom = dadosComEscala(), ruim = dadosVazios(); ruim.equipe = [pessoa('p1', { carga: 41 })];
   for (const d of [bom, ruim]) { const antes = structuredClone(d); validarDados(d); assert.deepEqual(d, antes); }
 });
+test('a marca de ajuste manual passa; qualquer outro valor sai', () => {
+  const d = dadosComEscala(); d.escala.ajustada = true;
+  assert.deepEqual(validarDados(d), { ok: true, dados: d });
+  for (const outro of [false, 1, 'sim', null]) {
+    d.escala.ajustada = outro;
+    const r = validarDados(d);
+    assert.equal(r.ok, true);
+    assert.equal('ajustada' in r.dados.escala, false, String(outro));
+  }
+});

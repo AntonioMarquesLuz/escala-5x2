@@ -4,6 +4,7 @@ import { validarLoja } from '../dados/loja.js';
 import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
 import { hhmm, medirTurno } from '../motor/tempo.js';
 import { alerta, limparAvisos } from './avisos.js';
+import { abrirAjuste } from './ajuste.js';
 import { pedirCopia, salvarCopia } from './copia.js';
 import { confirmar, el, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, marcar } from './horario.js';
@@ -109,7 +110,8 @@ function resultado(ctx, s, entradas) {
   return [
     el('h2', { id: 'resultado-titulo', tabindex: '-1' },
       `Escala de ${periodoDaSemana(opcoes.primeiraSemana, 0).inicioCompleto} a ${periodoDaSemana(opcoes.primeiraSemana, ctx.config.limites.semanas - 1).fimCompleto}`),
-    ...montarVista(ctx, entradas, escala.turnos, { aoTocarNoDia: s.podeAjustar ? emConstrucao(ctx) : undefined }),
+    s.podeAjustar && el('p', { id: 'ajuste-dica', class: 'ajuda' }, 'Toque no dia de uma pessoa para trocar folga e trabalho ou mudar o horário.'),
+    ...montarVista(ctx, entradas, escala.turnos, { aoTocarNoDia: s.podeAjustar ? (pessoaId, dia) => abrirAjuste(ctx, pessoaId, dia) : undefined }),
     ...(s.podeAjustar ? conferencia(ctx, s, entradas) : []),
     el('h2', { id: 'saidas-titulo' }, 'Salvar e levar'),
     s.lembrarDeSalvarCopia && alerta('Salve uma cópia: a equipe como está agora ainda não foi guardada em arquivo.', 'info'),

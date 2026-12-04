@@ -52,9 +52,9 @@ main > .alerta:first-child { margin-top: 0; }
 .pico { align-items: flex-end; margin-bottom: var(--espaco-3); }
 .dia-horario > button { margin-bottom: var(--espaco-2); }
 .pico > .campo:not(.campo-hora) { width: var(--largura-campo-hora); }
-.dia-horario > .erro, .fecha-almoco > .erro { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
-.dia-horario > .ajuda, .fecha-almoco > .ajuda, .atalhos .ajuda { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
-.dia-horario > .erro:empty, .dia-horario > .ajuda:empty, .fecha-almoco > .erro:empty, .fecha-almoco > .ajuda:empty { margin: 0; }
+.dia-horario > .erro, .fecha-almoco > .erro, .ajuste > .erro { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
+.dia-horario > .ajuda, .fecha-almoco > .ajuda, .atalhos .ajuda, .ajuste .ajuda, #ajuste-dica { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+.dia-horario > .erro:empty, .dia-horario > .ajuda:empty, .fecha-almoco > .erro:empty, .fecha-almoco > .ajuda:empty, .ajuste > .erro:empty, .ajuste > .ajuda:empty { margin: 0; }
 .fecha-almoco { margin: var(--espaco-2) 0 var(--espaco-4); }
 
 /* Vista da escala */
@@ -140,3 +140,10 @@ main > .alerta:first-child { margin-top: 0; }
 .alerta ul { margin: 0; padding-left: var(--espaco-4); }
 .alerta li + li { margin-top: var(--espaco-1); }
 .alerta a { display: flex; align-items: center; width: fit-content; min-height: var(--alvo-toque-min); color: inherit; }
+
+/* Ajuste manual */
+/* no alto, para a chave não se mover quando as horas aparecem; lado estreito, para dois campos de hora caberem lado a lado a 320 px */
+.ajuste { margin-top: var(--espaco-4); padding-inline: var(--espaco-4); }
+.ajuste > * + * { margin-top: var(--espaco-3); }
+.ajuste > .erro:empty, .ajuste > .ajuda:empty { margin-top: 0; }
+#ajuste-almoco-horas { margin-top: var(--espaco-3); }

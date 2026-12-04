@@ -115,7 +115,7 @@ function escalaValida(e, ids) {
     }
     return { pessoaId: t.pessoaId, dia, inicio, fim, intervalo, manual: booleano(t.manual) };
   });
-  return { entradas: e.entradas, turnos };
+  return e.ajustada === true ? { entradas: e.entradas, turnos, ajustada: true } : { entradas: e.entradas, turnos };
 }
 
 export function validarDados(obj, config = CONFIG) {

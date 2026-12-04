@@ -1,0 +1,92 @@
+// Ajuste manual de um dia da escala. Puro: sem DOM, sem armazenamento, e nunca muda o que recebe.
+import { CONFIG } from '../config.js';
+import { tetoDiarioMin } from '../motor/limites.js';
+import { arredondarNaGrade } from './loja.js';
+
+const doDia = (dados, pessoaId, dia) => dados.escala.turnos.find((t) => t.pessoaId === pessoaId && t.dia === dia);
+// a marca não mexe em `entradas`: ajustar não desatualiza a escala
+const comTurnos = (dados, turnos) => ({ ...dados, escala: { ...dados.escala, turnos, ajustada: true } });
+
+/** Quem passa por cima do fechamento para o almoço almoça no fechamento; senão null. */
+function fechamentoDeQuem(loja, inicio, fim) {
+  const f = loja.fechaAlmoco;
+  return f !== null && f.inicio < f.fim && inicio < f.inicio && fim > f.fim ? { inicio: f.inicio, fim: f.fim } : null;
+}
+
+/** O almoço no meio do trabalho, na grade. Não confere se cabe. */
+export function almocoPadrao(loja, inicio, fim, config = CONFIG) {
+  const duracao = loja.almocoRevezamento, { gradeMin } = config.limites;
+  const antes = Math.floor((fim - inicio - duracao) / 2 / gradeMin) * gradeMin;
+  return { inicio: inicio + antes, fim: inicio + antes + duracao };
+}
+
+export function turnoSugerido(dados, pessoaId, dia, config = CONFIG) {
+  const { loja } = dados, { gradeMin, seguidasMaxMin } = config.limites;
+  const semana = Math.floor(dia / 7);
+  const daSemana = dados.escala.turnos.filter((t) => t.pessoaId === pessoaId && Math.floor(t.dia / 7) === semana).sort((a, b) => a.dia - b.dia);
+  let inicio, fim, intervalo;
+  if (daSemana.length > 0) {
+    const grupos = new Map();
+    for (const t of daSemana) {
+      const chave = JSON.stringify([t.inicio, t.fim, t.intervalo === null ? null : [t.intervalo.inicio, t.intervalo.fim]]);
+      grupos.set(chave, { t, n: (grupos.get(chave)?.n ?? 0) + 1 });
+    }
+    let melhor = null;
+    for (const g of grupos.values()) if (melhor === null || g.n > melhor.n) melhor = g;
+    ({ inicio, fim } = melhor.t);
+    intervalo = melhor.t.intervalo === null ? null : { ...melhor.t.intervalo };
+    intervalo = fechamentoDeQuem(loja, inicio, fim) ?? intervalo;
+  } else {
+    const { abre, fecha } = loja.dias[dia % 7];
+    const pessoa = dados.equipe.find((p) => p.id === pessoaId);
+    const trabalho = Math.floor(tetoDiarioMin(pessoa, dados.opcoes, semana, config) / gradeMin) * gradeMin;
+    inicio = abre;
+    fim = inicio + trabalho + loja.almocoRevezamento;
+    if (fecha > inicio && fim > fecha) fim = fecha;
+    intervalo = fechamentoDeQuem(loja, inicio, fim)
+      ?? (fim - inicio > seguidasMaxMin ? almocoPadrao(loja, inicio, fim, config) : null);
+  }
+  return { pessoaId, dia, inicio, fim, intervalo, manual: true };
+}
+
+/** O rascunho que o diálogo edita. Só cópias: mexer nele nunca mexe nos dados. */
+export function rascunhoDoDia(dados, pessoaId, dia, config = CONFIG) {
+  const atual = doDia(dados, pessoaId, dia);
+  const fonte = atual ?? turnoSugerido(dados, pessoaId, dia, config);
+  return {
+    trabalha: atual !== undefined, inicio: fonte.inicio, fim: fonte.fim, comAlmoco: fonte.intervalo !== null,
+    almoco: fonte.intervalo ? { ...fonte.intervalo } : almocoPadrao(dados.loja, fonte.inicio, fonte.fim, config),
+  };
+}
+
+export function virarFolga(dados, pessoaId, dia) {
+  if (!doDia(dados, pessoaId, dia)) return dados;
+  return comTurnos(dados, dados.escala.turnos.filter((t) => !(t.pessoaId === pessoaId && t.dia === dia)));
+}
+
+export function virarTrabalho(dados, pessoaId, dia, config = CONFIG) {
+  if (doDia(dados, pessoaId, dia)) return dados;
+  return comTurnos(dados, [...dados.escala.turnos, turnoSugerido(dados, pessoaId, dia, config)]);
+}
+
+export function mudarTurno(dados, pessoaId, dia, novo, config = CONFIG) {
+  const { noiteInicio, noiteFim } = config.limites;
+  const redondo = (v) => arredondarNaGrade(v, config);
+  const e = redondo(novo.inicio), s = redondo(novo.fim);
+  const ia = novo.intervalo && redondo(novo.intervalo.inicio), ib = novo.intervalo && redondo(novo.intervalo.fim);
+  const arredondado = e.mudou || s.mudou || Boolean(novo.intervalo && (ia.mudou || ib.mudou));
+  const { valor: inicio } = e, { valor: fim } = s;
+  const fora = (v) => v < noiteFim || v > noiteInicio;
+  if (!config.noturno && (fora(inicio) || fora(fim))) return { ok: false, erro: 'noturno-em-breve' };
+  if (fim <= inicio) return { ok: false, erro: 'fim-antes-do-inicio' };
+  let intervalo = fechamentoDeQuem(dados.loja, inicio, fim);
+  if (intervalo === null && novo.intervalo !== null) {
+    if (!(inicio < ia.valor && ia.valor < ib.valor && ib.valor < fim)) return { ok: false, erro: 'intervalo-fora-do-turno' };
+    intervalo = { inicio: ia.valor, fim: ib.valor };
+  }
+  const turno = { pessoaId, dia, inicio, fim, intervalo, manual: true };
+  const turnos = doDia(dados, pessoaId, dia)
+    ? dados.escala.turnos.map((t) => (t.pessoaId === pessoaId && t.dia === dia ? turno : t))
+    : [...dados.escala.turnos, turno];
+  return { ok: true, dados: comTurnos(dados, turnos), arredondado };
+}

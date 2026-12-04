@@ -24,6 +24,8 @@ test('os textos dos erros', () => {
     'almoco-longo': 'fechamento de mais de 2h não é aceito: a CLT pede acordo escrito para intervalo maior',
     'noturno-em-breve': 'horário noturno chega numa próxima atualização',
     'equipe-acima-do-limite': 'a equipe pode ter no máximo 30 pessoas',
+    'fim-antes-do-inicio': 'a saída precisa ser depois da entrada',
+    'intervalo-fora-do-turno': 'o almoço precisa ficar dentro do turno e terminar depois de começar',
   };
   for (const [codigo, texto] of Object.entries(esperado)) assert.equal(textoDoErro(codigo, CONFIG), texto, codigo);
 });

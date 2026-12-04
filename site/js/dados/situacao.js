@@ -21,7 +21,7 @@ export function situacaoDaEscala(dados, hoje, config = CONFIG) {
   return {
     podeGerar: porQueNao === null, porQueNao, temEscala, desatualizada,
     podeAjustar: temEscala && !desatualizada && !suspenso,
-    temAjusteManual: temEscala && dados.escala.turnos.some((t) => t.manual),
+    temAjusteManual: temEscala && (dados.escala.ajustada === true || dados.escala.turnos.some((t) => t.manual)),
     achados, podeSair: temEscala && bloqueios.length === 0, bloqueios,
     semanaSugerida: segundaPadrao(hoje),
     primeiraSemanaNoPassado: temEscala && dados.opcoes.primeiraSemana < segundaEmCurso(hoje),

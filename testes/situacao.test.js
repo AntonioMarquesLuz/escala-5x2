@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
 import { assinaturaDasEntradas, dadosVazios, escalaDesatualizada } from '../site/js/dados/formato.js';
 import { gerar, situacaoDaEscala } from '../site/js/dados/situacao.js';
+import { virarFolga } from '../site/js/dados/ajuste.js';
 
 const dia14 = new Date(2026, 11, 14, 9);
 test('equipe vazia, ou toda fora da escala, não gera', () => {
@@ -96,4 +97,13 @@ test('situacaoDaEscala e gerar não mudam os dados recebidos', () => {
 });
 test('a tela do passo Escala carrega sem DOM', async () => {
   assert.equal(typeof (await import('../site/js/tela/passo-escala.js')).montar, 'function');
+});
+test('folga feita à mão conta como ajuste manual, e gerar tira a marca', () => {
+  const d = dadosComEscala();
+  const dia = d.escala.turnos.find((t) => t.pessoaId === 'p1').dia;
+  const f = virarFolga(d, 'p1', dia);
+  assert.equal(f.escala.turnos.some((t) => t.manual), false);
+  assert.equal(situacaoDaEscala(f, dia14).temAjusteManual, true);
+  assert.equal('ajustada' in gerar(f).escala, false);
+  assert.equal(situacaoDaEscala(gerar(f), dia14).temAjusteManual, false);
 });

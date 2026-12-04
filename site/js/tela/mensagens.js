@@ -26,6 +26,8 @@ export function textoDoErro(erro, config = CONFIG) {
     'almoco-longo': `fechamento de mais de ${formatarMinutos(almocoMaxMin)} não é aceito: a CLT pede acordo escrito para intervalo maior`,
     'noturno-em-breve': config.textos.noturnoEmBreve,
     'equipe-acima-do-limite': `a equipe pode ter no máximo ${equipeMax} pessoas`,
+    'fim-antes-do-inicio': 'a saída precisa ser depois da entrada',
+    'intervalo-fora-do-turno': 'o almoço precisa ficar dentro do turno e terminar depois de começar',
   }[erro];
 }
 
