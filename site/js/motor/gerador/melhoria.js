@@ -96,7 +96,8 @@ export function melhorar(entradas, turnos, config = CONFIG) {
       fimMax: proximo ? Math.min(lim.fimMax, (proximo.dia - dia) * 1440 + proximo.inicio - descansoMin) : lim.fimMax,
     };
     while (lim.maxTrab7 >= lim.minTrabMin * 7 && lim.inicioMin + lim.minTrabMin <= lim.fimMax) {
-      const e = melhorTurno(c, i, dia, lim, U);      if (!e || e.ganho <= 0) return false;
+      const e = melhorTurno(c, i, dia, lim, U);
+      if (!e || e.ganho <= 0) return false;
       const turno = { dia, inicio: e.inicio, fim: e.fim, intervalo: e.ls < 0 ? null : { inicio: e.ls, fim: e.le } };
       const outra = [...antes, turno, ...depois];
       if (turnoAceito(c, i, dia, turno, lim) && refazer(i, outra)) { aplicar(i, outra, null, turno); return true; }

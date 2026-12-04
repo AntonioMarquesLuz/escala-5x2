@@ -25,7 +25,7 @@ export function jornadaDoDia(loja, diaSemana) {
 export const trabalhoMinimo = (trabalho, jornada, turnoMinimoMin) =>
   trabalho >= turnoMinimoMin || (jornada < turnoMinimoMin && trabalho === jornada);
 
-const trechosDe =(t) => (t.intervalo ? [[t.inicio, t.intervalo.inicio], [t.intervalo.fim, t.fim]] : [[t.inicio, t.fim]]);
+const trechosDe = (t) => (t.intervalo ? [[t.inicio, t.intervalo.inicio], [t.intervalo.fim, t.fim]] : [[t.inicio, t.fim]]);
 
 // Dentro do horário do dia de funcionamento e sem minuto de trabalho dentro do fechamento.
 export function dentroDoHorario(t, loja) {
@@ -62,7 +62,7 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
   const comErro = new Set(conferir(entradas, turnos, config).filter(ehErro).map((a) => a.pessoaId));
   const lojaFechada = { ...loja, dias: loja.dias.map((d) => ({ ...d, aberto: false })) };
 
-  // Devolve a escala nova, ou os erros da conferência (lista), ou null por outro motivo.
+  // Devolve { novos } com a escala nova, ou a lista de erros da conferência, ou null por outro motivo.
   const conta = (p, velho, novo) => {
     if (!dentroDoHorario(novo, loja) || tocaNaoPode(p, novo)) return null;
     const semana = Math.floor(novo.dia / 7);
@@ -72,9 +72,9 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
     const erros = conferir({ loja: lojaFechada, equipe: [p], opcoes }, [...meus, novo], config).filter(ehErro);
     if (erros.length > 0) return erros;
     const novos = velho ? turnos.map((t) => (t === velho ? novo : t)) : [...turnos, novo];
-    return calcularCobertura(loja, novos).faltaTotalMin < antes.faltaTotalMin ? novos : null;
+    return calcularCobertura(loja, novos).faltaTotalMin < antes.faltaTotalMin ? { novos } : null;
   };
-  const escala = (r) => (r && !Array.isArray(r) ? r : null);
+  const escala = (r) => (r && !Array.isArray(r) ? r.novos : null);
 
   for (const p of equipe) {
     if (p.foraDaEscala || [...comErro].some((id) => id !== p.id)) continue;
@@ -105,7 +105,7 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
       // todo erro salvo seis-horas-seguidas depende só de dia, começo, fim, trabalho e duração do intervalo,
       // iguais em todas as posições do intervalo, e recusa as outras posições.
       const atalho = !comErro.has(p.id);
-      dia: for (let a = d.abre; a < d.fecha; a += gradeMin) {
+      comecos: for (let a = d.abre; a < d.fecha; a += gradeMin) {
         for (let b = a + gradeMin; b <= d.fecha; b += gradeMin) {
           // Nenhum minuto faltando entre a e b: nenhum turno dentro de [a, b) diminui a falta.
           if (!cobreFalta(dia, a, b)) continue;
@@ -131,8 +131,8 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
             if (!trabalhoMinimo(trabalho, jornada, turnoMinimoMin)) continue;
             if (!trechosDe(t).some(([x, y]) => cobreFalta(dia, x, y))) continue;
             const r = conta(p, null, t);
-            if (!Array.isArray(r)) { if (r) return r; continue; }
-            if (atalho && r.some((e) => e.regra === 'dias-seguidos')) break dia;
+            if (!Array.isArray(r)) { if (r) return r.novos; continue; }
+            if (atalho && r.some((e) => e.regra === 'dias-seguidos')) break comecos;
             if (atalho && diurno && r.some((e) => e.regra !== 'seis-horas-seguidas')) break;
           }
         }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entradasSorteadas } from './apoio/sorteio.js';
+import { entradasSorteadas, FORCADAS } from './apoio/sorteio.js';
 
 const SEMENTES = Array.from({ length: 300 }, (_, i) => i + 1);
 const naGrade = (m) => Number.isInteger(m) && m % 30 === 0;
@@ -56,13 +56,14 @@ test('sorteio diurno: as duas formas de loja e as cinco situações forçadas ap
   assert.ok(todas.some((e) => e.loja.horarioPorDia) && todas.some((e) => !e.loja.horarioPorDia));
   const abertos = (e) => [0, 1, 2, 3, 4, 5, 6].filter((w) => e.loja.dias[w].aberto);
   const situacoes = {
-    'mesmo não pode': (e) => abertos(e).some((w) => e.equipe.every((p) => p.naoPode.includes(w))),
-    'dia de 2h': (e) => abertos(e).some((w) => e.loja.dias[w].fecha - e.loja.dias[w].abre === 120),
-    'carga 4': (e) => e.equipe.every((p) => p.carga === 4),
-    'pico maior que a equipe': (e) => e.loja.dias.some((d) => d.picos.some((p) => p.pessoas > e.equipe.length)),
-    'equipe de 1': (e) => e.equipe.length === 1,
+    'mesmo-nao-pode': (e) => abertos(e).some((w) => e.equipe.every((p) => p.naoPode.includes(w))),
+    'dia-de-2h': (e) => abertos(e).some((w) => e.loja.dias[w].fecha - e.loja.dias[w].abre === 120),
+    'carga-4': (e) => e.equipe.every((p) => p.carga === 4),
+    'pico-maior-que-a-equipe': (e) => e.loja.dias.some((d) => d.picos.some((p) => p.pessoas > e.equipe.length)),
+    'equipe-de-1': (e) => e.equipe.length === 1,
   };
-  for (const [nome, aparece] of Object.entries(situacoes)) assert.ok(todas.some(aparece), nome);
+  // A semente 25 * (k + 1) é a que o sorteio força na situação FORCADAS[k].
+  FORCADAS.forEach((nome, k) => assert.ok(situacoes[nome](todas[25 * (k + 1) - 1]), nome));
 });
 
 test('sorteio noturno: loja 24 horas, fechamento depois da meia-noite e quem não trabalha à noite', () => {

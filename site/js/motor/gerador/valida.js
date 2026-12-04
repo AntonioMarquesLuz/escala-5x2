@@ -80,9 +80,6 @@ function validasDoIntervalo(est, dia, inicioAbs, config) {
   return { dias, validas: Math.min(dias.length, Math.max(0, Math.floor(livre / (h * 60)))) };
 }
 
-// Primeiro minuto (absoluto) em que o turno do dia pode começar: 11h depois do último turno e,
-// entre eles, 24h a mais por folga de que as semanas precisam. As semanas anteriores ficam com
-// suas folgas; a do dia ainda alcança com os dias sem turno que o plano deixa depois dele.
 // Com a regra do comércio ligada, o intervalo pede o descanso de todos os seus dias quando um domingo
 // sem turno dele precisa contar como folga: nos domingosSeguidosMax + 1 domingos que terminam nele
 // (ou no próprio dia, se for domingo), nenhum outro contou.
@@ -96,6 +93,9 @@ function domingoPrecisaContar(ctx, est, dia, dias) {
   });
 }
 
+// Primeiro minuto (absoluto) em que o turno do dia pode começar: 11h depois do último turno e,
+// entre eles, 24h a mais por folga de que as semanas precisam. As semanas anteriores ficam com
+// suas folgas; a do dia ainda alcança com os dias sem turno que o plano deixa depois dele.
 function inicioMinimoAbs(ctx, est, dia, livresDepois) {
   const { config, opcoes } = ctx;
   const { descansoMin, folgasNaSemana } = config.limites;
