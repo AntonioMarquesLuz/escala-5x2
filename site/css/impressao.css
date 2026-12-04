@@ -1,0 +1,49 @@
+/* impressao.css — a folha impressa (ligado com media="print"). Só variáveis do tema: nenhuma cor nem fonte escrita aqui. */
+@page { size: A4 landscape; margin: 10mm; }
+
+/* Com a folha montada pelo botão Imprimir, só ela sai. */
+body:has(#impressao) { display: block; min-height: 0; }
+body:has(#impressao) > :not(main), #tela:has(#impressao) > :not(#impressao) { display: none; }
+body:has(#impressao) main { max-width: none; padding: 0; }
+#impressao { display: block; font-size: var(--impressao-texto); line-height: var(--altura-linha-compacta); }
+
+/* No passo Escala, a impressão do próprio navegador não leva a tela: escala bloqueada não pode sair. */
+#tela:has(#saidas-titulo):not(:has(#impressao)) > * { display: none; }
+#tela:has(#saidas-titulo):not(:has(#impressao))::before { content: "Para imprimir a escala, use o botão Imprimir."; }
+
+.folha + .folha { break-before: page; }
+.quadro { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.quadro thead { display: table-header-group; }
+.quadro tbody, .quadro tr, .pe { break-inside: avoid; }
+
+#impressao { color: var(--impressao-tinta); background: var(--impressao-papel); }
+
+.topo { display: flex; align-items: center; gap: 4mm; text-align: left; }
+.topo img { height: var(--impressao-logo-altura); width: auto; }
+.topo .loja { display: block; font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--impressao-titulo); }
+.topo .periodo { display: block; font-weight: var(--peso-texto); }
+.quadro thead tr:first-child th { border: 0; padding: 0 0 2mm; text-align: left; }
+
+.quadro th, .quadro td {
+  border: var(--impressao-linha) solid var(--impressao-tinta); padding: 1mm;
+  text-align: center; vertical-align: middle; overflow-wrap: anywhere;
+}
+.quadro th { font-weight: var(--peso-titulo); }
+/* A coluna do dia precisa caber "almoço 13:00–14:00" numa linha só; as proporções acompanham as da imagem. */
+.col-pessoa { width: 12%; }
+.col-ciente { width: 6%; }
+.quadro tbody th[scope="row"] { text-align: left; }
+.quadro tbody:not(.totais) tr:not(.noturna) { height: 9mm; }
+.quadro small { display: block; font-size: var(--impressao-texto-pequeno); font-weight: var(--peso-texto); }
+.quadro tr.noturna td { text-align: left; font-size: var(--impressao-texto-pequeno); height: auto; }
+
+.pe { margin-top: 3mm; }
+.pe p { margin: 0 0 1mm; font-size: var(--impressao-texto-pequeno); }
+.pe .assinar { display: flex; align-items: flex-end; gap: 2mm; font-size: var(--impressao-texto); white-space: nowrap; }
+.pe .traco { width: 45%; border-bottom: var(--impressao-linha) solid var(--impressao-tinta); }
+
+.contador .colunas { columns: 2; column-gap: 10mm; margin-top: 4mm; }
+.contador .colunas section { break-inside: avoid; margin-bottom: 4mm; }
+.contador h3 { margin: 0 0 1mm; font-size: var(--impressao-texto); }
+.contador ul { margin-block: 0; }
+.contador .pauta { height: 9mm; border-bottom: var(--impressao-linha) solid var(--impressao-tinta); }

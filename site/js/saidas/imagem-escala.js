@@ -1,6 +1,7 @@
 // Desenha a folha num canvas 2D (A4 deitado, 200 pontos por polegada) e a entrega ao aparelho.
 // As medidas vêm de folha.js, as mesmas da conta de quantas pessoas cabem.
 import { LARGURA, ALTURA, MARGEM, FONTE_MIN_PX, H } from './folha.js';
+import { partesDaFolhaDoContador } from './folha-contador.js';
 
 const LOGO = new URL('../../marca/logo-nome-escuro.svg', import.meta.url).href;
 const LOGO_ALTURA = 79; // 10 mm a 200 pontos por polegada (DESIGN §7)
@@ -40,8 +41,8 @@ function texto(ctx, t, x, y, { largura, tamanho = FONTE_MIN_PX, peso = 400, alin
   ctx.fillText(largura ? encaixar(ctx, t, largura, tamanho, peso) : (ctx.font = `${peso} ${tamanho}px ${ctx.familia}`, t), x, y);
 }
 
-/** @param {HTMLCanvasElement} canvas @param {import('./folha.js').Folha} folha */
-export function desenharFolha(canvas, folha) {
+/** Prepara o canvas e desenha o cabeçalho: logo (ou o nome da marca), loja, segunda linha e "parte n de m". */
+function prepararFolha(canvas, loja, segundaLinha, parte) {
   canvas.width = LARGURA; canvas.height = ALTURA;
   const ctx = canvas.getContext('2d');
   const raiz = getComputedStyle(document.documentElement);
@@ -50,7 +51,6 @@ export function desenharFolha(canvas, folha) {
   ctx.fillRect(0, 0, LARGURA, ALTURA);
   ctx.fillStyle = ctx.strokeStyle = TINTA; ctx.lineWidth = LINHA; ctx.textBaseline = 'alphabetic';
 
-  // cabeçalho: logo (ou o nome da marca), loja, título e período, "parte n de m"
   const direita = LARGURA - MARGEM;
   let x = MARGEM;
   if (logo) {
@@ -61,9 +61,23 @@ export function desenharFolha(canvas, folha) {
     texto(ctx, 'taina estenio', MARGEM, MARGEM + 52, { tamanho: 40, peso: 600 });
     x += 300;
   }
-  texto(ctx, folha.loja, x, MARGEM + 40, { tamanho: 40, peso: 600, largura: direita - x - 300 });
-  texto(ctx, `${folha.titulo} · ${folha.periodo}`, x, MARGEM + 84, { tamanho: 28, largura: direita - x - 300 });
-  if (folha.parte) texto(ctx, `parte ${folha.parte.n} de ${folha.parte.de}`, direita, MARGEM + 40, { tamanho: 32, peso: 600, alinhar: 'right' });
+  texto(ctx, loja, x, MARGEM + 40, { tamanho: 40, peso: 600, largura: direita - x - 300 });
+  texto(ctx, segundaLinha, x, MARGEM + 84, { tamanho: 28, largura: direita - x - 300 });
+  if (parte) texto(ctx, `parte ${parte.n} de ${parte.de}`, direita, MARGEM + 40, { tamanho: 32, peso: 600, alinhar: 'right' });
+  return ctx;
+}
+
+/** As duas últimas linhas do pé: aviso e assinatura, rente à margem de baixo. */
+function avisoEAssinatura(ctx, rodape) {
+  const yr = ALTURA - MARGEM - H.rodape, largura = LARGURA - 2 * MARGEM;
+  texto(ctx, rodape.aviso, MARGEM, yr + 58, { largura });
+  texto(ctx, rodape.assinatura, MARGEM, yr + 90, { largura });
+}
+
+/** @param {HTMLCanvasElement} canvas @param {import('./folha.js').Folha} folha */
+export function desenharFolha(canvas, folha) {
+  const ctx = prepararFolha(canvas, folha.loja, `${folha.titulo} · ${folha.periodo}`, folha.parte);
+  const direita = LARGURA - MARGEM;
 
   // tabela: coluna de nomes, 7 dias, "Ciente"
   const xs = [MARGEM, MARGEM + COL_NOME];
@@ -116,42 +130,100 @@ export function desenharFolha(canvas, folha) {
   if (folha.rodape.responsavel) texto(ctx, folha.rodape.responsavel, xr, yr + 26, { largura: metade - (xr - MARGEM) - 30 });
   else { ctx.beginPath(); ctx.moveTo(xr, yr + 28); ctx.lineTo(MARGEM + metade - 30, yr + 28); ctx.stroke(); }
   texto(ctx, folha.rodape.vigencia, MARGEM + metade, yr + 26, { largura: metade });
-  texto(ctx, folha.rodape.aviso, MARGEM, yr + 58, { largura });
-  texto(ctx, folha.rodape.assinatura, MARGEM, yr + 90, { largura });
+  avisoEAssinatura(ctx, folha.rodape);
+}
+
+const GAP_COLUNAS = 80, ENTRELINHA = 38, ANTES_DO_TITULO = 20, RECUO = 24, PASSO_DA_PAUTA = 56;
+
+/** Quebra o texto entre palavras para caber na largura; a continuação começa RECUO mais à direita. */
+function quebrar(ctx, t, largura) {
+  const linhas = [];
+  let atual = '';
+  for (const palavra of t.split(' ')) {
+    const tentativa = atual ? `${atual} ${palavra}` : palavra;
+    if (atual && ctx.measureText(tentativa).width > largura - (linhas.length ? RECUO : 0)) { linhas.push(atual); atual = palavra; }
+    else atual = tentativa;
+  }
+  return [...linhas, atual];
+}
+
+/** @param {HTMLCanvasElement} canvas @param {ReturnType<typeof import('./folha-contador.js').folhaDoContador>} folha */
+export function desenharFolhaDoContador(canvas, folha) {
+  const ctx = prepararFolha(canvas, folha.loja, folha.titulo, null);
+  const largura = (LARGURA - 2 * MARGEM - GAP_COLUNAS) / 2;
+  const topo = MARGEM + H.cabecalho + H.espaco, fundo = ALTURA - MARGEM - H.rodape - H.espaco;
+  let coluna = 0, y = null; // y: linha de base anterior; null no alto da coluna
+  const x = () => MARGEM + coluna * (largura + GAP_COLUNAS);
+  // linha de base da próxima linha, ou null quando as duas colunas acabaram; "reserva" é o espaço pedido para o que vem logo abaixo
+  const descer = (passo, reserva = 0) => {
+    let b = y === null ? topo + 28 : y + passo;
+    if (b + reserva > fundo && y !== null) { coluna++; y = null; b = topo + 28; }
+    // shortcut: o que passa das duas colunas não é desenhado (só com dezenas de faixas de pico); a folha impressa mostra tudo
+    if (coluna > 1) return null;
+    return (y = b);
+  };
+
+  for (const parte of partesDaFolhaDoContador(folha)) {
+    // o título não fica sozinho no pé da coluna: desce junto com a primeira linha (ou a primeira pauta)
+    const b = descer(ENTRELINHA + (y === null ? 0 : ANTES_DO_TITULO), parte.linhas.length > 0 ? ENTRELINHA : PASSO_DA_PAUTA);
+    if (b === null) return avisoEAssinatura(ctx, folha.rodape);
+    texto(ctx, parte.titulo, x(), b, { tamanho: 28, peso: 600, largura });
+    for (const linha of parte.linhas) {
+      ctx.font = `400 26px ${ctx.familia}`;
+      for (const [i, pedaco] of quebrar(ctx, linha, largura).entries()) {
+        const bl = descer(ENTRELINHA);
+        if (bl === null) return avisoEAssinatura(ctx, folha.rodape);
+        texto(ctx, pedaco, x() + (i ? RECUO : 0), bl, { tamanho: 26, largura: largura - (i ? RECUO : 0) });
+      }
+    }
+    for (let i = 0; i < parte.emBranco; i++) {
+      const bl = descer(PASSO_DA_PAUTA);
+      if (bl === null) return avisoEAssinatura(ctx, folha.rodape);
+      ctx.beginPath(); ctx.moveTo(x(), bl); ctx.lineTo(x() + largura, bl); ctx.stroke();
+    }
+  }
+  avisoEAssinatura(ctx, folha.rodape);
 }
 
 /** Desenha e entrega o PNG. Deve ser chamado dentro do toque. */
-function paraBlob(folha) {
+function paraBlob(desenhar, folha) {
   const canvas = document.createElement('canvas');
-  desenharFolha(canvas, folha);
+  desenhar(canvas, folha);
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
 /** @returns {Promise<'compartilhada' | 'cancelada' | 'recusada'>} */
-export async function compartilharFolha(folha) {
+async function compartilhar(desenhar, folha, arquivo, titulo) {
   try {
-    const blob = await paraBlob(folha);
+    const blob = await paraBlob(desenhar, folha);
     if (!blob) return 'recusada';
-    const files = [new File([blob], 'escala.png', { type: 'image/png' })];
+    const files = [new File([blob], arquivo, { type: 'image/png' })];
     if (!navigator.canShare || !navigator.canShare({ files })) return 'recusada';
-    await navigator.share({ files, title: 'Escala da semana' });
+    await navigator.share({ files, title: titulo });
     return 'compartilhada';
   } catch (e) {
     return e?.name === 'AbortError' ? 'cancelada' : 'recusada';
   }
 }
 
+export function compartilharFolha(folha) { return compartilhar(desenharFolha, folha, 'escala.png', 'Escala da semana'); }
+
+export function compartilharFolhaDoContador(folha) {
+  return compartilhar(desenharFolhaDoContador, folha, 'folha-contador.png', 'Folha para o contador');
+}
+
 /** Mostra a imagem pronta num <img> com endereço blob:, para a pessoa imprimir de lá. */
-export function abrirParaImprimir(folha) {
-  paraBlob(folha).then((blob) => {
+export function abrirParaImprimir(folha, desenhar = desenharFolha, alt = 'Folha da escala pronta para imprimir') {
+  paraBlob(desenhar, folha).then((blob) => {
     if (!blob) return;
     let img = document.getElementById('imagem-pronta');
     if (!img) {
       img = document.createElement('img');
       img.id = 'imagem-pronta';
-      img.alt = 'Folha da escala pronta para imprimir';
       document.getElementById('tela').append(img);
     } else URL.revokeObjectURL(img.src);
+    img.alt = alt;
+    img.onload = () => img.scrollIntoView({ block: 'start' });
     img.src = URL.createObjectURL(blob);
   });
 }

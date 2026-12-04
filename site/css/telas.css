@@ -23,8 +23,7 @@ main > .alerta:first-child { margin-top: 0; }
 .endereco { font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--texto-medio); overflow-wrap: anywhere; }
 
 /* Links soltos que a pessoa toca: altura de toque mínima */
-#tela > a, .discreto a { display: inline-flex; align-items: center; min-height: var(--alvo-toque-min); }
-.discreto { margin-top: var(--espaco-6); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+#tela > a { display: inline-flex; align-items: center; min-height: var(--alvo-toque-min); }
 
 /* Pergunta de confirmação */
 .confirmacao {
@@ -132,6 +131,8 @@ main > .alerta:first-child { margin-top: 0; }
 #nova-pessoa { margin-bottom: var(--espaco-5); }
 
 /* Passo Escala */
+/* a folha montada pelo botão Imprimir fica fora da tela; impressao.css a mostra no papel */
+#impressao { display: none; }
 #opcoes-da-escala { margin-bottom: var(--espaco-5); }
 #opcoes-da-escala .marcar + .marcar { margin-top: var(--espaco-2); }
 #outra-escala-linha { margin: 0 0 var(--espaco-4); }

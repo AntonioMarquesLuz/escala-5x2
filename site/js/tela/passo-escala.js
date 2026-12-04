@@ -1,8 +1,14 @@
 // Passo 3 do modo completo: gerar a escala, ver e conferir. Cada toque grava na hora; montar() nunca escreve.
 import { gerar, situacaoDaEscala } from '../dados/situacao.js';
 import { validarLoja } from '../dados/loja.js';
+import { montarSemana } from '../motor/apresentacao.js';
 import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
 import { hhmm, medirTurno } from '../motor/tempo.js';
+import { folhaDaSemana, partirEmPartes } from '../saidas/folha.js';
+import { folhaDoContador } from '../saidas/folha-contador.js';
+import { abrirParaImprimir, compartilharFolha, compartilharFolhaDoContador, desenharFolhaDoContador } from '../saidas/imagem-escala.js';
+import { modoDeImpressao, montarImpressao } from '../saidas/impressao.js';
+import { textoDaSemana } from '../saidas/texto-whatsapp.js';
 import { alerta, limparAvisos } from './avisos.js';
 import { abrirAjuste } from './ajuste.js';
 import { pedirCopia, salvarCopia } from './copia.js';
@@ -12,7 +18,6 @@ import { textoDoAchado, textoDoErro } from './mensagens.js';
 import { montarVista } from './vista-escala.js';
 
 const ligacao = (ctx, id, rota, texto) => el('a', { id, href: rota, click: (e) => { e.preventDefault(); ctx.ir(rota); } }, texto);
-const emConstrucao = (ctx) => () => ctx.avisar('Em construção.');
 const comPapel = (no) => { no.setAttribute('role', 'status'); return no; };
 
 function avisoDoPorQueNao(ctx, porQueNao) {
@@ -104,23 +109,78 @@ function motivoDaSaidaBloqueada(ctx, s) {
   return 'Imprimir e WhatsApp ficam bloqueados enquanto a conferência tiver erro. Corrija os itens marcados como erro na conferência, ou toque em “Gerar de novo”.';
 }
 
+// Imprimir pela impressora do navegador: monta as folhas dentro da tela e chama a impressão quando o logo está pronto.
+function imprimirNormal(ctx) {
+  document.getElementById('impressao')?.remove();
+  const folhas = montarImpressao(ctx.dados, { comFolhaDoContador: ctx.tela.comFolhaDoContador === true }, ctx.config);
+  document.getElementById('tela').append(folhas);
+  const pendentes = [...folhas.querySelectorAll('img')].filter((img) => !img.complete);
+  if (pendentes.length === 0) window.print();
+  else Promise.all(pendentes.map((img) => new Promise((ok) => { img.onload = img.onerror = ok; }))).then(() => window.print());
+}
+
+async function enviarTexto(ctx, texto) {
+  if (navigator.share) {
+    try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(texto); ctx.avisar('texto copiado', 'sucesso'); }
+  catch { ctx.avisar('este aparelho não deixou copiar o texto', 'erro'); }
+}
+
+// Salvar e levar. No atalho do iPhone, Imprimir e a folha do contador compartilham imagens; fora dele, imprimem a folha montada.
+function saidas(ctx, s, entradas) {
+  const botao = (id, texto, aoTocar, desabilitado = false) => el('button', { id, type: 'button', class: 'botao-secundario', disabled: desabilitado, click: aoTocar }, texto);
+  const imagem = modoDeImpressao(ctx.aparelho) === 'imagem';
+  const nome = ctx.dados.loja.nome || 'Loja';
+  const modelo = montarSemana(entradas, ctx.dados.escala.turnos, ctx.tela.semana, ctx.config);
+  const partes = imagem ? partirEmPartes(folhaDaSemana(nome, modelo, ctx.tela.semana, ctx.config)) : [];
+  let proxima = 0, reabrir = null; // proxima: a parte que o próximo toque envia; reabrir: o que o último "recusada" deixou
+  const rotulo = () => (partes.length > 1 ? `Imprimir parte ${proxima + 1} de ${partes.length}` : 'Imprimir');
+  const avancar = () => { proxima = (proxima + 1) % partes.length; imprimir.textContent = rotulo(); };
+  const abrir = el('button', { id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true, click: () => reabrir?.() }, ctx.config.textos.abrirParaImprimir);
+  const depois = (resposta, aoAbrir) => {
+    reabrir = resposta === 'recusada' ? aoAbrir : null;
+    abrir.hidden = resposta !== 'recusada';
+    if (!abrir.hidden) abrir.focus();
+  };
+  const imprimir = botao('imprimir', imagem ? rotulo() : 'Imprimir', async () => {
+    if (!imagem) return imprimirNormal(ctx);
+    const parte = partes[proxima];
+    const r = await compartilharFolha(parte);
+    if (r === 'compartilhada') avancar();
+    depois(r, () => { abrirParaImprimir(parte); if (partes[proxima] === parte) avancar(); });
+  }, !s.podeSair);
+  const contador = botao('folha-contador', 'Folha para o contador', async () => {
+    const c = folhaDoContador(ctx.dados, ctx.config);
+    depois(await compartilharFolhaDoContador(c), () => abrirParaImprimir(c, desenharFolhaDoContador, 'Folha para o contador pronta para imprimir'));
+  }, !s.podeSair);
+  return [
+    el('h2', { id: 'saidas-titulo' }, 'Salvar e levar'),
+    s.lembrarDeSalvarCopia && alerta('Salve uma cópia: a equipe como está agora ainda não foi guardada em arquivo.', 'info'),
+    el('div', { class: 'acoes' },
+      botao('salvar-copia', 'Salvar cópia', () => salvarCopia(ctx)),
+      botao('abrir-copia', 'Abrir cópia', () => pedirCopia(ctx)),
+      !imagem && s.podeSair && marcar('incluir-contador', 'Incluir a folha para o contador', ctx.tela.comFolhaDoContador === true, (v) => {
+        ctx.tela.comFolhaDoContador = v;
+        document.getElementById('impressao')?.remove();
+      }),
+      imprimir,
+      imagem && contador,
+      imagem && abrir,
+      botao('whatsapp', 'WhatsApp', () => enviarTexto(ctx, textoDaSemana(nome, modelo, ctx.tela.semana, ctx.config)), !s.podeSair)),
+    !s.podeSair && el('p', { id: 'saida-bloqueada' }, motivoDaSaidaBloqueada(ctx, s)),
+  ];
+}
+
 function resultado(ctx, s, entradas) {
   const { opcoes, escala } = ctx.dados;
-  const botao = (id, texto, aoTocar, desabilitado = false) => el('button', { id, type: 'button', class: 'botao-secundario', disabled: desabilitado, click: aoTocar }, texto);
   return [
     el('h2', { id: 'resultado-titulo', tabindex: '-1' },
       `Escala de ${periodoDaSemana(opcoes.primeiraSemana, 0).inicioCompleto} a ${periodoDaSemana(opcoes.primeiraSemana, ctx.config.limites.semanas - 1).fimCompleto}`),
     s.podeAjustar && el('p', { id: 'ajuste-dica', class: 'ajuda' }, 'Toque no dia de uma pessoa para trocar folga e trabalho ou mudar o horário.'),
     ...montarVista(ctx, entradas, escala.turnos, { aoTocarNoDia: s.podeAjustar ? (pessoaId, dia) => abrirAjuste(ctx, pessoaId, dia) : undefined }),
     ...(s.podeAjustar ? conferencia(ctx, s, entradas) : []),
-    el('h2', { id: 'saidas-titulo' }, 'Salvar e levar'),
-    s.lembrarDeSalvarCopia && alerta('Salve uma cópia: a equipe como está agora ainda não foi guardada em arquivo.', 'info'),
-    el('div', { class: 'acoes' },
-      botao('salvar-copia', 'Salvar cópia', () => salvarCopia(ctx)),
-      botao('abrir-copia', 'Abrir cópia', () => pedirCopia(ctx)),
-      botao('imprimir', 'Imprimir', emConstrucao(ctx), !s.podeSair),
-      botao('whatsapp', 'WhatsApp', emConstrucao(ctx), !s.podeSair)),
-    !s.podeSair && el('p', { id: 'saida-bloqueada' }, motivoDaSaidaBloqueada(ctx, s)),
+    ...saidas(ctx, s, entradas),
   ];
 }
 

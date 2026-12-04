@@ -26,7 +26,7 @@ test('textos da recusa de cópia', () => {
 });
 
 test('rotas', () => {
-  assert.deepEqual(ROTAS, ['#/', '#/simular', '#/loja', '#/equipe', '#/escala', '#/teste-impressao']);
+  assert.deepEqual(ROTAS, ['#/', '#/simular', '#/loja', '#/equipe', '#/escala']);
   assert.deepEqual(DO_MODO_COMPLETO, ['#/loja', '#/equipe', '#/escala']);
 });
 

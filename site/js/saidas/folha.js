@@ -11,6 +11,7 @@ import { ROTULOS } from '../motor/apresentacao.js';
 
 // A4 deitado a 200 pontos por polegada; 10 mm de margem; 8 pt = 22,2 px, então 24 px é o piso.
 export const LARGURA = 2339, ALTURA = 1654, MARGEM = 79, FONTE_MIN_PX = 24;
+export const ASSINATURA = 'Taina Estenio — Gestão, Comunicação & Vendas';
 
 // Alturas em pontos da imagem. O desenho (imagem-escala.js) usa exatamente estas.
 export const H = {
@@ -69,7 +70,7 @@ export function folhaDaSemana(nomeDaLoja, modelo, semana, config = CONFIG) {
     trabalhando: dias.map((d) => d.trabalhando), abre: dias.map((d) => juntar(d.abre)), fecha: dias.map((d) => juntar(d.fecha)),
     rodape: {
       responsavel: '', vigencia: `Vigência: ${periodo.inicioCompleto} a ${periodo.fimCompleto}`,
-      aviso: config.textos.avisoCurto, assinatura: 'Taina Estenio — Gestão, Comunicação & Vendas',
+      aviso: config.textos.avisoCurto, assinatura: ASSINATURA,
     },
   };
 }

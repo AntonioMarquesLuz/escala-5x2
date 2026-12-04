@@ -1,10 +1,10 @@
-// Dados de amostra para testar a impressão antes do motor existir. Sai na Tarefa 20.
+// Folha de amostra para os testes das medidas e da divisão em partes.
 const NOMES = ['Ana Paula', 'Bruno', 'Camila', 'Diego', 'Elisa', 'Fábio', 'Gabriela', 'Hugo', 'Isabela', 'João Pedro',
   'Karina', 'Leandro', 'Mariana', 'Nelson', 'Olívia', 'Paulo', 'Quitéria', 'Rafael', 'Sandra', 'Tiago',
   'Úrsula', 'Vitor', 'Wanda', 'Xavier', 'Yasmin', 'Zélia', 'Alice', 'Breno', 'Clara', 'Davi'];
 const DIAS = ['Seg 07/12', 'Ter 08/12', 'Qua 09/12', 'Qui 10/12', 'Sex 11/12', 'Sáb 12/12', 'Dom 13/12'];
 
-/** @returns {import('./folha.js').Folha} */
+/** @returns {import('../../site/js/saidas/folha.js').Folha} */
 export function amostra(pessoas, { noturno = false } = {}) {
   const linhas = Array.from({ length: pessoas }, (_, i) => ({
     nome: NOMES[i % NOMES.length] + (i >= NOMES.length ? ' ' + (Math.floor(i / NOMES.length) + 1) : ''),

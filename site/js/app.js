@@ -14,7 +14,6 @@ import * as simular from './tela/simular.js';
 import * as passoLoja from './tela/passo-loja.js';
 import * as passoEquipe from './tela/passo-equipe.js';
 import * as passoEscala from './tela/passo-escala.js';
-import * as testeImpressao from './tela/teste-impressao.js'; // temporário; sai na Tarefa 20
 
 // Armazenamento: se o navegador recusar o localStorage, a ferramenta segue só em memória.
 function abrirArmazenamento() {
@@ -91,7 +90,6 @@ const TELAS = {
   '#/loja': passoLoja.montar,
   '#/equipe': passoEquipe.montar,
   '#/escala': passoEscala.montar,
-  '#/teste-impressao': testeImpressao.montar,
 };
 
 const rotaAtual = () => (ROTAS.includes(location.hash) ? location.hash : '#/');

@@ -48,8 +48,6 @@ export function montar(ctx) {
     // a simulação digitada também fica no aparelho: "Apagar tudo" apaga ela
     !ctx.guardado && ctx.armazenamento.lerSimulacao() !== null
       && el('div', { class: 'acoes' }, botao('apagar-tudo', 'Apagar tudo', () => apagarTudo(ctx), 'botao-secundario destrutivo')),
-    // temporário; sai na Tarefa 20
-    el('p', { class: 'discreto' }, el('a', { href: '#/teste-impressao' }, 'Teste de impressão (temporário)')),
   ].filter(Boolean);
 }
 

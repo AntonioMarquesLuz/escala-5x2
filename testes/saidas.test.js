@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { modoDeImpressao } from '../site/js/saidas/impressao.js';
+import { folhaDoContador, partesDaFolhaDoContador } from '../site/js/saidas/folha-contador.js';
+import { montarSemana } from '../site/js/motor/apresentacao.js';
+import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
+import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
+
+const ap = (x) => ({ ios: false, safari: false, atalho: false, embutido: false, ...x });
+test('imagem só no atalho do iPhone', () => {
+  assert.equal(modoDeImpressao(ap({ ios: true, safari: true, atalho: true })), 'imagem');
+  assert.equal(modoDeImpressao(ap({ atalho: true })), 'normal'); assert.equal(modoDeImpressao(ap({})), 'normal');
+});
+test('folha do contador: horas e pessoas, nunca reais', () => {
+  const f = folhaDoContador(dadosComEscala());
+  assert.equal(f.custo, 'custo estimado: R$ ____'); assert.equal(f.faltas.length, 4);
+  assert.match(f.faltas[0].texto, /^(sua equipe cobre o horário|falta pequena: |faltam )/);
+  assert.doesNotMatch(JSON.stringify(f), /R\$\s*\d/);
+  assert.ok(f.linhasEmBranco >= 4);
+});
+test('a regra da hora noturna só é listada com a chave ligada', () => {
+  assert.equal(folhaDoContador(dadosComEscala()).regras.some((r) => /noturn/i.test(r)), false);
+  assert.equal(folhaDoContador(dadosComEscala(), COM_NOTURNO).regras.some((r) => /noturn/i.test(r)), true);
+});
+test('nome nunca vai em endereço de link', () => {
+  for (const arq of listarArquivosDoSite().filter((a) => a.startsWith('js/') && a !== 'js/config.js'))
+    assert.doesNotMatch(lerTexto(arq), /wa\.me|encodeURIComponent|location\.href\s*=|window\.open/, arq);
+});
+test('a amostra de teste saiu do site', () => assert.equal(listarArquivosDoSite().includes('js/saidas/amostra.js'), false));
+
+test('folha do contador: loja, horário, equipe e faltas da escala de teste', () => {
+  const d = dadosComEscala(), f = folhaDoContador(d);
+  assert.equal(f.titulo, 'Folha para o contador'); assert.equal(f.loja, 'Loja de teste');
+  assert.deepEqual(f.horario, [
+    'Segunda: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Terça: 08:00 às 18:00, 1 pessoa ao mesmo tempo',
+    'Quarta: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Quinta: 08:00 às 18:00, 1 pessoa ao mesmo tempo',
+    'Sexta: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Sábado: 08:00 às 12:00, 1 pessoa ao mesmo tempo', 'Domingo: fechada']);
+  assert.equal(f.equipe, '2 pessoas na escala');
+  assert.deepEqual(f.faltas.map((x) => x.semana), ['Semana 1 · 14/12 a 20/12', 'Semana 2 · 21/12 a 27/12', 'Semana 3 · 28/12 a 03/01', 'Semana 4 · 04/01 a 10/01']);
+  const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes };
+  assert.deepEqual(f.faltas.map((x) => x.texto), [0, 1, 2, 3].map((s) => montarSemana(e, d.escala.turnos, s).resumo.frase));
+  assert.equal(f.faltas[0].texto, 'falta pequena: 2h por semana');
+  assert.equal(f.linhasEmBranco, 6);
+  assert.deepEqual(f.rodape, { aviso: 'guia; confirme com o contador e o sindicato', assinatura: 'Taina Estenio — Gestão, Comunicação & Vendas' });
+});
+test('folha do contador: as regras são as da tabela, com os valores da configuração', () => {
+  const d = dadosComEscala();
+  assert.deepEqual(folhaDoContador(d).regras, [
+    'Repouso semanal: 2 dias por semana (segunda a domingo); não precisam ser seguidos',
+    'Limite semanal: 42h até 15/12/2027; 40h a partir de 16/12/2027',
+    'Limite diário: 8h de trabalho',
+    'Descanso entre jornadas: 11h seguidas',
+    'Almoço: obrigatório em jornada acima de 6h; de 1h a 2h; não conta como trabalho',
+    'Trabalho seguido sem intervalo: no máximo 6h',
+    'Pausa de 15 minutos: em jornada acima de 4h e até 6h; aparece como lembrete no dia, não entra no cálculo de cobertura',
+    'Domingo no comércio: ninguém trabalha mais de 2 domingos seguidos',
+    'Descanso em volta da folga: um dia sem trabalho só conta como folga se houver 35h livres em volta dele (11h + 24h); dois dias seguidos, 59h',
+    'Dias seguidos de trabalho: no máximo 6',
+    'Salário: não pode ser reduzido',
+  ]);
+  d.opcoes.convencao = true; d.opcoes.domingoComercio = false;
+  const r = folhaDoContador(d).regras;
+  assert.equal(r[3], 'Acima de 8h por dia: até 8h24, com a opção de convenção coletiva ligada e só enquanto valer o limite de 42h');
+  assert.equal(r.length, 11);
+  assert.equal(r.some((x) => x.startsWith('Domingo no comércio')), false);
+  const n = folhaDoContador(dadosComEscala(), COM_NOTURNO).regras;
+  assert.deepEqual(n.slice(8, 10), [
+    'Hora noturna: entre 22:00 e 05:00, cada 52min30s de relógio contam como 1 hora de trabalho',
+    'Menor de 18 anos: não trabalha entre 22:00 e 05:00; aplicado a quem está marcado como "não trabalha à noite"']);
+  assert.equal(n.length, 13);
+});
+test('folha do contador: faixa de pico, fechamento do almoço, pessoa fora da escala e loja sem nome', () => {
+  const d = dadosComEscala();
+  d.loja.nome = ''; d.loja.dias[0].picos = [{ inicio: 660, fim: 840, pessoas: 3 }];
+  d.loja.fechaAlmoco = { inicio: 720, fim: 810 }; d.equipe[1].foraDaEscala = true;
+  const f = folhaDoContador(d);
+  assert.equal(f.loja, 'Loja');
+  assert.equal(f.horario[0], 'Segunda: 08:00 às 18:00, 1 pessoa ao mesmo tempo; das 11:00 às 14:00, 3 pessoas');
+  assert.equal(f.horario[7], 'Fecha para o almoço das 12:00 às 13:30');
+  assert.equal(f.equipe, '1 pessoa na escala');
+});
+test('folha do contador não muda o que recebe', () => {
+  const d = dadosComEscala(), copia = structuredClone(d);
+  partesDaFolhaDoContador(folhaDoContador(d));
+  assert.deepEqual(d, copia);
+});
+test('as partes da folha do contador, na ordem da folha', () => {
+  const partes = partesDaFolhaDoContador(folhaDoContador(dadosComEscala()));
+  assert.deepEqual(partes.map((p) => [p.titulo, p.linhas.length, p.emBranco]), [
+    ['Horário da loja', 7, 0], ['Equipe', 1, 0], ['Horas que faltam por semana', 5, 0],
+    ['Regras que a ferramenta aplicou', 11, 0], ['Dúvidas', 0, 6]]);
+  assert.deepEqual(partes[2].linhas, [
+    'Semana 1 · 14/12 a 20/12: falta pequena: 2h por semana', 'Semana 2 · 21/12 a 27/12: falta pequena: 2h por semana',
+    'Semana 3 · 28/12 a 03/01: falta pequena: 2h por semana', 'Semana 4 · 04/01 a 10/01: falta pequena: 2h por semana',
+    'custo estimado: R$ ____']);
+});
+test('a folha impressa é A4 deitado e só entra na impressão', () => {
+  assert.ok(lerTexto('index.html').includes('<link rel="stylesheet" href="css/impressao.css" media="print">'));
+  assert.ok(lerTexto('css/impressao.css').includes('@page { size: A4 landscape; margin: 10mm; }'));
+});
