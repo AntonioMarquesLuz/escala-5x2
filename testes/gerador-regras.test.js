@@ -176,7 +176,7 @@ test('grade de 30 minutos nos seis cenários', () => {
 test('independência: o gerador não importa a conferência nem as folgas', () => {
   const pasta = join(dirname(fileURLToPath(import.meta.url)), '..', 'site', 'js', 'motor', 'gerador');
   const arquivos = readdirSync(pasta).filter((a) => a.endsWith('.js'));
-  assert.deepEqual(arquivos.sort(), ['dias.js', 'index.js', 'turnos.js', 'valida.js']);
+  assert.deepEqual(arquivos.sort(), ['dias.js', 'index.js', 'melhoria.js', 'turnos.js', 'valida.js']);
   for (const a of arquivos) {
     const texto = readFileSync(join(pasta, a), 'utf8');
     assert.doesNotMatch(texto, /import[^;]*(conferencia|folgas)\.js/, a);

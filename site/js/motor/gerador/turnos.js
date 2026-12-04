@@ -23,7 +23,7 @@ function melhor(a, b) {
   return a.ls < b.ls;
 }
 
-function melhorTurno(ctx, i, dia, lim, U) {
+export function melhorTurno(ctx, i, dia, lim, U) {
   const { config, loja } = ctx;
   const { gradeMin: g, seguidasMaxMin: seg, almocoMin, almocoMaxMin } = config.limites;
   const dd = ctx.dias[dia], D = dd.prefD, a0 = dd.abre, L = loja.almocoRevezamento;
@@ -63,7 +63,7 @@ function melhorTurno(ctx, i, dia, lim, U) {
   const quebrada = lim.tetoMin % g !== 0 && !dd.temNoite;   // a saída das 8h24 (convenção)
   for (let s = Math.ceil(lim.inicioMin / g) * g; s + lim.minTrabMin <= lim.fimMax; s += g) {
     if (fc && s >= fc.inicio && s < fc.fim) continue;
-    const fimLado = fc && s < fc.inicio ? fc.inicio : lim.fimMax;
+    const fimLado = fc && s < fc.inicio ? Math.min(fc.inicio, lim.fimMax) : lim.fimMax;
     for (let e = Math.floor(Math.min(fimLado, s + seg) / g) * g; e >= s + lim.minTrabMin; e -= g) {
       if (tentar(s, e, null, null)) break;
     }

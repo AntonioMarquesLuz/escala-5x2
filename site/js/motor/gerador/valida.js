@@ -2,15 +2,61 @@
 // um turno que passa por aqui, e é mais rígido que ela onde a leitura deixa dúvida.
 import { medirTurno, tocaNoite } from '../tempo.js';
 import { cargaEfetivaMin, tetoDiarioMin } from '../limites.js';
+import { demandaDoDia } from '../cobertura.js';
+
+function diaDeFuncionamento(loja, diaSemana, config) {
+  const ds = loja.dias[diaSemana];
+  if (!ds.aberto) return { aberto: false };
+  const { seguidasMaxMin: seg, turnoMinimoMin } = config.limites;
+  const a = loja.fechaAlmoco;
+  const fechamento = a && ds.abre <= a.inicio && a.fim <= ds.fecha ? { inicio: a.inicio, fim: a.fim } : null;
+  const trechos = demandaDoDia(loja, diaSemana);
+  const vao = ds.fecha - ds.abre;
+  const trabalhavelMin = vao - (fechamento ? fechamento.fim - fechamento.inicio : 0);
+  const prefD = new Int32Array(vao + 1);
+  const pedidoPorMinuto = new Int32Array(vao);
+  for (const t of trechos) for (let m = t.inicio; m < t.fim; m++) pedidoPorMinuto[m - ds.abre] = t.pessoas;
+  for (let k = 0; k < vao; k++) prefD[k + 1] = prefD[k] + pedidoPorMinuto[k];
+  return {
+    aberto: true, abre: ds.abre, fecha: ds.fecha, fechamento, trechos, prefD,
+    temNoite: tocaNoite({ inicio: ds.abre, fim: ds.fecha, intervalo: null }, config),
+    pedidoMin: prefD[vao],
+    minTrabMin: Math.min(turnoMinimoMin, trabalhavelMin),
+    // Maior trabalho que um turno consegue no dia (estimativa para escolher os dias).
+    trabalhavelMax: fechamento ? Math.min(trabalhavelMin, 2 * seg)
+      : vao <= seg ? vao : Math.max(seg, Math.min(vao - loja.almocoRevezamento, 2 * seg)),
+  };
+}
+
+// Contexto comum ao gerador e à melhoria: dias de funcionamento, pedido e presença por minuto absoluto.
+export function novoContexto(entradas, config) {
+  const { loja, equipe, opcoes } = entradas;
+  const pessoas = equipe.filter((p) => !p.foraDaEscala);
+  const nDias = config.limites.semanas * 7;
+  const porDiaDaSemana = Array.from({ length: 7 }, (_, wd) => diaDeFuncionamento(loja, wd, config));
+  const ctx = {
+    config, loja, opcoes, pessoas,
+    dias: Array.from({ length: nDias }, (_, d) => porDiaDaSemana[d % 7]),
+    estados: pessoas.map(() => novoEstado(config)),
+    demanda: new Int16Array((nDias + 2) * 1440),
+    presenca: new Int16Array((nDias + 2) * 1440),
+    turnos: [],
+  };
+  for (let d = 0; d < nDias; d++) {
+    for (const t of ctx.dias[d].trechos ?? []) ctx.demanda.fill(t.pessoas, d * 1440 + t.inicio, d * 1440 + t.fim);
+  }
+  return ctx;
+}
 
 export function novoEstado(config) {
   const semanas = config.limites.semanas;
   return { ultimoFim: null, ultimoDia: -1, seq: 0, recebidas: new Array(semanas).fill(0),
-           semana7: new Array(semanas).fill(0), turnos: [] };
+           semana7: new Array(semanas).fill(0), turnos: [], semFolga: [] };
 }
 
 export function copiarEstado(est) {
-  return { ...est, recebidas: est.recebidas.slice(), semana7: est.semana7.slice(), turnos: est.turnos.slice() };
+  return { ...est, recebidas: est.recebidas.slice(), semana7: est.semana7.slice(), turnos: est.turnos.slice(),
+           semFolga: est.semFolga.slice() };
 }
 
 // Folgas válidas de um intervalo, entregues em ordem de dia a quem ainda não chegou a `folgasNaSemana`.
@@ -37,7 +83,19 @@ function validasDoIntervalo(est, dia, inicioAbs, config) {
 // Primeiro minuto (absoluto) em que o turno do dia pode começar: 11h depois do último turno e,
 // entre eles, 24h a mais por folga de que as semanas precisam. As semanas anteriores ficam com
 // suas folgas; a do dia ainda alcança com os dias sem turno que o plano deixa depois dele.
-// Intervalo com domingo sem turno, com a regra do comércio ligada, pede o descanso de todos os dias (decisão 6).
+// Com a regra do comércio ligada, o intervalo pede o descanso de todos os seus dias quando um domingo
+// sem turno dele precisa contar como folga: nos domingosSeguidosMax + 1 domingos que terminam nele
+// (ou no próprio dia, se for domingo), nenhum outro contou.
+function domingoPrecisaContar(ctx, est, dia, dias) {
+  const n = ctx.config.limites.domingosSeguidosMax;
+  const semFolga = (d) => d >= 0 && (est.semFolga.includes(d) || dias.includes(d) || d === dia);
+  const fins = [...dias, dia].filter((d) => d % 7 === 6);
+  return fins.some((q) => {
+    const seguidos = Array.from({ length: n + 1 }, (_, k) => q - 7 * k);
+    return seguidos.some((d) => dias.includes(d)) && seguidos.every(semFolga);
+  });
+}
+
 function inicioMinimoAbs(ctx, est, dia, livresDepois) {
   const { config, opcoes } = ctx;
   const { descansoMin, folgasNaSemana } = config.limites;
@@ -50,7 +108,7 @@ function inicioMinimoAbs(ctx, est, dia, livresDepois) {
   };
   if (est.ultimoDia < 0) return fecha(distribuir(est.recebidas, dias, dias.length, folgasNaSemana)) ? -Infinity : Infinity;
   const base = est.ultimoFim + descansoMin;
-  const todos = h === 0 || (opcoes.domingoComercio && dias.some((d) => d % 7 === 6));
+  const todos = h === 0 || (opcoes.domingoComercio && domingoPrecisaContar(ctx, est, dia, dias));
   for (let v = todos ? dias.length : 0; v <= dias.length; v++) {
     if (fecha(distribuir(est.recebidas, dias, v, folgasNaSemana))) return base + v * h * 60;
   }
@@ -69,7 +127,7 @@ export function limitesDoDia(ctx, i, dia, livresDepois, reservaMin) {
   if (max > 0 && (est.ultimoDia === dia - 1 ? est.seq + 1 : 1) > max) return null;
   if (opcoes.domingoComercio && dia % 7 === 6) {
     const anteriores = Array.from({ length: config.limites.domingosSeguidosMax }, (_, k) => dia - 7 * (k + 1));
-    if (anteriores.every((d) => d >= 0 && est.turnos.some((t) => t.dia === d))) return null;
+    if (anteriores.every((d) => d >= 0 && est.semFolga.includes(d))) return null;
   }
   const inicioMin = Math.max(dd.abre, inicioMinimoAbs(ctx, est, dia, livresDepois) - dia * 1440);
   // Rígido de propósito: o turno não chega nem à 0h de um dia em que a pessoa não pode.
@@ -125,6 +183,9 @@ export function registrar(ctx, i, dia, turno, setimos) {
   const inicioAbs = dia * 1440 + turno.inicio;
   const { dias, validas } = validasDoIntervalo(est, dia, inicioAbs, ctx.config);
   est.recebidas = distribuir(est.recebidas, dias, validas, ctx.config.limites.folgasNaSemana);
+  // Domingo sem folga: com turno, ou num intervalo em que nem todo dia sem turno é folga válida
+  // (assim não se depende de qual dia a distribuição das folgas escolhe).
+  est.semFolga = [...est.semFolga, ...dias.filter((d) => d % 7 === 6 && validas < dias.length), ...(dia % 7 === 6 ? [dia] : [])];
   est.seq = est.ultimoDia === dia - 1 ? est.seq + 1 : 1;
   est.ultimoDia = dia;
   est.ultimoFim = Math.max(est.ultimoFim ?? -Infinity, dia * 1440 + turno.fim);
