@@ -1,0 +1,41 @@
+/* telas.css — disposição das telas de início, avisos, entrada e cópia. Só variáveis do tema; componentes vêm de base.css. */
+
+/* Avisos: mesma largura e margem lateral do conteúdo. Vazio, não tem altura; nunca escondido, para continuar anunciando. */
+#avisos { width: 100%; max-width: var(--largura-conteudo-max); margin: 0 auto; padding: 0 var(--espaco-4); }
+#avisos > :first-child { margin-top: var(--espaco-4); }
+main > .alerta:first-child { margin-top: 0; }
+
+/* Botões em coluna no celular, lado a lado a partir de 40rem */
+.acoes { display: flex; flex-direction: column; gap: var(--espaco-3); margin-bottom: var(--espaco-5); }
+.acoes > * { width: 100%; }
+@media (min-width: 40rem) {
+  .acoes { flex-direction: row; flex-wrap: wrap; }
+  .acoes > * { width: auto; }
+}
+
+.lei { font-size: var(--texto-medio); color: var(--cor-texto-secundario); }
+.destaque { margin: 0 0 var(--espaco-5); padding: var(--espaco-4); background: var(--cor-superficie); border: var(--borda-fina) solid var(--cor-borda); border-radius: var(--raio-medio); }
+.destaque > :last-child { margin-bottom: 0; }
+
+.passos { margin: 0 0 var(--espaco-4); padding-left: var(--espaco-5); }
+.passos li { margin-bottom: var(--espaco-2); }
+
+.endereco { font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--texto-medio); overflow-wrap: anywhere; }
+
+/* Links soltos que a pessoa toca: altura de toque mínima */
+#tela > a, .discreto a { display: inline-flex; align-items: center; min-height: var(--alvo-toque-min); }
+.discreto { margin-top: var(--espaco-6); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+
+/* Pergunta de confirmação */
+.confirmacao {
+  width: calc(100% - 2 * var(--espaco-4)); max-width: var(--largura-leitura-max);
+  padding: var(--espaco-5);
+  background: var(--cor-superficie); color: var(--cor-texto);
+  border: var(--borda-fina) solid var(--cor-borda); border-radius: var(--raio-medio);
+  box-shadow: var(--sombra-flutuante);
+}
+.confirmacao::backdrop { background: var(--cor-superficie-escura); opacity: 60%; }
+.confirmacao .acoes { margin-bottom: 0; }
+
+/* Texto corrido até 40rem e formulários até 40rem (o conteúdo todo fica em 72rem) */
+#tela > :is(p, ol, ul, form, .alerta, .destaque), #avisos > .alerta { max-width: var(--largura-leitura-max); }
