@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CONFIG } from '../site/js/config.js';
+import './apoio/fixtures.js';
+import { lerHora } from '../site/js/tela/horario.js';
+
+const campo = (value) => ({ value });
+
+test('a mesma hora não faz nada e não mexe no campo', () => {
+  for (const [texto, antigo] of [['08:00', 480], ['01:00', 1500]]) for (const terminou of [false, true]) {
+    const c = campo(texto);
+    assert.equal(lerHora(c, antigo, terminou, CONFIG), null);
+    assert.equal(c.value, texto);
+  }
+});
+test('campo vazio: a hora antiga só volta quando a pessoa terminou', () => {
+  const c = campo('');
+  assert.equal(lerHora(c, 480, false, CONFIG), null);
+  assert.equal(c.value, '');
+  assert.equal(lerHora(c, 480, true, CONFIG), null);
+  assert.equal(c.value, '08:00');
+});
+test('hora fora da grade só é arredondada quando a pessoa terminou', () => {
+  const c = campo('08:07');
+  assert.equal(lerHora(c, 480, false, CONFIG), null);
+  assert.equal(c.value, '08:07');
+  assert.deepEqual(lerHora(c, 480, true, CONFIG), { valor: 480, mudou: true });
+});
+test('hora da grade é aceita na hora', () => {
+  assert.deepEqual(lerHora(campo('08:30'), 480, false, CONFIG), { valor: 510, mudou: false });
+  assert.deepEqual(lerHora(campo('08:30'), 480, true, CONFIG), { valor: 510, mudou: false });
+});
+test('a faixa permitida não é assunto de lerHora', () =>
+  assert.deepEqual(lerHora(campo('01:00'), 480, false, CONFIG), { valor: 60, mudou: false }));

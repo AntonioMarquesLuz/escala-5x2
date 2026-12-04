@@ -77,7 +77,7 @@ export async function apagarTudo(ctx) {
   });
   if (!ok) return;
   try { ctx.armazenamento.apagarTudo(); } catch { return ctx.avisar('este aparelho não deixou apagar; tente de novo', 'erro'); }
-  ctx.tela.semana = 0; ctx.tela.dia = 0;
+  ctx.tela.semana = 0; ctx.tela.dia = 0; ctx.simulacao = null;
   ctx.recarregar();
   ctx.ir('#/');
   ctx.avisar('tudo apagado neste aparelho', 'sucesso');

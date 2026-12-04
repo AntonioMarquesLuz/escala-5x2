@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lojaDoAtalho, dadosComEscala } from './apoio/fixtures.js';
+import { dadosVazios } from '../site/js/dados/formato.js';
+import {
+  simulacaoVazia, validarSimulacao, entradasDaSimulacao, simular, levarParaALoja, simulacaoDe,
+} from '../site/js/dados/simulacao.js';
+
+const hoje = new Date(2026, 11, 14, 22, 30);
+const sim = (id, equipe) => ({ ...simulacaoVazia(), dias: lojaDoAtalho(id).dias, pessoas: 1, equipe });
+test('a simulação usa os padrões da spec', () => {
+  const e = entradasDaSimulacao(sim('escritorio', 2), hoje);
+  assert.deepEqual(e.equipe.map((p) => [p.nome, p.carga]), [['Pessoa 1', 40], ['Pessoa 2', 40]]);
+  assert.deepEqual(e.opcoes, { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false });
+  assert.equal(e.loja.almocoRevezamento, 60);
+});
+test('escritório com 2 pessoas cobre o horário', () => assert.equal(simular(sim('escritorio', 2), hoje).frase, 'sua equipe cobre o horário'));
+test('loja com 1 pessoa: falta, com a frase de decisão', () => {
+  const r = simular(sim('loja', 1), hoje);
+  assert.ok(r.faltaMinPorSemana >= 14 * 60); assert.match(r.frase, /^faltam \S+ por semana: equivale a uma pessoa de meio período$/);
+});
+test('equipe acima de 30 é recusada', () => assert.deepEqual(validarSimulacao(sim('loja', 31)), ['equipe-acima-do-limite']));
+test('leva o horário para a loja vazia e não toca em loja salva', () => {
+  assert.equal(levarParaALoja(dadosVazios(), sim('padaria', 3)).loja.dias[0].abre, 360);
+  const salva = dadosComEscala(); assert.deepEqual(levarParaALoja(salva, sim('padaria', 3)).loja, salva.loja);
+});
+
+test('simulação vazia não tem dia aberto', () => assert.deepEqual(validarSimulacao(simulacaoVazia()), ['nenhum-dia-aberto']));
+test('levar uma simulação vazia não muda nada', () => assert.deepEqual(levarParaALoja(dadosVazios(), simulacaoVazia()), dadosVazios()));
+test('levarParaALoja não muda os dados recebidos', () => {
+  const d = dadosVazios(), antes = structuredClone(d);
+  const novo = levarParaALoja(d, { ...sim('padaria', 3), pessoas: 2 });
+  assert.deepEqual(d, antes);
+  assert.equal(novo.loja.dias[0].pessoas, 2);
+});
+test('simulacaoDe devolve a simulação vazia para qualquer coisa estranha', () => {
+  for (const x of [null, 'x', {}, { ...simulacaoVazia(), dias: [] }, { ...simulacaoVazia(), pessoas: 0 },
+    { ...simulacaoVazia(), equipe: 2.5 }, { ...simulacaoVazia(), fechaAlmoco: 'x' }])
+    assert.deepEqual(simulacaoDe(x), simulacaoVazia());
+});
+test('simulacaoDe guarda o que foi salvo, mesmo fora das 5h às 22h', () => {
+  const s = { ...sim('restaurante', 31), fechaAlmoco: { inicio: 720, fim: 780 } };
+  assert.deepEqual(simulacaoDe(JSON.parse(JSON.stringify(s))), s);
+});

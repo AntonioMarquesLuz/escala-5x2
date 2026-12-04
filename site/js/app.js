@@ -10,6 +10,7 @@ import { redesenharTela, trocarTela, focarTitulo, el, voltarAoInicio } from './t
 import { avisosFixos, limparAvisos, mostrarAviso } from './tela/avisos.js';
 import { decidirEntrada, montarEntrada } from './tela/acesso.js';
 import * as inicio from './tela/inicio.js';
+import * as simular from './tela/simular.js';
 import * as testeImpressao from './tela/teste-impressao.js'; // temporário; sai na Tarefa 20
 
 // Armazenamento: se o navegador recusar o localStorage, a ferramenta segue só em memória.
@@ -36,8 +37,9 @@ const armazenamento = criarArmazenamento(storage);
 
 const ctx = {
   config: CONFIG, aparelho: aparelhoAtual(), hoje: () => new Date(), armazenamento, soMemoria,
-  dados: dadosVazios(), guardado: false, ilegivel: null, tela: { semana: 0, dia: 0 },
-  avisar: mostrarAviso, mudar, ir, recarregar, redesenhar: () => desenhar(false),
+  dados: dadosVazios(), guardado: false, ilegivel: null, tela: { semana: 0, dia: 0 }, simulacao: null,
+  avisar: mostrarAviso, mudar, ir, recarregar,
+  redesenhar: () => { guardarLugar(); desenhar(false); },
 };
 
 let pediuPersistencia = false;
@@ -83,7 +85,7 @@ function mudar(fn, { redesenhar = true } = {}) {
 const emConstrucao = (titulo) => (c) => [el('h1', {}, titulo), el('p', {}, 'Em construção.'), voltarAoInicio(c)];
 const TELAS = {
   '#/': inicio.montar,
-  '#/simular': emConstrucao('Simular rápido'),
+  '#/simular': simular.montar,
   '#/loja': emConstrucao('Loja'),
   '#/equipe': emConstrucao('Equipe'),
   '#/escala': emConstrucao('Escala'),
@@ -91,6 +93,10 @@ const TELAS = {
 };
 
 const rotaAtual = () => (ROTAS.includes(location.hash) ? location.hash : '#/');
+
+function guardarLugar() {
+  if (ctx.ilegivel === null) armazenamento.gravarTela({ rota: rotaAtual(), semana: ctx.tela.semana, dia: ctx.tela.dia });
+}
 
 function nosDaRota(rota) {
   if (ctx.ilegivel !== null) return [...avisosFixos(ctx, ''), ...inicio.montarIlegivel(ctx)];
@@ -106,7 +112,7 @@ function desenhar(navegando) {
   const rota = rotaAtual();
   if (!navegando) { redesenharTela(...nosDaRota(rota)); return; }
   limparAvisos();
-  if (ctx.ilegivel === null) armazenamento.gravarTela({ rota, semana: ctx.tela.semana, dia: ctx.tela.dia });
+  guardarLugar();
   trocarTela(...nosDaRota(rota));
 }
 
@@ -146,9 +152,7 @@ iniciarAtualizacao({
     aviso.hidden = false;
     aviso.addEventListener('click', atualizarAgora); // mesma função: ouvir de novo não duplica
   },
-  antesDeRecarregar: () => {
-    if (ctx.ilegivel === null) armazenamento.gravarTela({ rota: rotaAtual(), semana: ctx.tela.semana, dia: ctx.tela.dia });
-  },
+  antesDeRecarregar: guardarLugar,
 });
 
 prepararImagem();
