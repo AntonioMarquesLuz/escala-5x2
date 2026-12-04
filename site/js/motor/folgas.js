@@ -30,6 +30,7 @@ export function folgasDaPessoa(turnosDaPessoa, pessoa, config = CONFIG) {
       : Math.min(dias.length, Math.max(0, Math.floor((livreMin - descansoMin) / porFolgaMin)));
     let resta = validas;
     // Cada semana recebe, dos primeiros dias dela, o que lhe falta; a sobra vai para os primeiros dias ainda sem folga.
+    // A mesma distribuição está em gerador/valida.js (distribuir), escrita à parte de propósito: mudou uma, muda a outra.
     for (const d of dias) if (resta > 0 && folgasPorSemana[Math.floor(d / 7)] < folgasNaSemana) { marcar(d); resta--; }
     for (const d of dias) if (resta > 0 && !conta[d]) { marcar(d); resta--; }
     for (const d of dias) {

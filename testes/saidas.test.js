@@ -22,6 +22,10 @@ test('a regra da hora noturna só é listada com a chave ligada', () => {
   assert.equal(folhaDoContador(dadosComEscala()).regras.some((r) => /noturn/i.test(r)), false);
   assert.equal(folhaDoContador(dadosComEscala(), COM_NOTURNO).regras.some((r) => /noturn/i.test(r)), true);
 });
+test('com as regras da hora noturna, a folha do contador leva menos pautas, para caber numa página', () => {
+  assert.equal(folhaDoContador(dadosComEscala()).linhasEmBranco, 6);
+  assert.equal(folhaDoContador(dadosComEscala(), COM_NOTURNO).linhasEmBranco, 4);
+});
 test('nome nunca vai em endereço de link', () => {
   for (const arq of listarArquivosDoSite().filter((a) => a.startsWith('js/') && a !== 'js/config.js'))
     assert.doesNotMatch(lerTexto(arq), /wa\.me|encodeURIComponent|location\.href\s*=|window\.open/, arq);

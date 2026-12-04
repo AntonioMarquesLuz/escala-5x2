@@ -9,8 +9,9 @@ import { ROTULOS } from '../motor/apresentacao.js';
  *    trabalhando: number[], abre: string[], fecha: string[],
  *    rodape: { responsavel: string, vigencia: string, aviso: string, assinatura: string } }} Folha */
 
-// A4 deitado a 200 pontos por polegada; 10 mm de margem; 8 pt = 22,2 px, então 24 px é o piso.
-export const LARGURA = 2339, ALTURA = 1654, MARGEM = 79, FONTE_MIN_PX = 24;
+// A4 deitado a 200 pontos por polegada; 10 mm de margem; 8 pt = 22,2 px, então 23 px é o piso.
+// 23 e não 24: a 24 px a linha do almoço mais larga (260,9 px) passa da coluna do dia (252,1 px) e sai cortada.
+export const LARGURA = 2339, ALTURA = 1654, MARGEM = 79, FONTE_MIN_PX = 23;
 export const ASSINATURA = 'Taina Estenio — Gestão, Comunicação & Vendas';
 
 // Alturas em pontos da imagem. O desenho (imagem-escala.js) usa exatamente estas.

@@ -62,6 +62,7 @@ export function copiarEstado(est) {
 
 // Folgas válidas de um intervalo (§7.5): primeiro os dias que levam cada semana a `folgasNaSemana`,
 // depois a sobra nos primeiros dias. `recebidas` fica limitada a `folgasNaSemana`; `conta`: os dias de folga.
+// A mesma distribuição está em motor/folgas.js, escrita à parte de propósito (o gerador não importa a conferência): mudou uma, muda a outra.
 function distribuir(recebidas, dias, validas, folgas) {
   const r = recebidas.slice(), conta = new Set();
   for (const d of dias) {
