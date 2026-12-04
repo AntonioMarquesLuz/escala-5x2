@@ -1,4 +1,5 @@
 import { VERSAO } from './versao.js';
+import { CONFIG } from './config.js';
 import { iniciarAtualizacao } from './atualizacao.js';
 import { amostra } from './saidas/amostra.js';
 import { partirEmPartes } from './saidas/folha.js';
@@ -7,7 +8,7 @@ import { prepararImagem, compartilharFolha, abrirParaImprimir } from './saidas/i
 document.getElementById('versao').textContent = VERSAO;
 
 const aviso = document.getElementById('aviso-versao');
-aviso.textContent = 'Nova versão disponível, toque para atualizar'; // Tarefa 6: vai para CONFIG.textos
+aviso.textContent = CONFIG.textos.novaVersao;
 
 iniciarAtualizacao({
   aoAcharVersaoNova: (_n, atualizarAgora) => {
