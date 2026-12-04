@@ -33,21 +33,37 @@ function melhor(a, b) {
 
 export function melhorTurno(ctx, i, dia, lim, U) {
   const { config, loja } = ctx;
-  const { gradeMin: g, seguidasMaxMin: seg, almocoMin, almocoMaxMin } = config.limites;
+  const { gradeMin: g, seguidasMaxMin: seg, almocoMin, almocoMaxMin, noiteInicio, noiteFim } = config.limites;
   const dd = ctx.dias[dia], D = dd.prefD, a0 = dd.abre, L = loja.almocoRevezamento;
   const pessoa = ctx.pessoas[i], est = ctx.estados[i];
   const seis7 = seg * 7, fc = dd.fechamento, meioDoDia = dd.abre + dd.fecha;
+  // Com o noturno ligado, num dia com hora noturna, uma ponta pode cair no quarto de hora (§7.4).
+  const q = config.noturno && dd.temNoite ? config.limites.gradeNoiteMin : g;
   // "A semana" da prioridade 7: os sete dias anteriores, para a virada da semana não zerar o costume.
   const recentes = est.turnos.filter((t) => t.dia >= dia - 7);
   const soma = (P, x, y) => P[y - a0] - P[x - a0];
   let escolhido = null;
 
+  const noQuarto = (s, e) => q !== g && (s % g !== 0 || e % g !== 0);
+  // O candidato com quarto de hora perde para o da meia hora inteira na mesma ponta (cobre o mesmo e mais, e
+  // trabalha mais) sempre que este é válido: só vale medi-lo onde a meia hora inteira pode passar de um limite.
+  // `trab` e `trecho`: minutos de relógio do candidato e do seu maior trecho. Um minuto vale no máximo 8 sétimos;
+  // a conta vale para o maior trecho porque a prorrogação pode mudar o valor do outro.
+  const meiaHoraPode = (s, e, trab, trecho) => 8 * (trab + g - q) > lim.maxTrab7 || 8 * (trecho + g - q) > seis7
+    || (s % g !== 0 ? s - (g - q) < lim.inicioMin : e + (g - q) > lim.fimMax);
   // Devolve true se o candidato é válido (para o laço do turno sem intervalo parar no maior).
   // Com intervalo ninguém usa a resposta: quem cobre menos que o escolhido nem é medido.
   const tentar = (s, e, ls, le) => {
+    const quarto = noQuarto(s, e);
+    if (quarto) {
+      const trab = e - s - (ls === null ? 0 : le - ls), trecho = ls === null ? trab : Math.max(ls - s, e - le);
+      // s < noiteFim || e > noiteInicio: é o tocaNoite do vão, sem criar objetos, para um turno que começa antes das 24h
+      if (pessoa.naoTrabalhaNoite || !meiaHoraPode(s, e, trab, trecho) || !(s < noiteFim || e > noiteInicio)) return false;
+    }
     const ganho = soma(U, s, e) - (ls === null ? 0 : soma(U, ls, le));
-    if (ls !== null && escolhido && ganho < escolhido.ganho) return false;
+    if ((ls !== null || quarto) && escolhido && ganho < escolhido.ganho) return false;
     const m = estrutura(ctx, dd, s, e, ls, le);
+    if (quarto && m.trab7 === m.relogio * 7) return false;   // o quarto de hora é só do turno com hora noturna
     if (m.trab7 > lim.maxTrab7 || m.relogio < lim.minTrabMin) return false;
     if (m.trechos7.some((x) => x > seis7)) return false;
     if (ls !== null && m.total7 > seis7 && (le - ls < almocoMin || le - ls > almocoMaxMin)) return false;
@@ -67,25 +83,31 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   };
   const comAlmoco = (s, e, fimLado) => {
     if (e > fimLado) return;
+    // Com quarto de hora, fora dos outros limites só as 6 horas seguidas: o almoço precisa deixar um trecho longo.
+    const longo = noQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, 0) ? seis7 / 8 - (g - q) : -1;
     const de = Math.ceil(Math.max(s + g, e - L - seg) / g) * g;
-    for (let ls = de; ls <= Math.min(s + seg, e - L - g); ls += g) tentar(s, e, ls, ls + L);
+    for (let ls = de; ls <= Math.min(s + seg, e - L - g); ls += g) {
+      if (ls - s > longo || e - L - ls > longo) tentar(s, e, ls, ls + L);
+    }
   };
 
   const quebrada = lim.tetoMin % g !== 0 && !dd.temNoite;   // a saída das 8h24 (convenção)
-  for (let s = Math.ceil(lim.inicioMin / g) * g; s + lim.minTrabMin <= lim.fimMax; s += g) {
+  for (let s = Math.ceil(lim.inicioMin / q) * q; s + lim.minTrabMin <= lim.fimMax; s += q) {
     if (fc && s >= fc.inicio && s < fc.fim) continue;
+    const p = s % g === 0 ? q : g;   // passo do fim: com a entrada no quarto de hora, a saída fica na grade
     const fimLado = fc && s < fc.inicio ? Math.min(fc.inicio, lim.fimMax) : lim.fimMax;
-    for (let e = Math.floor(Math.min(fimLado, s + seg) / g) * g; e >= s + lim.minTrabMin; e -= g) {
+    for (let e = Math.floor(Math.min(fimLado, s + seg) / p) * p; e >= s + lim.minTrabMin; e -= p) {
       if (tentar(s, e, null, null)) break;
     }
     // Com hora noturna, até 6h de relógio podem passar de 6h de trabalho: só então pedem intervalo.
     const primeiroComAlmoco = dd.temNoite ? s + L + 2 * g : s + seg + g;
-    for (let e = primeiroComAlmoco; e <= Math.min(fimLado, s + L + lim.maxTrab7 / 7); e += g) {
+    for (let e = Math.ceil(primeiroComAlmoco / p) * p; e <= Math.min(fimLado, s + L + lim.maxTrab7 / 7); e += p) {
+      if (noQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, e - s - L - g)) continue;   // o outro trecho tem ao menos g
       if (e > s + seg || estrutura(ctx, dd, s, e, null, null).trechos7[0] > seis7) comAlmoco(s, e, fimLado);
     }
     if (quebrada) comAlmoco(s, s + L + lim.tetoMin, fimLado);
     if (fc && s < fc.inicio) {   // atravessa o fechamento: o intervalo é o próprio fechamento (decisão 4)
-      for (let e = fc.fim + g; e <= lim.fimMax; e += g) tentar(s, e, fc.inicio, fc.fim);
+      for (let e = fc.fim + g; e <= lim.fimMax; e += p) tentar(s, e, fc.inicio, fc.fim);
       const e = fc.fim + lim.tetoMin - (fc.inicio - s);
       if (quebrada && e > fc.fim && e <= lim.fimMax) tentar(s, e, fc.inicio, fc.fim);
     }

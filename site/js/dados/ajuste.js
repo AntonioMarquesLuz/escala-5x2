@@ -1,7 +1,7 @@
 // Ajuste manual de um dia da escala. Puro: sem DOM, sem armazenamento, e nunca muda o que recebe.
 import { CONFIG } from '../config.js';
 import { tetoDiarioMin } from '../motor/limites.js';
-import { arredondarNaGrade } from './loja.js';
+import { arredondarNaGrade, lojaTemNoturno } from './loja.js';
 
 const doDia = (dados, pessoaId, dia) => dados.escala.turnos.find((t) => t.pessoaId === pessoaId && t.dia === dia);
 // a marca não mexe em `entradas`: ajustar não desatualiza a escala
@@ -76,9 +76,15 @@ function depoisDe(v, de, ouIgual) {
   return x;
 }
 
+/** A grade das horas do ajuste: o quarto de hora em loja que entra na noite, com o noturno ligado (§8.2, garantia 8). */
+export function gradeDoAjuste(loja, config = CONFIG) {
+  const { gradeMin, gradeNoiteMin } = config.limites;
+  return config.noturno && lojaTemNoturno(loja, config) ? gradeNoiteMin : gradeMin;
+}
+
 export function mudarTurno(dados, pessoaId, dia, novo, config = CONFIG) {
-  const { noiteInicio, noiteFim, gradeMin } = config.limites;
-  const redondo = (v) => arredondarNaGrade(v, config);
+  const { noiteInicio, noiteFim } = config.limites, grade = gradeDoAjuste(dados.loja, config);
+  const redondo = (v) => arredondarNaGrade(v, config, grade);
   const e = redondo(novo.inicio), s = redondo(novo.fim);
   const ia = novo.intervalo && redondo(novo.intervalo.inicio), ib = novo.intervalo && redondo(novo.intervalo.fim);
   const arredondado = e.mudou || s.mudou || Boolean(novo.intervalo && (ia.mudou || ib.mudou));
@@ -87,7 +93,7 @@ export function mudarTurno(dados, pessoaId, dia, novo, config = CONFIG) {
   if (!config.noturno && (fora(inicio) || fora(fim))) return { ok: false, erro: 'noturno-em-breve' };
   if (config.noturno) {
     // horas de relógio: a entrada fica no dia do turno; saída na hora da entrada ou antes é do dia seguinte
-    if (inicio === 1440) inicio = 1440 - gradeMin;
+    if (inicio === 1440) inicio = 1440 - grade;
     fim = fim % 1440 === inicio ? inicio : depoisDe(fim, inicio, false);
   }
   if (fim <= inicio) return { ok: false, erro: 'fim-antes-do-inicio' };

@@ -4,7 +4,8 @@ import { calcularCobertura } from '../../site/js/motor/cobertura.js';
 import { medirTurno, tocaNoite } from '../../site/js/motor/tempo.js';
 import { cargaEfetivaMin } from '../../site/js/motor/limites.js';
 
-// "Cobertura fácil" (§8.3), escrita sem olhar o gerador: um turno novo ou meia hora a mais numa ponta.
+// "Cobertura fácil" (§8.3), escrita sem olhar o gerador: um turno novo ou meia hora a mais numa ponta
+// (ou 15 minutos, com o noturno ligado, quando o turno que resulta cabe na garantia 8).
 
 const DIA = 1440;
 
@@ -43,9 +44,12 @@ function tocaNaoPode(p, t) {
 
 export function movimentoFacil(entradas, turnos, config = CONFIG) {
   const { loja, equipe, opcoes } = entradas;
-  const { gradeMin, descansoMin, turnoMinimoMin, seguidasMaxMin, semanas } = config.limites;
+  const { gradeMin, gradeNoiteMin, descansoMin, turnoMinimoMin, seguidasMaxMin, semanas } = config.limites;
   const nDias = semanas * 7;
   const medida = (t) => { const m = medirTurno(t, config); return config.leituras.intervaloPelaHoraConvertida ? m.setimos : m.relogioMin * 7; };
+  // A exceção do noturno na garantia 8: turno com hora noturna, as duas pontas no quarto de hora e no máximo uma fora da meia hora.
+  const cabeNoQuarto = (t) => medirTurno(t, config).reduzidosMin > 0
+    && [t.inicio, t.fim].every((x) => x % gradeNoiteMin === 0) && [t.inicio, t.fim].filter((x) => x % gradeMin !== 0).length <= 1;
   const ehErro = (a) => a.nivel === 'erro';
   const antes = calcularCobertura(loja, turnos);
 
@@ -80,10 +84,13 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
     if (p.foraDaEscala || [...comErro].some((id) => id !== p.id)) continue;
     const meus = turnos.filter((t) => t.pessoaId === p.id);
 
-    // Ponta: meia hora antes ou depois; o trecho acrescentado é trabalho e precisa cair em falta.
-    for (const t of meus) {
-      if (cobreFalta(t.dia, t.inicio - gradeMin, t.inicio)) { const r = escala(conta(p, t, { ...t, inicio: t.inicio - gradeMin })); if (r) return r; }
-      if (cobreFalta(t.dia, t.fim, t.fim + gradeMin)) { const r = escala(conta(p, t, { ...t, fim: t.fim + gradeMin })); if (r) return r; }
+    // Ponta: meia hora antes ou depois e, com o noturno ligado, 15 minutos, quando o turno que resulta
+    // cabe na garantia 8; o trecho acrescentado é trabalho e precisa cair em falta.
+    for (const t of meus) for (const x of config.noturno ? [gradeMin, gradeNoiteMin] : [gradeMin]) {
+      for (const [novo, a, b] of [[{ ...t, inicio: t.inicio - x }, t.inicio - x, t.inicio], [{ ...t, fim: t.fim + x }, t.fim, t.fim + x]]) {
+        if (!cobreFalta(t.dia, a, b) || (x !== gradeMin && !cabeNoQuarto(novo))) continue;
+        const r = escala(conta(p, t, novo)); if (r) return r;
+      }
     }
 
     // Turno novo num dia de funcionamento em que não começa turno dela.

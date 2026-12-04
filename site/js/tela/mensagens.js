@@ -31,7 +31,8 @@ export function textoDoErro(erro, config = CONFIG) {
   }[erro];
 }
 
-export const textoDoArredondamento = (valor) => `horário arredondado para ${hhmm(valor)}: a escala trabalha de meia em meia hora`;
+export const textoDoArredondamento = (valor, grade = 30) =>
+  `horário arredondado para ${hhmm(valor)}: a escala trabalha de ${grade === 30 ? 'meia em meia hora' : `${grade} em ${grade} minutos`}`;
 
 const min = formatarMinutos, trab = formatarTrabalho;
 const CORPO = {

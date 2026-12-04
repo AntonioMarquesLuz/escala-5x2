@@ -1,6 +1,6 @@
 // O ajuste manual de um dia: um <dialog> que troca folga e trabalho e muda entrada, saída e almoço.
 // O rascunho vive só enquanto o diálogo está aberto; nada é gravado antes de "Salvar".
-import { mudarTurno, rascunhoDoDia, virarFolga } from '../dados/ajuste.js';
+import { gradeDoAjuste, mudarTurno, rascunhoDoDia, virarFolga } from '../dados/ajuste.js';
 import { rotuloDoDia } from '../motor/calendario.js';
 import { hhmm } from '../motor/tempo.js';
 import { el } from './dom.js';
@@ -8,7 +8,8 @@ import { campoHora, lerHora, marcar, marcarErro } from './horario.js';
 import { textoDoArredondamento, textoDoErro } from './mensagens.js';
 
 export function abrirAjuste(ctx, pessoaId, dia) {
-  const dados = ctx.dados, { config } = ctx, { noiteInicio, noiteFim, gradeMin } = config.limites;
+  const dados = ctx.dados, { config } = ctx, { noiteInicio, noiteFim } = config.limites;
+  const grade = gradeDoAjuste(dados.loja, config);   // a mesma nos três campos de hora e em mudarTurno
   const pessoa = dados.equipe.find((p) => p.id === pessoaId);
   const r = rascunhoDoDia(dados, pessoaId, dia, config);
   const tinhaTurno = r.trabalha;
@@ -22,7 +23,7 @@ export function abrirAjuste(ctx, pessoaId, dia) {
   // cada campo de hora: o rascunho que ele mostra e como gravá-lo
   const horas = [];
   const hora = (id, rotulo, ler, gravar, ...extra) => {
-    const no = campoHora(id, rotulo, ler(), (input, terminou) => mudarHora(input, ler, gravar, terminou), ...extra);
+    const no = campoHora(id, rotulo, ler(), (input, terminou) => mudarHora(input, ler, gravar, terminou), grade, ...extra);
     horas.push({ input: no.querySelector('input'), ler, gravar });
     return no;
   };
@@ -56,13 +57,13 @@ export function abrirAjuste(ctx, pessoaId, dia) {
   }
 
   function mudarHora(input, ler, gravar, terminou) {
-    const x = lerHora(input, ler(), terminou, config);
+    const x = lerHora(input, ler(), terminou, config, grade);
     if (x === null) return;
     // a entrada fica no dia do turno, como a abertura no passo Loja
-    if (config.noturno && input.id === 'ajuste-entrada' && x.valor === 1440) x.valor = 1440 - gradeMin;
+    if (config.noturno && input.id === 'ajuste-entrada' && x.valor === 1440) x.valor = 1440 - grade;
     gravar(x.valor); mudou = true;
     if (input.value !== hhmm(x.valor)) input.value = hhmm(x.valor);
-    nota.textContent = x.mudou ? textoDoArredondamento(x.valor) : '';
+    nota.textContent = x.mudou ? textoDoArredondamento(x.valor, grade) : '';
     verificar();
   }
 

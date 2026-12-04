@@ -1,6 +1,7 @@
 // Cobertura fácil (§8.3): depois do gerador, enquanto houver, um turno novo num dia sem turno ou meia hora
-// a mais numa ponta, quando isso diminui a falta. Cada movimento passa pelas regras de valida.js, refazendo
-// em ordem de dia todos os turnos da pessoa. Só acrescenta; não mexe em outro turno.
+// (ou 15 minutos, no turno com hora noturna) a mais numa ponta, quando isso diminui a falta. Cada movimento
+// passa pelas regras de valida.js, refazendo em ordem de dia todos os turnos da pessoa. Só acrescenta; não
+// mexe em outro turno.
 import { CONFIG } from '../../config.js';
 import { medirTurno } from '../tempo.js';
 import { cargaEfetivaMin } from '../limites.js';
@@ -66,7 +67,9 @@ export function melhorar(entradas, turnos, config = CONFIG) {
 
   const tentarPonta = (i, k) => {
     const lista = deles[i], t = lista[k];
-    for (const novo of [{ ...t, inicio: t.inicio - g }, { ...t, fim: t.fim + g }]) {
+    // Depois da meia hora, 15 minutos: só no dia com hora noturna, e turnoAceito confere o resto da regra (§7.4).
+    const passos = config.noturno && ctx.dias[t.dia].temNoite ? [g, config.limites.gradeNoiteMin] : [g];
+    for (const novo of passos.flatMap((x) => [{ ...t, inicio: t.inicio - x }, { ...t, fim: t.fim + x }])) {
       const [a, b] = novo.inicio < t.inicio ? [novo.inicio, t.inicio] : [t.fim, novo.fim];
       if (!faltaEntre(t.dia, a, b)) continue;
       const outra = lista.map((x) => (x === t ? novo : x));

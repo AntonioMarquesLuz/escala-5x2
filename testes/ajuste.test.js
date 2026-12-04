@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
-import { COM_NOTURNO, dadosComEscala, turno } from './apoio/fixtures.js';
-import { almocoPadrao, mudarTurno, rascunhoDoDia, turnoSugerido, virarFolga, virarTrabalho } from '../site/js/dados/ajuste.js';
+import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias, turno } from './apoio/fixtures.js';
+import { almocoPadrao, gradeDoAjuste, mudarTurno, rascunhoDoDia, turnoSugerido, virarFolga, virarTrabalho } from '../site/js/dados/ajuste.js';
 import { assinaturaDasEntradas, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { conferir } from '../site/js/motor/conferencia.js';
 
@@ -121,6 +121,23 @@ test('noturno ligado: entrada às 23:45 fica às 23:30, no dia do turno', () => 
   const t = r.dados.escala.turnos.find((x) => x.dia === 0);
   assert.deepEqual([t.inicio, t.fim], [1410, 1800]);
   assert.deepEqual(validarDados(r.dados), { ok: true, dados: r.dados });
+});
+test('grade do ajuste: 15 só em loja que entra na noite, com a chave ligada', () => {
+  assert.equal(gradeDoAjuste(lojaTodosOsDias('14:00', '23:00'), COM_NOTURNO), 15);
+  assert.equal(gradeDoAjuste(lojaTodosOsDias('14:00', '23:00'), CONFIG), 30);
+  assert.equal(gradeDoAjuste(lojaTodosOsDias('08:00', '18:00'), COM_NOTURNO), 30);
+});
+test('noturno ligado, loja que entra na noite: entrada, saída e almoço vão para o quarto de hora', () => {
+  const d = base(); d.loja = lojaTodosOsDias('14:00', '23:00');
+  const r = mudarTurno(d, 'p1', 0, { inicio: 860, fim: 1370, intervalo: { inicio: 1090, fim: 1150 } }, COM_NOTURNO);
+  assert.equal(r.arredondado, true);
+  assert.deepEqual(r.dados.escala.turnos.find((t) => t.dia === 0), { pessoaId: 'p1', dia: 0, inicio: 855, fim: 1365, intervalo: { inicio: 1095, fim: 1155 }, manual: true });
+});
+test('noturno ligado, loja que não entra na noite: continua na meia hora', () => {
+  const d = base(); d.loja = lojaTodosOsDias('08:00', '18:00');
+  const r = mudarTurno(d, 'p1', 0, { inicio: 500, fim: 1020, intervalo: { inicio: 720, fim: 780 } }, COM_NOTURNO);
+  assert.equal(r.arredondado, true);
+  assert.equal(r.dados.escala.turnos.find((t) => t.dia === 0).inicio, 510);
 });
 test('fechamento para o almoço: só para quem passa por cima dele', () => {
   const d = base(); d.loja.fechaAlmoco = { inicio: 720, fim: 780 }; d.escala.entradas = assinaturaDasEntradas(d);

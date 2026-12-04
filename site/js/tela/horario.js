@@ -9,11 +9,12 @@ import { textoDoArredondamento, textoDoErro } from './mensagens.js';
 
 export const campo = (id, rotulo, input, classe = 'campo', ...extra) => el('div', { class: classe }, el('label', { for: id }, rotulo), input, ...extra);
 // Num campo de hora o Chrome manda "change" a cada tecla: enquanto a pessoa digita (`terminou` falso) nada é escrito no campo.
-export const campoHora = (id, rotulo, minutos, aoMudar, ...extra) => {
+// `grade`: os minutos entre as horas que o campo oferece.
+export const campoHora = (id, rotulo, minutos, aoMudar, grade = 30, ...extra) => {
   let digitou = false;
   const fim = (terminou) => { aoMudar(input, terminou); };
   const input = el('input', {
-    id, type: 'time', step: '1800', value: hhmm(minutos),
+    id, type: 'time', step: String(grade * 60), value: hhmm(minutos),
     keydown: (e) => { if (e.key === 'Enter') { fim(true); digitou = false; } else digitou = true; },
     change: () => fim(!digitou),
     blur: () => { fim(true); digitou = false; },
@@ -24,10 +25,10 @@ export const campoHora = (id, rotulo, minutos, aoMudar, ...extra) => {
 const escrever = (input, minutos) => { if (input.value !== hhmm(minutos)) input.value = hhmm(minutos); };
 
 /** A hora do campo, arredondada, ou null quando ainda não há nada a fazer. `antigo` é a hora dos dados, em minutos. */
-export function lerHora(input, antigo, terminou, config) {
+export function lerHora(input, antigo, terminou, config, grade) {
   if (input.value === hhmm(antigo)) return null;
   if (input.value === '') { if (terminou) input.value = hhmm(antigo); return null; }
-  const r = arredondarNaGrade(paraMinutos(input.value), config);
+  const r = arredondarNaGrade(paraMinutos(input.value), config, grade);
   return r.mudou && !terminou ? null : r;
 }
 export const marcar = (id, texto, marcado, aoMudar) => {
@@ -182,7 +183,7 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
       if (!(aberta24h && em24h)) {   // com a chave desligada, o dia guardado como 24 horas mostra as horas para ajustar
         partes.push(el('div', { class: 'horas' },
           campoHora(`abre-${k}`, 'Abre', d.abre, (i, t) => mudarHora(l, 'abre', i, t)),
-          campoHora(`fecha-${k}`, 'Fecha', d.fecha, (i, t) => mudarHora(l, 'fecha', i, t),
+          campoHora(`fecha-${k}`, 'Fecha', d.fecha, (i, t) => mudarHora(l, 'fecha', i, t), gradeMin,
             el('p', { id: `fecha-${k}-ajuda`, class: 'ajuda' }))));
       }
       if (comPessoasPorDia) {

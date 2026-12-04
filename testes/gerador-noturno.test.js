@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COM_NOTURNO, comLeitura, entradas, lojaTodosOsDias, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
+import { CONFIG } from '../site/js/config.js';
 import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { conferir } from '../site/js/motor/conferencia.js';
 import { medirTurno, tocaNoite } from '../site/js/motor/tempo.js';
@@ -8,10 +9,18 @@ import { montarSemana } from '../site/js/motor/apresentacao.js';
 
 // Tudo com COM_NOTURNO.
 const semErro = (e, turnos, c = COM_NOTURNO) => assert.deepEqual(conferir(e, turnos, c).filter((a) => a.nivel === 'erro'), []);
-test('14:00–23:00 vira 14:30–23:00: a entrada é a ponta encurtada', () => {
+test('14:00–23:00 vira 14:15–23:00: a entrada é a ponta encurtada, no quarto de hora', () => {
   const e = entradas(lojaTodosOsDias('14:00', '23:00'), [pessoa('p1')]), turnos = gerarEscala(e, COM_NOTURNO);
   semErro(e, turnos);
-  for (const t of turnos) { assert.deepEqual([t.inicio, t.fim], [870, 1380]); assert.equal(medirTurno(t, COM_NOTURNO).setimos, 3210); }
+  for (const t of turnos) {
+    assert.deepEqual([t.inicio, t.fim], [855, 1380]);
+    assert.deepEqual([t.intervalo.inicio % 30, t.intervalo.fim % 30], [0, 0]);
+    assert.equal(medirTurno(t, COM_NOTURNO).setimos, 3315);
+  }
+});
+test('com a chave desligada, 14:00–23:00 continua virando 14:30–23:00', () => {
+  const e = entradas(lojaTodosOsDias('14:00', '23:00'), [pessoa('p1')]);
+  for (const t of gerarEscala(e, CONFIG)) assert.deepEqual([t.inicio, t.fim], [870, 1380]);
 });
 test('com convenção, o dia com hora noturna fica na grade e dentro de 8h24', () => {
   const e = entradas(lojaTodosOsDias('14:00', '23:00'), [pessoa('p1')], { convencao: true }), turnos = gerarEscala(e, COM_NOTURNO);

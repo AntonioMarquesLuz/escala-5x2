@@ -9,14 +9,19 @@ import { conferir } from '../site/js/motor/conferencia.js';
 import { medirTurno } from '../site/js/motor/tempo.js';
 import { cargaEfetivaMin } from '../site/js/motor/limites.js';
 
-// Grade de 30 minutos (a saída fora da grade só no dia de 8h24 = 3528 sétimos), turno mínimo de 4h
+// Grade de 30 minutos (a saída fora da grade só no dia de 8h24 = 3528 sétimos; com o noturno ligado,
+// uma ponta no quarto de hora num turno com hora noturna), turno mínimo de 4h
 // (ou o dia de funcionamento inteiro, quando ele é menor), dentro do horário, pessoa na escala.
 function assertTurnoNaGrade(t, e, config = CONFIG) {
   const { gradeMin, turnoMinimoMin } = config.limites;
   const texto = JSON.stringify(t), naGrade = (m) => m % gradeMin === 0;
   const p = e.equipe.find((x) => x.id === t.pessoaId);
   assert.ok(p && !p.foraDaEscala, `pessoa fora da escala: ${texto}`);
-  assert.ok(naGrade(t.inicio) && (naGrade(t.fim) || medirTurno(t, config).setimos === 3528), `fora da grade: ${texto}`);
+  const m = medirTurno(t, config), quarto = (x) => x % 30 === 15;
+  const naMeiaHora = naGrade(t.inicio) && (naGrade(t.fim) || m.setimos === 3528);
+  const comUmQuarto = config.noturno && m.reduzidosMin > 0
+    && ((quarto(t.inicio) && naGrade(t.fim)) || (naGrade(t.inicio) && quarto(t.fim)));
+  assert.ok(naMeiaHora || comUmQuarto, `fora da grade: ${texto}`);
   if (t.intervalo) assert.ok(naGrade(t.intervalo.inicio) && naGrade(t.intervalo.fim), `intervalo fora da grade: ${texto}`);
   const trabalho = t.fim - t.inicio - (t.intervalo ? t.intervalo.fim - t.intervalo.inicio : 0);
   assert.ok(trabalhoMinimo(trabalho, jornadaDoDia(e.loja, t.dia % 7), turnoMinimoMin), `turno curto: ${texto}`);

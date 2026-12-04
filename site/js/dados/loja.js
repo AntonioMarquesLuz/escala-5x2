@@ -23,8 +23,7 @@ export function aplicarAtalho(loja, id, config = CONFIG) {
   return { ...structuredClone(loja), dias, horarioPorDia: diferem ? true : loja.horarioPorDia };
 }
 
-export function arredondarNaGrade(min, config = CONFIG) {
-  const grade = config.limites.gradeMin;
+export function arredondarNaGrade(min, config = CONFIG, grade = config.limites.gradeMin) {
   const valor = Math.floor((min + grade / 2) / grade) * grade;
   return { valor, mudou: valor !== min };
 }

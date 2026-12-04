@@ -149,13 +149,15 @@ export const medida = (trecho, config) => (config.leituras.intervaloPelaHoraConv
 // Conferência completa de um turno concreto antes de entrar na escala.
 export function turnoAceito(ctx, i, dia, turno, lim) {
   const { config, loja } = ctx;
-  const { gradeMin, seguidasMaxMin, almocoMin, almocoMaxMin } = config.limites;
+  const { gradeMin, gradeNoiteMin, seguidasMaxMin, almocoMin, almocoMaxMin } = config.limites;
   const pessoa = ctx.pessoas[i], dd = ctx.dias[dia];
   const { inicio, fim, intervalo } = turno;
   const m = medirTurno(turno, config);
-  const naGrade = (x) => x % gradeMin === 0;
+  const naGrade = (x) => x % gradeMin === 0, noQuarto = (x) => x % gradeNoiteMin === 0;
   const saidaQuebrada = m.setimos === lim.tetoMin * 7 && !naGrade(lim.tetoMin) && !tocaNoite(turno, config);
-  if (!naGrade(inicio) || !(naGrade(fim) || saidaQuebrada)) return false;
+  // Turno com hora noturna: uma das pontas (nunca as duas) pode cair no quarto de hora (§7.4).
+  const umQuarto = config.noturno && m.reduzidosMin > 0 && noQuarto(inicio) && noQuarto(fim) && (naGrade(inicio) || naGrade(fim));
+  if (!(naGrade(inicio) && (naGrade(fim) || saidaQuebrada)) && !umQuarto) return false;
   if (intervalo && !(naGrade(intervalo.inicio) && naGrade(intervalo.fim))) return false;
   if (inicio < lim.inicioMin || inicio < dd.abre || fim > lim.fimMax || fim > dd.fecha) return false;
   if (m.setimos > lim.maxTrab7 || m.relogioMin < lim.minTrabMin) return false;

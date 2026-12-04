@@ -29,8 +29,10 @@ test('os textos dos erros', () => {
   };
   for (const [codigo, texto] of Object.entries(esperado)) assert.equal(textoDoErro(codigo, CONFIG), texto, codigo);
 });
-test('texto do arredondamento', () =>
-  assert.equal(textoDoArredondamento(510), 'horário arredondado para 08:30: a escala trabalha de meia em meia hora'));
+test('texto do arredondamento', () => {
+  assert.equal(textoDoArredondamento(510), 'horário arredondado para 08:30: a escala trabalha de meia em meia hora');
+  assert.equal(textoDoArredondamento(855, 15), 'horário arredondado para 14:15: a escala trabalha de 15 em 15 minutos');
+});
 
 const eq = entradas(lojaDoAtalho('loja'), [pessoa('p1', { nome: 'Ana' })]);
 const achado = (nivel, regra, dia, dados) => ({ nivel, regra, semana: 0, dia, pessoaId: 'p1', dados });
