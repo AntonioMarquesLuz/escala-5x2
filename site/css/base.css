@@ -21,7 +21,7 @@ h2 { font-size: var(--titulo-2); }
 h3 { font-size: var(--titulo-3); }
 p { margin: 0 0 var(--espaco-3); }
 img { max-width: 100%; }
-[hidden] { display: none; } /* as classes de botão e alerta definem display e anulariam o atributo */
+[hidden] { display: none !important; } /* as classes de botão e alerta definem display com a mesma força e anulariam o atributo */
 main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 auto; padding: var(--espaco-5) var(--espaco-4); }
 
 /* Foco (§6): nunca removido */

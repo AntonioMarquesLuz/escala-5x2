@@ -1,6 +1,6 @@
 // Responde pela cópia guardada; a versão nova chega por um service worker novo.
 // As duas linhas abaixo são reescritas por testes/apoio/versao.mjs (npm run pronto): não mude o formato.
-const VERSAO = 1;
+const VERSAO = 2;
 const CACHE = 'escala5x2-v' + VERSAO;
 const ARQUIVOS = ['./', 'css/base.css', 'css/tema.css', 'fontes/OFL.txt', 'fontes/sora-latin.woff2', 'index.html', 'js/app.js', 'js/atualizacao.js', 'js/versao.js', 'manifest.webmanifest', 'marca/icone-180.png', 'marca/icone-192.png', 'marca/icone-512.png', 'marca/icone-app.svg', 'marca/logo-nome-claro.svg', 'marca/logo-nome-escuro.svg'];
 
