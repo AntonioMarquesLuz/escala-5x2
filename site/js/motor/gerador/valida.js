@@ -1,0 +1,134 @@
+// Regras da §7.2 na versão do gerador, escritas sem olhar a conferência: o gerador só põe
+// um turno que passa por aqui, e é mais rígido que ela onde a leitura deixa dúvida.
+import { medirTurno, tocaNoite } from '../tempo.js';
+import { cargaEfetivaMin, tetoDiarioMin } from '../limites.js';
+
+export function novoEstado(config) {
+  const semanas = config.limites.semanas;
+  return { ultimoFim: null, ultimoDia: -1, seq: 0, recebidas: new Array(semanas).fill(0),
+           semana7: new Array(semanas).fill(0), turnos: [] };
+}
+
+export function copiarEstado(est) {
+  return { ...est, recebidas: est.recebidas.slice(), semana7: est.semana7.slice(), turnos: est.turnos.slice() };
+}
+
+// Folgas válidas de um intervalo, entregues em ordem de dia a quem ainda não chegou a `folgasNaSemana`.
+function distribuir(recebidas, dias, validas, folgas) {
+  const r = recebidas.slice();
+  for (const d of dias) {
+    if (validas === 0) break;
+    const s = Math.floor(d / 7);
+    if (r[s] < folgas) { r[s]++; validas--; }
+  }
+  return r;
+}
+
+const diasEntre = (de, ate) => Array.from({ length: Math.max(0, ate - de - 1) }, (_, k) => de + 1 + k);
+
+function validasDoIntervalo(est, dia, inicioAbs, config) {
+  const dias = diasEntre(est.ultimoDia, dia);
+  const h = config.leituras.descansoFolgaHoras;
+  if (est.ultimoDia < 0 || h === 0) return { dias, validas: dias.length };
+  const livre = inicioAbs - est.ultimoFim - config.limites.descansoMin;
+  return { dias, validas: Math.min(dias.length, Math.max(0, Math.floor(livre / (h * 60)))) };
+}
+
+// Primeiro minuto (absoluto) em que o turno do dia pode começar: 11h depois do último turno e,
+// entre eles, 24h a mais por folga de que as semanas precisam. As semanas anteriores ficam com
+// suas folgas; a do dia ainda alcança com os dias sem turno que o plano deixa depois dele.
+// Intervalo com domingo sem turno, com a regra do comércio ligada, pede o descanso de todos os dias (decisão 6).
+function inicioMinimoAbs(ctx, est, dia, livresDepois) {
+  const { config, opcoes } = ctx;
+  const { descansoMin, folgasNaSemana } = config.limites;
+  const h = config.leituras.descansoFolgaHoras;
+  const semana = Math.floor(dia / 7);
+  const dias = diasEntre(est.ultimoDia, dia);
+  const fecha = (r) => {
+    for (let s = 0; s < semana; s++) if (r[s] < folgasNaSemana) return false;
+    return r[semana] + livresDepois >= folgasNaSemana;
+  };
+  if (est.ultimoDia < 0) return fecha(distribuir(est.recebidas, dias, dias.length, folgasNaSemana)) ? -Infinity : Infinity;
+  const base = est.ultimoFim + descansoMin;
+  const todos = h === 0 || (opcoes.domingoComercio && dias.some((d) => d % 7 === 6));
+  for (let v = todos ? dias.length : 0; v <= dias.length; v++) {
+    if (fecha(distribuir(est.recebidas, dias, v, folgasNaSemana))) return base + v * h * 60;
+  }
+  return Infinity;
+}
+
+// O que vale para a pessoa no dia, ou null se ela não pode ter turno nele.
+// `livresDepois`: dias da semana depois deste em que o plano não a escala.
+// `reservaMin`: trabalho mínimo dos dias que o plano ainda lhe dá na semana.
+export function limitesDoDia(ctx, i, dia, livresDepois, reservaMin) {
+  const { config, opcoes } = ctx;
+  const pessoa = ctx.pessoas[i], est = ctx.estados[i], dd = ctx.dias[dia];
+  const semana = Math.floor(dia / 7);
+  if (!dd.aberto || pessoa.naoPode.includes(dia % 7)) return null;
+  const max = config.leituras.maxDiasSeguidos;
+  if (max > 0 && (est.ultimoDia === dia - 1 ? est.seq + 1 : 1) > max) return null;
+  if (opcoes.domingoComercio && dia % 7 === 6) {
+    const anteriores = Array.from({ length: config.limites.domingosSeguidosMax }, (_, k) => dia - 7 * (k + 1));
+    if (anteriores.every((d) => d >= 0 && est.turnos.some((t) => t.dia === d))) return null;
+  }
+  const inicioMin = Math.max(dd.abre, inicioMinimoAbs(ctx, est, dia, livresDepois) - dia * 1440);
+  // Rígido de propósito: o turno não chega nem à 0h de um dia em que a pessoa não pode.
+  const fimMax = pessoa.naoPode.includes((dia + 1) % 7) ? Math.min(dd.fecha, 1439) : dd.fecha;
+  const tetoMin = tetoDiarioMin(pessoa, opcoes, semana, config);
+  const sobra7 = cargaEfetivaMin(pessoa, opcoes, semana, config) * 7 - est.semana7[semana];
+  const minTrab7 = dd.minTrabMin * 7;
+  const maxTrab7 = Math.min(tetoMin * 7, Math.max(sobra7 - reservaMin * 7, Math.min(sobra7, minTrab7)));
+  if (maxTrab7 < minTrab7 || inicioMin + dd.minTrabMin > fimMax) return null;
+  return { inicioMin, fimMax, maxTrab7, minTrabMin: dd.minTrabMin, tetoMin };
+}
+
+// Medida de um trecho para as regras do intervalo (leitura intervaloPelaHoraConvertida).
+export const medida = (trecho, config) => (config.leituras.intervaloPelaHoraConvertida ? trecho.setimos : trecho.relogioMin * 7);
+
+// Conferência completa de um turno concreto antes de entrar na escala.
+export function turnoAceito(ctx, i, dia, turno, lim) {
+  const { config, loja } = ctx;
+  const { gradeMin, seguidasMaxMin, almocoMin, almocoMaxMin } = config.limites;
+  const pessoa = ctx.pessoas[i], dd = ctx.dias[dia];
+  const { inicio, fim, intervalo } = turno;
+  const m = medirTurno(turno, config);
+  const naGrade = (x) => x % gradeMin === 0;
+  const saidaQuebrada = m.setimos === lim.tetoMin * 7 && !naGrade(lim.tetoMin) && !tocaNoite(turno, config);
+  if (!naGrade(inicio) || !(naGrade(fim) || saidaQuebrada)) return false;
+  if (intervalo && !(naGrade(intervalo.inicio) && naGrade(intervalo.fim))) return false;
+  if (inicio < lim.inicioMin || inicio < dd.abre || fim > lim.fimMax || fim > dd.fecha) return false;
+  if (m.setimos > lim.maxTrab7 || m.relogioMin < lim.minTrabMin) return false;
+  const seis7 = seguidasMaxMin * 7;
+  if (!intervalo) {
+    if (medida(m, config) > seis7) return false;
+  } else {
+    if (!(inicio < intervalo.inicio && intervalo.inicio < intervalo.fim && intervalo.fim < fim)) return false;
+    if (m.trechos.some((t) => medida(t, config) > seis7)) return false;
+    const duracao = intervalo.fim - intervalo.inicio;
+    if (medida(m, config) > seis7 && (duracao < almocoMin || duracao > almocoMaxMin)) return false;
+    if (duracao !== loja.almocoRevezamento && !(dd.fechamento && intervalo.inicio === dd.fechamento.inicio && intervalo.fim === dd.fechamento.fim)) return false;
+  }
+  const fc = dd.fechamento;
+  if (fc) {
+    if (m.trechos.some((t) => t.inicio < fc.fim && t.fim > fc.inicio)) return false;
+    if (inicio < fc.inicio && fim > fc.fim && !(intervalo && intervalo.inicio === fc.inicio && intervalo.fim === fc.fim)) return false;
+  }
+  for (let d = Math.floor((dia * 1440 + inicio) / 1440); d <= Math.floor((dia * 1440 + fim) / 1440); d++) {
+    if (pessoa.naoPode.includes(d % 7)) return false;
+  }
+  if (pessoa.naoTrabalhaNoite && tocaNoite(turno, config)) return false;
+  return true;
+}
+
+export function registrar(ctx, i, dia, turno, setimos) {
+  const est = ctx.estados[i];
+  const inicioAbs = dia * 1440 + turno.inicio;
+  const { dias, validas } = validasDoIntervalo(est, dia, inicioAbs, ctx.config);
+  est.recebidas = distribuir(est.recebidas, dias, validas, ctx.config.limites.folgasNaSemana);
+  est.seq = est.ultimoDia === dia - 1 ? est.seq + 1 : 1;
+  est.ultimoDia = dia;
+  est.ultimoFim = Math.max(est.ultimoFim ?? -Infinity, dia * 1440 + turno.fim);
+  est.semana7 = est.semana7.slice();
+  est.semana7[Math.floor(dia / 7)] += setimos;
+  est.turnos = [...est.turnos, { dia, ...turno }];
+}
