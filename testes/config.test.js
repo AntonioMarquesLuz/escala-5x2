@@ -12,6 +12,10 @@ test('atalhos conferidos por Antônio', () => {
   assert.equal(de('restaurante')[0], null); assert.deepEqual(de('restaurante')[6], [660, 1380]);
   assert.deepEqual(de('salao')[5], [540, 1140]); assert.equal(de('escritorio')[5], null);
 });
+test('limites da conferência: folgas, domingos e pausa', () => {
+  const { folgasNaSemana, domingosSeguidosMax, pausaAcimaDeMin } = CONFIG.limites;
+  assert.deepEqual([folgasNaSemana, domingosSeguidosMax, pausaAcimaDeMin], [2, 2, 240]);
+});
 test('código do evento', () => assert.equal(CONFIG.codigoEvento,
   'd78b825b867dd362fa5b234ea54bb3d7667cfa1ce44ad0f89043c3840b41d582'));
 test('feriados', () => assert.deepEqual(CONFIG.feriados,

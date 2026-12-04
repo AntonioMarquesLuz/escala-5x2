@@ -48,3 +48,27 @@ export function turno(pessoaId, dia, inicio, fim, almoco = null) {
   }
   return { pessoaId, dia, inicio: i, fim: f, intervalo, manual: false };
 }
+
+// 'A' abre, 'F' fecha, '-' sem turno; de segunda a domingo
+const PAPEIS = { OP: '-AAAAA-', CL: 'FF--FFF', FG: 'A-FF--A' };
+const RODIZIO = { p1: ['OP', 'FG', 'CL', 'OP'], p2: ['CL', 'OP', 'FG', 'CL'], p3: ['FG', 'CL', 'OP', 'FG'] };
+// A: da abertura até 9h depois, almoço da 5ª à 6ª hora.  F: das 9h antes do fechamento até o fechamento, almoço da 4ª hora.
+// Exceção: nas semanas 1, 2 e 3, a terça de quem está no papel OP começa 1h depois (o turno inteiro desliza 1h),
+// porque do fechamento de domingo à abertura de terça são 34h, e a folga de segunda pede 35h.
+export function escalaFeitaAMao(abre, fecha) {
+  const e = entradas(lojaTodosOsDias(abre, fecha), [pessoa('p1'), pessoa('p2'), pessoa('p3')]);
+  const { abre: a, fecha: f } = e.loja.dias[0];
+  const deNoveHoras = (pessoaId, dia, inicio, almocoDepois) =>
+    ({ pessoaId, dia, inicio, fim: inicio + 540, intervalo: { inicio: inicio + almocoDepois, fim: inicio + almocoDepois + 60 }, manual: false });
+  const turnos = [];
+  for (let dia = 0; dia < 28; dia++) {
+    const semana = Math.floor(dia / 7);
+    for (const p of e.equipe) {
+      const papel = RODIZIO[p.id][semana], letra = PAPEIS[papel][dia % 7];
+      const atrasa = papel === 'OP' && dia % 7 === 1 && semana >= 1 ? 60 : 0;
+      if (letra === 'A') turnos.push(deNoveHoras(p.id, dia, a + atrasa, 300));
+      if (letra === 'F') turnos.push(deNoveHoras(p.id, dia, f - 540, 180));
+    }
+  }
+  return { entradas: e, turnos };
+}
