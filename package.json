@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"testes/**/*.test.js\"",
+    "pronto": "node testes/apoio/versao.mjs && npm test",
     "servir": "node testes/apoio/servir.mjs"
   }
 }
