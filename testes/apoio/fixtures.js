@@ -1,4 +1,6 @@
 import { CONFIG } from '../../site/js/config.js';
+import { gerarEscala } from '../../site/js/motor/gerador/index.js';
+import { assinaturaDasEntradas, dadosVazios } from '../../site/js/dados/formato.js';
 
 // Configuração de referência: primeira coisa ao importar.
 CONFIG.noturno = false;
@@ -71,4 +73,13 @@ export function escalaFeitaAMao(abre, fecha) {
     }
   }
   return { entradas: e, turnos };
+}
+
+export function dadosComEscala() {
+  const d = dadosVazios();
+  d.loja = lojaDoAtalho('loja');
+  d.equipe = [pessoa('p1'), pessoa('p2')];
+  d.opcoes.primeiraSemana = '2026-12-14';
+  d.escala = { entradas: assinaturaDasEntradas(d), turnos: gerarEscala(d) };
+  return d;
 }
