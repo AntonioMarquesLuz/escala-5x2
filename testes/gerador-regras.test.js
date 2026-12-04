@@ -8,7 +8,7 @@ import { conferir } from '../site/js/motor/conferencia.js';
 import { calcularCobertura } from '../site/js/motor/cobertura.js';
 import { folgasDaPessoa } from '../site/js/motor/folgas.js';
 import { medirTurno } from '../site/js/motor/tempo.js';
-import { lojaTodosOsDias, lojaDoAtalho, pessoa, entradas } from './apoio/fixtures.js';
+import { lojaTodosOsDias, lojaDoAtalho, pessoa, entradas, comLeitura } from './apoio/fixtures.js';
 
 const equipe = (n, extras = {}) => Array.from({ length: n }, (_, i) => pessoa('p' + (i + 1), extras['p' + (i + 1)]));
 // Gera e confere: em todos os testes, a conferência não devolve erro.
@@ -181,4 +181,35 @@ test('independência: o gerador não importa a conferência nem as folgas', () =
     const texto = readFileSync(join(pasta, a), 'utf8');
     assert.doesNotMatch(texto, /import[^;]*(conferencia|folgas)\.js/, a);
   }
+});
+
+test('sem ninguém na escala, devolve []', () => {
+  const loja = lojaTodosOsDias('08:00', '18:00');
+  assert.deepEqual(gerarEscala(entradas(loja, [])), []);
+  const fora = [pessoa('p1', { foraDaEscala: true }), pessoa('p2', { foraDaEscala: true })];
+  assert.deepEqual(gerarEscala(entradas(loja, fora)), []);
+});
+
+test('leitura em zero: o gerador não quebra e a escala passa na conferência', () => {
+  for (const chave of ['descansoFolgaHoras', 'maxDiasSeguidos']) {
+    const cfg = comLeitura(chave, 0);
+    const e = entradas(lojaTodosOsDias('07:00', '21:00', 2), equipe(5));
+    const turnos = gerarEscala(e, cfg);
+    assert.ok(turnos.length > 0, chave);
+    assert.deepEqual(conferir(e, turnos, cfg).filter((a) => a.nivel === 'erro'), [], chave);
+  }
+});
+
+test('não pode: o turno não entra no dia seguinte', () => {
+  // Loja só aos domingos, 18:00 até 02:00 do dia seguinte; o dia depois do dia 27 conta como segunda.
+  const domingoNoturno = () => {
+    const loja = lojaTodosOsDias('18:00', '02:00');
+    for (let w = 0; w <= 5; w++) loja.dias[w].aberto = false;
+    return loja;
+  };
+  const com = gerarEscala(entradas(domingoNoturno(), [pessoa('p1', { naoPode: [0] })]));
+  assert.ok(com.length > 0);
+  assert.ok(com.every((t) => t.fim <= 1440), JSON.stringify(com.filter((t) => t.fim > 1440)));
+  const controle = gerarEscala(entradas(domingoNoturno(), [pessoa('p1')]));
+  assert.ok(controle.some((t) => t.fim > 1440));
 });
