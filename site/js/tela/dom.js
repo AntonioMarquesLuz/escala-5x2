@@ -42,6 +42,8 @@ const FORMAS = {
   aviso: [['path', { d: 'M10 2.5 18.5 17.5H1.5Z' }], ['line', { x1: 10, y1: 8, x2: 10, y2: 12 }], PONTO(14.75)],
   info: [CIRCULO, ['line', { x1: 10, y1: 9, x2: 10, y2: 14 }], PONTO(6.25)],
   sucesso: [CIRCULO, ['polyline', { points: '6,10.5 9,13.5 14,7.5' }]],
+  lixeira: [['line', { x1: 3.5, y1: 5.5, x2: 16.5, y2: 5.5 }], ['path', { d: 'M7.5 5.5V3.5h5v2' }], ['path', { d: 'M5.5 5.5l.75 11h7.5l.75-11' }],
+    ['line', { x1: 8.5, y1: 8.5, x2: 8.5, y2: 13.5 }], ['line', { x1: 11.5, y1: 8.5, x2: 11.5, y2: 13.5 }]],
 };
 
 export function icone(nome) {
@@ -83,4 +85,16 @@ export function confirmar({ titulo, texto, acao, destrutiva = false }) {
 /** O link "Voltar ao início" de toda tela: href real, mas navega pelo ctx (o mesmo endereço não dispararia nada). */
 export function voltarAoInicio(ctx) {
   return el('a', { href: '#/', click: (e) => { e.preventDefault(); ctx.ir('#/'); } }, 'Voltar ao início');
+}
+
+const PASSOS = [['ir-loja', '#/loja', '1. Loja'], ['ir-equipe', '#/equipe', '2. Equipe'], ['ir-escala', '#/escala', '3. Escala']];
+
+/** Os três passos do modo completo: deixam ir a qualquer um sem perder dado. */
+export function indicadorDePassos(ctx, atual) {
+  return el('nav', { class: 'indicador-passos', 'aria-label': 'Passos' },
+    el('ol', {}, PASSOS.map(([id, rota, texto]) => el('li', {},
+      el('a', {
+        id, href: rota, 'aria-current': rota === atual ? 'step' : null,
+        click: (e) => { e.preventDefault(); ctx.ir(rota); },
+      }, texto)))));
 }

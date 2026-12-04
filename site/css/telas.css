@@ -36,9 +36,10 @@ main > .alerta:first-child { margin-top: 0; }
 }
 .confirmacao::backdrop { background: var(--cor-superficie-escura); opacity: 60%; }
 .confirmacao .acoes { margin-bottom: 0; }
+.confirmacao p { overflow-wrap: anywhere; }
 
 /* Texto corrido até 40rem e formulários até 40rem (o conteúdo todo fica em 72rem) */
-#tela > :is(p, ol, ul, form, .alerta, .destaque), #avisos > .alerta { max-width: var(--largura-leitura-max); }
+#tela > :is(p, ol, ul, form, nav, .alerta, .destaque), #avisos > .alerta { max-width: var(--largura-leitura-max); }
 
 /* Horário da loja e "a loja fecha para o almoço" */
 .atalhos { display: flex; flex-wrap: wrap; gap: var(--espaco-2); margin-bottom: var(--espaco-4); }
@@ -94,3 +95,38 @@ main > .alerta:first-child { margin-top: 0; }
 
 /* Simular rápido: largura de leitura do resultado */
 #resultado > :is(p, .alerta), #veredito > :is(p, .alerta), #exemplo > :is(p, .alerta), .resumo-semana, .resumo-pessoas { max-width: var(--largura-leitura-max); }
+
+/* Passos Loja e Equipe */
+.indicador-passos ol { display: flex; gap: var(--espaco-2); margin: 0 0 var(--espaco-5); padding: 0; list-style: none; }
+.indicador-passos li { flex: 1 1 0; min-width: 0; }
+.indicador-passos a {
+  display: flex; align-items: center; justify-content: center; min-height: var(--alvo-toque-min); padding: 0 var(--espaco-1);
+  color: inherit; text-align: center; border-bottom: var(--borda-fina) solid var(--cor-borda);
+}
+.indicador-passos a[aria-current="step"] { text-decoration: none; font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); border-bottom: var(--borda-barra) solid var(--cor-primario-fundo); }
+
+.equipe { margin: 0 0 var(--espaco-4); padding: 0; list-style: none; }
+.pessoa { border-top: var(--borda-fina) solid var(--cor-borda); }
+.pessoa:last-child { border-bottom: var(--borda-fina) solid var(--cor-borda); }
+.pessoa-cabecalho {
+  display: flex; align-items: center; gap: var(--espaco-3); width: 100%; min-height: var(--altura-linha-pessoa); margin: var(--espaco-1) 0; padding: var(--espaco-2) 0;
+  background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.pessoa-texto { flex: 1 1 auto; min-width: 0; }
+.pessoa-cabecalho .nome, .pessoa-cabecalho .detalhe { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pessoa-cabecalho .nome { font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); }
+.pessoa-cabecalho .detalhe { font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+.pessoa-cabecalho .acao { flex: none; font-size: var(--texto-pequeno); text-decoration: underline; }
+.pessoa-campos { padding-bottom: var(--espaco-4); }
+.dias-nao-pode { min-width: 0; margin: 0 0 var(--espaco-4); padding: 0; border: 0; }
+.dias-nao-pode legend { padding: 0; font-size: var(--texto-pequeno); }
+.dias { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--espaco-2) var(--espaco-3); }
+@media (min-width: 40rem) {
+  .dias { grid-template-columns: repeat(4, 1fr); }
+}
+.pessoa-campos > .ajuda, .dias-nao-pode > .ajuda, #loja-msg { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+.pessoa-campos > .erro { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
+.pessoa-campos > .ajuda:empty, .dias-nao-pode > .ajuda:empty, #loja-msg:empty { margin: 0; }
+.chave > :first-child { flex: 1 1 auto; }
+.botao-secundario .icone { flex: none; width: var(--tamanho-icone); height: var(--tamanho-icone); }
+#nova-pessoa { margin-bottom: var(--espaco-5); }

@@ -1,0 +1,252 @@
+// Passo 2 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
+import { mostraCampoDaNoite, novaPessoa, podeAdicionar, validarPessoa } from '../dados/equipe.js';
+import { LONGOS } from '../motor/calendario.js';
+import { salvarCopia } from './copia.js';
+import { passoAPasso } from './acesso.js';
+import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
+import { campo, marcar, marcarErro } from './horario.js';
+import { textoDoErro } from './mensagens.js';
+
+// Pessoas com os campos abertos; vale enquanto a página estiver aberta.
+const abertas = new Set();
+
+const SEM_NOME = 'informe o nome';
+
+function textoDoDetalhe(p, config) {
+  return [
+    p.foraDaEscala && 'fora desta escala',
+    p.funcao && p.funcao,
+    p.carga === config.limites.tempoIntegralH ? 'tempo integral' : `${p.carga}h por semana`,
+  ].filter(Boolean).join(' · ');
+}
+
+function montarPessoa(ctx, p) {
+  const { id } = p;
+  const { cargaMinH, cargaMaxH, tempoIntegralH } = ctx.config.limites;
+  const guardada = () => ctx.dados.equipe.find((x) => x.id === id);
+  // Grava e devolve a pessoa como ficou guardada (null quando a gravação não valeu).
+  const alterar = (fn) => {
+    const ok = ctx.mudar((d) => {
+      const q = d.equipe.find((x) => x.id === id);
+      if (q) fn(q);
+      d.equipeAlteradaEm = ctx.hoje().toISOString();
+    }, { redesenhar: false });
+    return ok ? guardada() ?? null : null;
+  };
+
+  const nomeNoCabecalho = el('span', { class: 'nome' });
+  const detalhe = el('span', { class: 'detalhe' });
+  const atualizarCabecalho = () => {
+    const g = guardada();
+    if (!g) return;
+    nomeNoCabecalho.textContent = g.nome || 'Pessoa sem nome';
+    detalhe.textContent = textoDoDetalhe(g, ctx.config);
+  };
+  atualizarCabecalho();
+
+  const aberta = abertas.has(id) || p.nome === '';
+  const acao = el('span', { class: 'acao' }, aberta ? 'Fechar' : 'Editar');
+  const cabecalho = el('button', {
+    id: `cabecalho-${id}`, type: 'button', class: 'pessoa-cabecalho', 'aria-controls': `campos-${id}`, 'aria-expanded': aberta ? 'true' : 'false',
+    click: () => {
+      const abrir = cabecalho.getAttribute('aria-expanded') !== 'true';
+      cabecalho.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      campos.hidden = !abrir;
+      acao.textContent = abrir ? 'Fechar' : 'Editar';
+      if (abrir) abertas.add(id); else abertas.delete(id);
+    },
+  }, el('span', { class: 'pessoa-texto' }, nomeNoCabecalho, detalhe), acao);
+
+  // Nome
+  const erroDoNome = el('p', { id: `nome-${id}-erro`, class: 'erro', role: 'alert' });
+  const nome = el('input', {
+    id: `nome-${id}`, type: 'text', autocomplete: 'off', maxlength: 60, value: p.nome,
+    change: () => {
+      const g = guardada();
+      if (!g) return;
+      if (validarPessoa({ ...g, nome: nome.value }, ctx.config).includes('nome-vazio')) {
+        nome.value = '';
+        erroDoNome.textContent = SEM_NOME;
+        marcarErro(nome, true, erroDoNome.id);
+        return;
+      }
+      const nova = alterar((q) => { q.nome = nome.value; });
+      if (!nova) return;
+      nome.value = nova.nome;
+      erroDoNome.textContent = '';
+      marcarErro(nome, false, erroDoNome.id);
+      atualizarCabecalho();
+    },
+  });
+  if (p.nome === '') { erroDoNome.textContent = SEM_NOME; marcarErro(nome, true, erroDoNome.id); }
+
+  // Função
+  const funcao = el('input', {
+    id: `funcao-${id}`, type: 'text', autocomplete: 'off', maxlength: 40, value: p.funcao,
+    change: () => {
+      const nova = alterar((q) => { q.funcao = funcao.value; });
+      if (!nova) return;
+      funcao.value = nova.funcao;
+      atualizarCabecalho();
+    },
+  });
+
+  // Carga
+  const cargas = Array.from({ length: cargaMaxH - cargaMinH + 1 }, (_, i) => cargaMinH + i);
+  const carga = el('select', {
+    id: `carga-${id}`,
+    change: () => {
+      const g = guardada();
+      if (!g) return;
+      const n = Number(carga.value);
+      if (validarPessoa({ ...g, carga: n }, ctx.config).includes('carga-fora')) { carga.value = String(g.carga); return; }
+      const nova = alterar((q) => { q.carga = n; });
+      if (!nova) return;
+      carga.value = String(nova.carga);
+      atualizarCabecalho();
+    },
+  }, cargas.map((h) => el('option', { value: h, selected: h === p.carga }, h === tempoIntegralH ? `${h} horas (tempo integral)` : `${h} horas`)));
+
+  // Folga preferida
+  const folga = el('select', {
+    id: `folga-${id}`,
+    change: () => {
+      const nova = alterar((q) => { q.folgaPreferida = folga.value === '' ? null : Number(folga.value); });
+      if (nova) folga.value = nova.folgaPreferida === null ? '' : String(nova.folgaPreferida);
+    },
+  }, el('option', { value: '', selected: p.folgaPreferida === null }, 'Sem preferência'),
+  LONGOS.map((dia, i) => el('option', { value: i, selected: p.folgaPreferida === i }, dia)));
+
+  // Dias em que não pode
+  const dias = LONGOS.map((dia, i) => {
+    const rotulo = marcar(`naopode-${id}-${i}`, dia, p.naoPode.includes(i), (marcado) => {
+      const nova = alterar((q) => {
+        const lista = new Set(q.naoPode);
+        if (marcado) lista.add(i); else lista.delete(i);
+        q.naoPode = [...lista].sort((a, b) => a - b);
+      });
+      if (nova) rotulo.querySelector('input').checked = nova.naoPode.includes(i);
+    });
+    return rotulo;
+  });
+
+  // À noite
+  const noite = mostraCampoDaNoite(ctx.dados.loja, ctx.config) && (() => {
+    const rotulo = marcar(`noite-${id}`, 'Não trabalha à noite (entre 22h e 5h)', p.naoTrabalhaNoite, (marcado) => {
+      const nova = alterar((q) => { q.naoTrabalhaNoite = marcado; });
+      if (nova) rotulo.querySelector('input').checked = nova.naoTrabalhaNoite;
+    });
+    return [rotulo, el('p', { class: 'ajuda' }, 'menor de 18 anos não pode trabalhar à noite: deixe esta opção marcada para quem tem menos de 18')];
+  })();
+
+  // Fora desta escala
+  const estado = el('span', { id: `fora-${id}-estado`, class: 'estado' }, p.foraDaEscala ? 'Sim' : 'Não');
+  const fora = el('input', {
+    id: `fora-${id}`, type: 'checkbox', role: 'switch', checked: p.foraDaEscala,
+    change: () => {
+      const nova = alterar((q) => { q.foraDaEscala = fora.checked; });
+      if (!nova) return;
+      fora.checked = nova.foraDaEscala;
+      estado.textContent = nova.foraDaEscala ? 'Sim' : 'Não';
+      atualizarCabecalho();
+    },
+  });
+
+  const remover = el('button', {
+    id: `remover-${id}`, type: 'button', class: 'botao-secundario destrutivo',
+    click: async () => {
+      const g = guardada();
+      const quem = g?.nome ? g.nome : 'Esta pessoa';
+      const ok = await confirmar({
+        titulo: 'Remover esta pessoa?',
+        texto: `${quem} sai da equipe. Se já existe uma escala, será preciso gerar de novo. Não dá para desfazer.`,
+        acao: 'Remover', destrutiva: true,
+      });
+      if (!ok) return;
+      ctx.mudar((d) => {
+        d.equipe = d.equipe.filter((x) => x.id !== id);
+        if (d.escala !== null) d.escala.turnos = d.escala.turnos.filter((t) => t.pessoaId !== id);
+        d.equipeAlteradaEm = ctx.hoje().toISOString();
+      });
+      abertas.delete(id);
+      document.getElementById('adicionar-pessoa')?.focus();
+    },
+  }, icone('lixeira'), 'Remover pessoa');
+
+  const campos = el('div', { id: `campos-${id}`, class: 'pessoa-campos', hidden: !aberta },
+    campo(`nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
+    campo(`funcao-${id}`, 'Função (opcional)', funcao, 'campo', el('p', { class: 'ajuda' }, 'aparece ao lado do nome na escala; exemplos: Caixa, Vendedor')),
+    campo(`carga-${id}`, 'Carga horária por semana', carga),
+    campo(`folga-${id}`, 'Folga preferida (opcional)', folga),
+    el('fieldset', { class: 'dias-nao-pode' },
+      el('legend', {}, 'Dias em que não pode trabalhar (opcional)'),
+      el('p', { class: 'ajuda' }, 'dias fixos da semana, por exemplo: nunca às quartas'),
+      el('div', { class: 'dias' }, dias)),
+    noite,
+    el('label', { class: 'chave' }, el('span', {}, 'Fora desta escala'), estado, fora),
+    el('p', { class: 'ajuda' }, 'a pessoa continua cadastrada, mas não entra na escala; use para férias e afastamentos'),
+    remover);
+
+  return el('li', { class: 'pessoa' }, cabecalho, campos);
+}
+
+function montarEntrada(ctx) {
+  const erro = el('p', { id: 'novo-nome-erro', class: 'erro', role: 'alert' });
+  const nome = el('input', { id: 'novo-nome', type: 'text', autocomplete: 'off', maxlength: 60 });
+  const adicionar = (e) => {
+    e.preventDefault();
+    erro.textContent = '';
+    marcarErro(nome, false, erro.id);
+    const mostrarBotao = () => document.getElementById('adicionar-pessoa')?.scrollIntoView({ block: 'nearest' });
+    if (!podeAdicionar(ctx.dados.equipe, ctx.config)) {
+      erro.textContent = textoDoErro('equipe-acima-do-limite', ctx.config);
+      mostrarBotao();
+      return;
+    }
+    const nova = { ...novaPessoa(ctx.dados.equipe), nome: nome.value };
+    if (validarPessoa(nova, ctx.config).includes('nome-vazio')) {
+      erro.textContent = SEM_NOME;
+      marcarErro(nome, true, erro.id);
+      nome.focus();
+      mostrarBotao();
+      return;
+    }
+    const ok = ctx.mudar((d) => {
+      d.equipe.push(nova);
+      d.equipeAlteradaEm = ctx.hoje().toISOString();
+    });
+    if (!ok) return;
+    document.getElementById('novo-nome')?.focus({ preventScroll: true });
+    mostrarBotao();
+  };
+  return el('form', { id: 'nova-pessoa', submit: adicionar },
+    campo('novo-nome', 'Nome da nova pessoa', nome, 'campo', erro),
+    el('button', { id: 'adicionar-pessoa', type: 'submit', class: 'botao-secundario' }, 'Adicionar pessoa'));
+}
+
+function montarDestaque(ctx) {
+  const { ios, atalho } = ctx.aparelho;
+  return el('section', { class: 'destaque' },
+    el('h2', {}, 'Não perca a equipe'),
+    !ios && !atalho && el('p', {}, 'Adicione a ferramenta à tela inicial do aparelho: ela abre como um aplicativo e os dados ficam mais protegidos.'),
+    !ios && !atalho && passoAPasso(ctx.aparelho),
+    el('p', {}, 'Salve uma cópia: é um arquivo com a loja, a equipe e a escala, para abrir em outro aparelho ou se os dados sumirem deste.'),
+    el('button', { id: 'salvar-copia', type: 'button', class: 'botao-secundario', click: () => salvarCopia(ctx) }, 'Salvar cópia'));
+}
+
+export function montar(ctx) {
+  const equipe = ctx.dados.equipe;
+  return [
+    indicadorDePassos(ctx, '#/equipe'),
+    el('h1', {}, 'Equipe'),
+    el('p', {}, 'Cadastre quem trabalha na loja. Cada pessoa entra como tempo integral e sem restrição; toque em “Editar” para mudar a carga horária, as folgas e o resto.'),
+    equipe.length === 0
+      ? el('p', { class: 'ajuda' }, 'Nenhuma pessoa cadastrada ainda.')
+      : el('ul', { class: 'equipe' }, equipe.map((p) => montarPessoa(ctx, p))),
+    montarEntrada(ctx),
+    equipe.length > 0 && montarDestaque(ctx),
+    el('div', { class: 'acoes' },
+      el('button', { id: 'continuar', type: 'button', class: 'botao-primario', click: () => ctx.ir('#/escala') }, 'Continuar para a escala')),
+    voltarAoInicio(ctx),
+  ].filter(Boolean);
+}

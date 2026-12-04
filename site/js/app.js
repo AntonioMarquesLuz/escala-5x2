@@ -11,6 +11,8 @@ import { avisosFixos, limparAvisos, mostrarAviso } from './tela/avisos.js';
 import { decidirEntrada, montarEntrada } from './tela/acesso.js';
 import * as inicio from './tela/inicio.js';
 import * as simular from './tela/simular.js';
+import * as passoLoja from './tela/passo-loja.js';
+import * as passoEquipe from './tela/passo-equipe.js';
 import * as testeImpressao from './tela/teste-impressao.js'; // temporário; sai na Tarefa 20
 
 // Armazenamento: se o navegador recusar o localStorage, a ferramenta segue só em memória.
@@ -77,8 +79,9 @@ function mudar(fn, { redesenhar = true } = {}) {
     ctx.dados = validarDados(copia).dados ?? copia; // fica só na memória desta janela
     mostrarAviso('este aparelho não deixou salvar; salve uma cópia agora', 'aviso');
   } else mostrarAviso('esta alteração não pôde ser guardada; os dados anteriores continuam', 'erro');
-  if (redesenhar) ctx.redesenhar();
-  return r.ok || r.motivo === 'sem-espaco';
+  const guardou = r.ok || r.motivo === 'sem-espaco';
+  if (redesenhar || !guardou) ctx.redesenhar();
+  return guardou;
 }
 
 // Telas ainda não feitas: cada tarefa seguinte troca uma linha desta tabela.
@@ -86,8 +89,8 @@ const emConstrucao = (titulo) => (c) => [el('h1', {}, titulo), el('p', {}, 'Em c
 const TELAS = {
   '#/': inicio.montar,
   '#/simular': simular.montar,
-  '#/loja': emConstrucao('Loja'),
-  '#/equipe': emConstrucao('Equipe'),
+  '#/loja': passoLoja.montar,
+  '#/equipe': passoEquipe.montar,
   '#/escala': emConstrucao('Escala'),
   '#/teste-impressao': testeImpressao.montar,
 };

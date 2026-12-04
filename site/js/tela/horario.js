@@ -7,7 +7,7 @@ import { hhmm, paraMinutos } from '../motor/tempo.js';
 import { el } from './dom.js';
 import { textoDoArredondamento, textoDoErro } from './mensagens.js';
 
-const campo = (id, rotulo, input, classe = 'campo', ...extra) => el('div', { class: classe }, el('label', { for: id }, rotulo), input, ...extra);
+export const campo = (id, rotulo, input, classe = 'campo', ...extra) => el('div', { class: classe }, el('label', { for: id }, rotulo), input, ...extra);
 // Num campo de hora o Chrome manda "change" a cada tecla: enquanto a pessoa digita (`terminou` falso) nada é escrito no campo.
 export const campoHora = (id, rotulo, minutos, aoMudar, ...extra) => {
   let digitou = false;
@@ -30,11 +30,11 @@ export function lerHora(input, antigo, terminou, config) {
   const r = arredondarNaGrade(paraMinutos(input.value), config);
   return r.mudou && !terminou ? null : r;
 }
-const marcar = (id, texto, marcado, aoMudar) => {
+export const marcar = (id, texto, marcado, aoMudar) => {
   const input = el('input', { id, type: 'checkbox', checked: marcado, change: () => aoMudar(input.checked) });
   return el('label', { class: 'marcar' }, input, el('span', {}, texto));
 };
-const marcarErro = (input, ruim, idMsg) => {
+export const marcarErro = (input, ruim, idMsg) => {
   if (!input) return;
   if (ruim) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', idMsg); }
   else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
