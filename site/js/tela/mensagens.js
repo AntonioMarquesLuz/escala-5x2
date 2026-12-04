@@ -1,6 +1,7 @@
 // Os textos de erro e de aviso das telas. Puro: sem DOM.
 import { CONFIG } from '../config.js';
-import { formatarMinutos, hhmm } from '../motor/tempo.js';
+import { rotuloDoDia } from '../motor/calendario.js';
+import { formatarMinutos, formatarTrabalho, hhmm } from '../motor/tempo.js';
 
 const hora = (min) => {
   const m = ((min % 1440) + 1440) % 1440;
@@ -29,3 +30,39 @@ export function textoDoErro(erro, config = CONFIG) {
 }
 
 export const textoDoArredondamento = (valor) => `horário arredondado para ${hhmm(valor)}: a escala trabalha de meia em meia hora`;
+
+const min = formatarMinutos, trab = formatarTrabalho;
+const CORPO = {
+  'repouso-semanal': ({ folgas }, { limites }) => `${folgas === 0 ? 'não tem folga' : `tem só ${folgas} ${folgas === 1 ? 'folga' : 'folgas'}`} na semana; o mínimo é ${limites.folgasNaSemana}`,
+  'limite-semanal': (d) => `${trab(d.trabalhoSetimos)} de trabalho na semana; o limite é ${min(d.limiteMin)}`,
+  'limite-diario': (d) => `${trab(d.trabalhoSetimos)} de trabalho no dia; o limite é ${min(d.tetoMin)}`,
+  'descanso-11h': (d, { limites }) => `só ${min(d.livreMin)} de descanso antes deste turno; o mínimo é ${min(limites.descansoMin)}`,
+  'intervalo-obrigatorio': (d, { limites }) => ({
+    'sem-intervalo': `turno de mais de ${min(limites.seguidasMaxMin)} sem almoço; o almoço é obrigatório`,
+    curto: `almoço com menos de ${min(limites.almocoMin)}; o mínimo é ${min(limites.almocoMin)}`,
+    longo: `almoço com mais de ${min(limites.almocoMaxMin)}; o máximo é ${min(limites.almocoMaxMin)}`,
+  }[d.motivo]),
+  'seis-horas-seguidas': (d, { limites }) => `${trab(d.trechoSetimos)} de trabalho seguido sem intervalo; o máximo é ${min(limites.seguidasMaxMin)}`,
+  'domingo-comercio': (_, { limites }) => `${limites.domingosSeguidosMax + 1}º domingo seguido de trabalho; no comércio o máximo é ${limites.domingosSeguidosMax} seguidos`,
+  'noite-proibida': (_, { limites }) => `turno entre ${hora(limites.noiteInicio)} e ${hora(limites.noiteFim)}, e a pessoa está marcada como “não trabalha à noite”`,
+  'dias-seguidos': (d, { leituras }) => `${leituras.maxDiasSeguidos + 1}º dia seguido de trabalho, numa sequência de ${d.seguidos}; o máximo é ${leituras.maxDiasSeguidos} dias seguidos`,
+  'dia-indisponivel': () => 'trabalha num dia marcado como “não pode trabalhar”',
+  'acima-da-carga': (d) => `${trab(d.trabalhoSetimos)} nesta semana, acima da carga de ${min(d.cargaEfetivaMin)}`,
+  feriado: (_, { textos }) => textos.feriado,
+  'falta-cobertura': textoDaFalta,
+  'carga-nao-preenchida': (d) => `${trab(d.trabalhoSetimos)} de ${min(d.cargaMin)} nesta semana`,
+  'folga-preferida': () => 'a folga preferida não foi atendida',
+  'sem-turno-sem-descanso': (d) => `${min(d.horasLivresMin)} livres, faltou ${min(d.faltouMin)} para contar como folga`,
+  'pausa-15': (_, { limites }) => `turno de mais de ${min(limites.pausaAcimaDeMin)} sem almoço; lembre da pausa de 15 minutos`,
+};
+
+// Erro diz a semana (a lista junta as quatro); aviso e informação só aparecem para a semana da tela.
+export function textoDoAchado({ nivel, regra, semana, dia, pessoaId, dados }, entradas, config = CONFIG) {
+  const nome = pessoaId !== null && (entradas.equipe.find((p) => p.id === pessoaId)?.nome || 'Pessoa sem nome');
+  const rotulo = dia !== null && rotuloDoDia(entradas.opcoes.primeiraSemana, dia);
+  const diaDaSemana = rotulo && rotulo.longo.toLowerCase();
+  const inicio = nivel === 'erro'
+    ? [`Semana ${semana + 1}`, rotulo && `${diaDaSemana} ${rotulo.data}`, nome].filter(Boolean).join(', ')
+    : nome ? [nome, diaDaSemana].filter(Boolean).join(', ') : `${diaDaSemana}, ${rotulo.data}`;
+  return `${inicio}: ${CORPO[regra](dados, config)}`;
+}

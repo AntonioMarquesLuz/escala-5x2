@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './apoio/fixtures.js';
+import { entradas, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
 import { CONFIG } from '../site/js/config.js';
-import { textoDaFalta, textoDoErro, textoDoArredondamento } from '../site/js/tela/mensagens.js';
+import { textoDaFalta, textoDoAchado, textoDoErro, textoDoArredondamento } from '../site/js/tela/mensagens.js';
 
 test('texto da falta de gente', () => {
   assert.equal(textoDaFalta({ inicio: 660, fim: 900, faltam: 1 }), 'Falta 1 pessoa das 11h às 15h');
@@ -29,3 +29,60 @@ test('os textos dos erros', () => {
 });
 test('texto do arredondamento', () =>
   assert.equal(textoDoArredondamento(510), 'horário arredondado para 08:30: a escala trabalha de meia em meia hora'));
+
+const eq = entradas(lojaDoAtalho('loja'), [pessoa('p1', { nome: 'Ana' })]);
+const achado = (nivel, regra, dia, dados) => ({ nivel, regra, semana: 0, dia, pessoaId: 'p1', dados });
+test('carga não preenchida', () => assert.equal(
+  textoDoAchado(achado('info', 'carga-nao-preenchida', null, { trabalhoSetimos: 15120, cargaMin: 2400 }), eq), 'Ana: 36h de 40h nesta semana'));
+test('dia sem descanso para valer como folga', () => {
+  const t = textoDoAchado(achado('info', 'sem-turno-sem-descanso', 1, { horasLivresMin: 2040, faltouMin: 60 }), eq);
+  assert.ok(t.startsWith('Ana')); assert.ok(t.endsWith('terça: 34h livres, faltou 1h para contar como folga'));
+});
+test('feriado usa o texto da spec', () => assert.ok(
+  textoDoAchado({ nivel: 'aviso', regra: 'feriado', semana: 1, dia: 11, pessoaId: null, dados: { data: '2026-12-25' } }, eq).includes(CONFIG.textos.feriado)));
+for (const [regra, dados] of [['repouso-semanal', { folgas: 1 }], ['limite-semanal', { trabalhoSetimos: 20160, limiteMin: 2520 }],
+  ['limite-diario', { trabalhoSetimos: 3570, tetoMin: 480 }], ['descanso-11h', { livreMin: 600 }],
+  ['intervalo-obrigatorio', { motivo: 'sem-intervalo' }], ['seis-horas-seguidas', { trechoSetimos: 2940 }],
+  ['domingo-comercio', {}], ['noite-proibida', {}], ['dias-seguidos', { seguidos: 7 }], ['dia-indisponivel', {}]])
+  test(`erro ${regra} diz a semana e a pessoa`, () => {
+    const t = textoDoAchado(achado('erro', regra, regra === 'repouso-semanal' || regra === 'limite-semanal' ? null : 2, dados), eq);
+    assert.ok(t.includes('Ana')); assert.match(t, /semana 1/i);
+    if (regra !== 'repouso-semanal' && regra !== 'limite-semanal') assert.match(t, /quarta/i);
+  });
+
+test('os textos dos achados', () => {
+  const sem = (nivel, regra, semana, dia, pessoaId, dados) => ({ nivel, regra, semana, dia, pessoaId, dados });
+  const S1 = 'Semana 1, quarta 16/12, Ana: ';
+  const tabela = [
+    [achado('erro', 'repouso-semanal', null, { folgas: 1 }), 'Semana 1, Ana: tem só 1 folga na semana; o mínimo é 2'],
+    [achado('erro', 'repouso-semanal', null, { folgas: 0 }), 'Semana 1, Ana: não tem folga na semana; o mínimo é 2'],
+    [achado('erro', 'limite-semanal', null, { trabalhoSetimos: 20160, limiteMin: 2520 }), 'Semana 1, Ana: 48h de trabalho na semana; o limite é 42h'],
+    [achado('erro', 'limite-diario', 2, { trabalhoSetimos: 3570, tetoMin: 480 }), `${S1}8h30 de trabalho no dia; o limite é 8h`],
+    [achado('erro', 'limite-diario', 2, { trabalhoSetimos: 3420, tetoMin: 480 }), `${S1}8h08min34s de trabalho no dia; o limite é 8h`],
+    [achado('erro', 'descanso-11h', 2, { livreMin: 600 }), `${S1}só 10h de descanso antes deste turno; o mínimo é 11h`],
+    [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'sem-intervalo' }), `${S1}turno de mais de 6h sem almoço; o almoço é obrigatório`],
+    [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'curto' }), `${S1}almoço com menos de 1h; o mínimo é 1h`],
+    [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'longo' }), `${S1}almoço com mais de 2h; o máximo é 2h`],
+    [achado('erro', 'seis-horas-seguidas', 2, { trechoSetimos: 2940 }), `${S1}7h de trabalho seguido sem intervalo; o máximo é 6h`],
+    [achado('erro', 'domingo-comercio', 6, {}), 'Semana 1, domingo 20/12, Ana: 3º domingo seguido de trabalho; no comércio o máximo é 2 seguidos'],
+    [achado('erro', 'noite-proibida', 2, {}), `${S1}turno entre 22h e 5h, e a pessoa está marcada como “não trabalha à noite”`],
+    [achado('erro', 'dias-seguidos', 6, { seguidos: 8 }), 'Semana 1, domingo 20/12, Ana: 7º dia seguido de trabalho, numa sequência de 8; o máximo é 6 dias seguidos'],
+    [achado('erro', 'dia-indisponivel', 2, {}), `${S1}trabalha num dia marcado como “não pode trabalhar”`],
+    [achado('aviso', 'acima-da-carga', null, { trabalhoSetimos: 18480, cargaEfetivaMin: 2400 }), 'Ana: 44h nesta semana, acima da carga de 40h'],
+    [sem('aviso', 'feriado', 1, 11, null, { data: '2026-12-25' }), `sexta, 25/12: ${CONFIG.textos.feriado}`],
+    [sem('aviso', 'falta-cobertura', 0, 0, null, { inicio: 660, fim: 900, faltam: 1 }), 'segunda, 14/12: Falta 1 pessoa das 11h às 15h'],
+    [achado('info', 'carga-nao-preenchida', null, { trabalhoSetimos: 15120, cargaMin: 2400 }), 'Ana: 36h de 40h nesta semana'],
+    [achado('info', 'folga-preferida', 2, {}), 'Ana, quarta: a folga preferida não foi atendida'],
+    [achado('info', 'sem-turno-sem-descanso', 1, { horasLivresMin: 2040, faltouMin: 60 }), 'Ana, terça: 34h livres, faltou 1h para contar como folga'],
+    [achado('info', 'pausa-15', 2, {}), 'Ana, quarta: turno de mais de 4h sem almoço; lembre da pausa de 15 minutos'],
+  ];
+  assert.equal(tabela.length, 21);
+  for (const [a, texto] of tabela) assert.equal(textoDoAchado(a, eq), texto, a.regra);
+  assert.equal(textoDoAchado(achado('erro', 'repouso-semanal', null, { folgas: 3 }), entradas(lojaDoAtalho('loja'), [pessoa('p1', { nome: 'Ana' })]), { ...CONFIG, limites: { ...CONFIG.limites, folgasNaSemana: 4 } }),
+    'Semana 1, Ana: tem só 3 folgas na semana; o mínimo é 4');
+});
+test('pessoa sem nome, ou que não está na equipe, aparece como "Pessoa sem nome"', () => {
+  const vazio = entradas(lojaDoAtalho('loja'), [pessoa('p1', { nome: '' })]);
+  assert.ok(textoDoAchado(achado('info', 'folga-preferida', 2, {}), vazio).startsWith('Pessoa sem nome, quarta:'));
+  assert.ok(textoDoAchado({ ...achado('erro', 'dia-indisponivel', 2, {}), pessoaId: 'p9' }, eq).includes('Pessoa sem nome'));
+});

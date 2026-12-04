@@ -92,6 +92,7 @@ main > .alerta:first-child { margin-top: 0; }
 .resumo-pessoas ul { list-style: none; margin: 0 0 var(--espaco-4); padding: 0; }
 .resumo-pessoas li { padding: var(--espaco-2) 0; border-top: var(--borda-fina) solid var(--cor-borda); }
 .resumo-pessoas .noturna { display: block; font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+.cartao-dia .nome, .cartao-dia .funcao, .resumo-pessoas li { overflow-wrap: anywhere; }
 
 /* Simular rápido: largura de leitura do resultado */
 #resultado > :is(p, .alerta), #veredito > :is(p, .alerta), #exemplo > :is(p, .alerta), .resumo-semana, .resumo-pessoas { max-width: var(--largura-leitura-max); }
@@ -130,3 +131,13 @@ main > .alerta:first-child { margin-top: 0; }
 .chave > :first-child { flex: 1 1 auto; }
 .botao-secundario .icone { flex: none; width: var(--tamanho-icone); height: var(--tamanho-icone); }
 #nova-pessoa { margin-bottom: var(--espaco-5); }
+
+/* Passo Escala */
+#opcoes-da-escala { margin-bottom: var(--espaco-5); }
+#opcoes-da-escala .marcar + .marcar { margin-top: var(--espaco-2); }
+#outra-escala-linha { margin: 0 0 var(--espaco-4); }
+#resultado-titulo, #conferencia-titulo, #saidas-titulo { margin-top: var(--espaco-5); }
+#resultado-titulo { scroll-margin-top: var(--espaco-4); }
+.alerta ul { margin: 0; padding-left: var(--espaco-4); overflow-wrap: anywhere; }
+.alerta li + li { margin-top: var(--espaco-1); }
+.alerta a { display: flex; align-items: center; width: fit-content; min-height: var(--alvo-toque-min); color: inherit; }

@@ -6,13 +6,14 @@ import { criarArmazenamento } from './dados/armazenamento.js';
 import { dadosVazios, validarDados } from './dados/formato.js';
 import { prepararImagem } from './saidas/imagem-escala.js';
 import { DO_MODO_COMPLETO, ROTAS, lugarInicial } from './tela/rotas.js';
-import { redesenharTela, trocarTela, focarTitulo, el, voltarAoInicio } from './tela/dom.js';
+import { redesenharTela, trocarTela, focarTitulo } from './tela/dom.js';
 import { avisosFixos, limparAvisos, mostrarAviso } from './tela/avisos.js';
 import { decidirEntrada, montarEntrada } from './tela/acesso.js';
 import * as inicio from './tela/inicio.js';
 import * as simular from './tela/simular.js';
 import * as passoLoja from './tela/passo-loja.js';
 import * as passoEquipe from './tela/passo-equipe.js';
+import * as passoEscala from './tela/passo-escala.js';
 import * as testeImpressao from './tela/teste-impressao.js'; // temporário; sai na Tarefa 20
 
 // Armazenamento: se o navegador recusar o localStorage, a ferramenta segue só em memória.
@@ -84,14 +85,12 @@ function mudar(fn, { redesenhar = true } = {}) {
   return guardou;
 }
 
-// Telas ainda não feitas: cada tarefa seguinte troca uma linha desta tabela.
-const emConstrucao = (titulo) => (c) => [el('h1', {}, titulo), el('p', {}, 'Em construção.'), voltarAoInicio(c)];
 const TELAS = {
   '#/': inicio.montar,
   '#/simular': simular.montar,
   '#/loja': passoLoja.montar,
   '#/equipe': passoEquipe.montar,
-  '#/escala': emConstrucao('Escala'),
+  '#/escala': passoEscala.montar,
   '#/teste-impressao': testeImpressao.montar,
 };
 
