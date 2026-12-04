@@ -33,3 +33,18 @@ export function pessoa(id, extras = {}) {
 export function entradas(loja, equipe, opcoes = {}) {
   return { loja, equipe, opcoes: { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false, ...opcoes } };
 }
+
+export function turno(pessoaId, dia, inicio, fim, almoco = null) {
+  const i = minutos(inicio);
+  let f = minutos(fim);
+  if (f <= i) f += 1440;
+  let intervalo = null;
+  if (almoco) {
+    let a = minutos(almoco[0]);
+    if (a < i) a += 1440;
+    let b = minutos(almoco[1]);
+    if (b <= a) b += 1440;
+    intervalo = { inicio: a, fim: b };
+  }
+  return { pessoaId, dia, inicio: i, fim: f, intervalo, manual: false };
+}

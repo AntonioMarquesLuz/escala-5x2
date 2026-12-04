@@ -1,8 +1,8 @@
 // Responde pela cópia guardada; a versão nova chega por um service worker novo.
 // As duas linhas abaixo são reescritas por testes/apoio/versao.mjs (npm run pronto): não mude o formato.
-const VERSAO = 5;
+const VERSAO = 6;
 const CACHE = 'escala5x2-v' + VERSAO;
-const ARQUIVOS = ['./', 'css/base.css', 'css/tema.css', 'fontes/OFL.txt', 'fontes/sora-latin.woff2', 'index.html', 'js/app.js', 'js/atualizacao.js', 'js/config.js', 'js/motor/calendario.js', 'js/motor/limites.js', 'js/saidas/amostra.js', 'js/saidas/folha.js', 'js/saidas/imagem-escala.js', 'js/versao.js', 'manifest.webmanifest', 'marca/icone-180.png', 'marca/icone-192.png', 'marca/icone-512.png', 'marca/icone-app.svg', 'marca/logo-nome-claro.svg', 'marca/logo-nome-escuro.svg'];
+const ARQUIVOS = ['./', 'css/base.css', 'css/tema.css', 'fontes/OFL.txt', 'fontes/sora-latin.woff2', 'index.html', 'js/app.js', 'js/atualizacao.js', 'js/config.js', 'js/motor/calendario.js', 'js/motor/limites.js', 'js/motor/tempo.js', 'js/saidas/amostra.js', 'js/saidas/folha.js', 'js/saidas/imagem-escala.js', 'js/versao.js', 'manifest.webmanifest', 'marca/icone-180.png', 'marca/icone-192.png', 'marca/icone-512.png', 'marca/icone-app.svg', 'marca/logo-nome-claro.svg', 'marca/logo-nome-escuro.svg'];
 
 self.addEventListener('install', (e) => {
   // cache: 'reload' busca cada arquivo na rede, sem a memória do navegador
