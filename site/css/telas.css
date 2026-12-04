@@ -24,6 +24,8 @@ main > .alerta:first-child { margin-top: 0; }
 
 /* Links soltos que a pessoa toca: altura de toque mínima */
 #tela > a { display: inline-flex; align-items: center; min-height: var(--alvo-toque-min); margin-top: var(--espaco-2); }
+/* depois de um botão o link desce para a linha dele: lado a lado os dois alvos ficavam colados (tela do atalho do iPhone) */
+#tela > button + a { display: flex; width: fit-content; }
 
 /* Pergunta de confirmação */
 .confirmacao {

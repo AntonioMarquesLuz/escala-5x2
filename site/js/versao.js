@@ -1,1 +1,1 @@
-export const VERSAO = 27;
+export const VERSAO = 28;
