@@ -4,7 +4,7 @@ import { modoDeImpressao } from '../site/js/saidas/impressao.js';
 import { folhaDoContador, partesDaFolhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
-import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
+import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias } from './apoio/fixtures.js';
 
 const ap = (x) => ({ ios: false, safari: false, atalho: false, embutido: false, ...x });
 test('imagem só no atalho do iPhone', () => {
@@ -78,6 +78,17 @@ test('folha do contador: faixa de pico, fechamento do almoço, pessoa fora da es
   assert.equal(f.horario[0], 'Segunda: 08:00 às 18:00, 1 pessoa ao mesmo tempo; das 11:00 às 14:00, 3 pessoas');
   assert.equal(f.horario[7], 'Fecha para o almoço das 12:00 às 13:30');
   assert.equal(f.equipe, '1 pessoa na escala');
+});
+test('folha do contador: loja aberta 24 horas', () => {
+  const d = dadosComEscala(); d.loja = lojaTodosOsDias('00:00', '00:00', 2);
+  assert.equal(folhaDoContador(d, COM_NOTURNO).horario[0], 'Segunda: aberta 24 horas, 2 pessoas ao mesmo tempo');
+});
+test('folha do contador: fechamento depois da meia-noite é do dia seguinte', () => {
+  const d = dadosComEscala(); d.loja = lojaTodosOsDias('18:00', '02:00', 2);
+  d.loja.dias[1].fecha = 1440;
+  const f = folhaDoContador(d, COM_NOTURNO);
+  assert.equal(f.horario[0], 'Segunda: 18:00 às 02:00 (dia seguinte), 2 pessoas ao mesmo tempo');
+  assert.equal(f.horario[1], 'Terça: 18:00 às 00:00 (dia seguinte), 2 pessoas ao mesmo tempo');
 });
 test('folha do contador não muda o que recebe', () => {
   const d = dadosComEscala(), copia = structuredClone(d);

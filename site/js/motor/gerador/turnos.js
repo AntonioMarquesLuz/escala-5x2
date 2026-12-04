@@ -4,14 +4,22 @@ import { medirTurno, tocaNoite } from '../tempo.js';
 import { limitesDoDia, turnoAceito, registrar, copiarEstado, medida } from './valida.js';
 
 // Trabalho e trechos de um candidato. Dia sem hora noturna: conta direta, sem medirTurno.
+// Com hora noturna a medida só depende das horas (não do dia): guardada em ctx.medidas.
 function estrutura(ctx, dd, s, e, ls, le) {
   if (!dd.temNoite) {
     const trab = (e - s) - (ls === null ? 0 : le - ls);
     const trechos = ls === null ? [e - s] : [ls - s, e - le];
     return { trab7: trab * 7, relogio: trab, trechos7: trechos.map((x) => x * 7), total7: trab * 7 };
   }
-  const m = medirTurno({ inicio: s, fim: e, intervalo: ls === null ? null : { inicio: ls, fim: le } }, ctx.config);
-  return { trab7: m.setimos, relogio: m.relogioMin, trechos7: m.trechos.map((t) => medida(t, ctx.config)), total7: medida(m, ctx.config) };
+  const B = 2882;   // horas de -1 (sem intervalo) a 2880, em base 2882: uma chave numérica única
+  const chave = ((s * B + e) * B + (ls ?? -1) + 1) * B + (le ?? -1) + 1;
+  let r = ctx.medidas.get(chave);
+  if (!r) {
+    const m = medirTurno({ inicio: s, fim: e, intervalo: ls === null ? null : { inicio: ls, fim: le } }, ctx.config);
+    r = { trab7: m.setimos, relogio: m.relogioMin, trechos7: m.trechos.map((t) => medida(t, ctx.config)), total7: medida(m, ctx.config) };
+    ctx.medidas.set(chave, r);
+  }
+  return r;
 }
 
 // Ordem de preferência entre dois candidatos (prioridades da §8.1 e o desempate do turno).
@@ -35,7 +43,10 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   let escolhido = null;
 
   // Devolve true se o candidato é válido (para o laço do turno sem intervalo parar no maior).
+  // Com intervalo ninguém usa a resposta: quem cobre menos que o escolhido nem é medido.
   const tentar = (s, e, ls, le) => {
+    const ganho = soma(U, s, e) - (ls === null ? 0 : soma(U, ls, le));
+    if (ls !== null && escolhido && ganho < escolhido.ganho) return false;
     const m = estrutura(ctx, dd, s, e, ls, le);
     if (m.trab7 > lim.maxTrab7 || m.relogio < lim.minTrabMin) return false;
     if (m.trechos7.some((x) => x > seis7)) return false;
@@ -44,7 +55,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
       && tocaNoite({ inicio: s, fim: e, intervalo: ls === null ? null : { inicio: ls, fim: le } }, config)) return false;
     const c = {
       inicio: s, fim: e, ls: ls ?? -1, le,
-      ganho: soma(U, s, e) - (ls === null ? 0 : soma(U, ls, le)),
+      ganho,
       trab7: m.trab7,
       peso: soma(D, s, e) - (ls === null ? 0 : soma(D, ls, le)),
       uso: recentes.filter((t) => t.inicio === s).length,
@@ -67,7 +78,11 @@ export function melhorTurno(ctx, i, dia, lim, U) {
     for (let e = Math.floor(Math.min(fimLado, s + seg) / g) * g; e >= s + lim.minTrabMin; e -= g) {
       if (tentar(s, e, null, null)) break;
     }
-    for (let e = s + seg + g; e <= Math.min(fimLado, s + L + lim.maxTrab7 / 7); e += g) comAlmoco(s, e, fimLado);
+    // Com hora noturna, até 6h de relógio podem passar de 6h de trabalho: só então pedem intervalo.
+    const primeiroComAlmoco = dd.temNoite ? s + L + 2 * g : s + seg + g;
+    for (let e = primeiroComAlmoco; e <= Math.min(fimLado, s + L + lim.maxTrab7 / 7); e += g) {
+      if (e > s + seg || estrutura(ctx, dd, s, e, null, null).trechos7[0] > seis7) comAlmoco(s, e, fimLado);
+    }
     if (quebrada) comAlmoco(s, s + L + lim.tetoMin, fimLado);
     if (fc && s < fc.inicio) {   // atravessa o fechamento: o intervalo é o próprio fechamento (decisão 4)
       for (let e = fc.fim + g; e <= lim.fimMax; e += g) tentar(s, e, fc.inicio, fc.fim);

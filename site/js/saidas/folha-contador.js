@@ -8,9 +8,12 @@ import { ASSINATURA } from './folha.js';
 const pessoas = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 const dataBr = (iso) => iso.split('-').reverse().join('/');
 
+const horas = (d) => (d.abre === 0 && d.fecha === 1440 ? 'aberta 24 horas'
+  : `${hhmm(d.abre)} às ${hhmm(d.fecha)}${d.fecha >= 1440 ? ' (dia seguinte)' : ''}`);
+
 function horarioDaLoja(loja) {
   const dias = loja.dias.map((d, i) => (d.aberto
-    ? `${LONGOS[i]}: ${hhmm(d.abre)} às ${hhmm(d.fecha)}, ${pessoas(d.pessoas)} ao mesmo tempo`
+    ? `${LONGOS[i]}: ${horas(d)}, ${pessoas(d.pessoas)} ao mesmo tempo`
       + d.picos.map((p) => `; das ${hhmm(p.inicio)} às ${hhmm(p.fim)}, ${pessoas(p.pessoas)}`).join('')
     : `${LONGOS[i]}: fechada`));
   if (loja.fechaAlmoco) dias.push(`Fecha para o almoço das ${hhmm(loja.fechaAlmoco.inicio)} às ${hhmm(loja.fechaAlmoco.fim)}`);

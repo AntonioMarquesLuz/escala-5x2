@@ -179,7 +179,7 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
           dias[i].abre = liga ? 0 : 480; dias[i].fecha = liga ? 1440 : 1080;
         }), `dia24-${k}`)));
       }
-      if (!em24h) {
+      if (!(aberta24h && em24h)) {   // com a chave desligada, o dia guardado como 24 horas mostra as horas para ajustar
         partes.push(el('div', { class: 'horas' },
           campoHora(`abre-${k}`, 'Abre', d.abre, (i, t) => mudarHora(l, 'abre', i, t)),
           campoHora(`fecha-${k}`, 'Fecha', d.fecha, (i, t) => mudarHora(l, 'fecha', i, t),

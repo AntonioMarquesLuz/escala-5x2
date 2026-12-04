@@ -8,7 +8,7 @@ import { campoHora, lerHora, marcar, marcarErro } from './horario.js';
 import { textoDoArredondamento, textoDoErro } from './mensagens.js';
 
 export function abrirAjuste(ctx, pessoaId, dia) {
-  const dados = ctx.dados, { config } = ctx, { noiteInicio, noiteFim } = config.limites;
+  const dados = ctx.dados, { config } = ctx, { noiteInicio, noiteFim, gradeMin } = config.limites;
   const pessoa = dados.equipe.find((p) => p.id === pessoaId);
   const r = rascunhoDoDia(dados, pessoaId, dia, config);
   const tinhaTurno = r.trabalha;
@@ -21,17 +21,27 @@ export function abrirAjuste(ctx, pessoaId, dia) {
 
   // cada campo de hora: o rascunho que ele mostra e como gravá-lo
   const horas = [];
-  const hora = (id, rotulo, ler, gravar) => {
-    const no = campoHora(id, rotulo, ler(), (input, terminou) => mudarHora(input, ler, gravar, terminou));
+  const hora = (id, rotulo, ler, gravar, ...extra) => {
+    const no = campoHora(id, rotulo, ler(), (input, terminou) => mudarHora(input, ler, gravar, terminou), ...extra);
     horas.push({ input: no.querySelector('input'), ler, gravar });
     return no;
   };
+  // "(dia seguinte)" ao lado da hora que, no turno aceito, cai depois da 0h do dia do turno
+  const ajuda = (id) => el('p', { id, class: 'ajuda' });
+  const seguintes = [[ajuda('ajuste-saida-ajuda'), (t) => t.fim],
+    [ajuda('ajuste-almoco-inicio-ajuda'), (t) => t.intervalo?.inicio], [ajuda('ajuste-almoco-fim-ajuda'), (t) => t.intervalo?.fim]];
+  const pedir = () => (r.trabalha ? mudarTurno(dados, pessoaId, dia, { inicio: r.inicio, fim: r.fim, intervalo: r.comAlmoco ? r.almoco : null }, config) : null);
+  function mostrarDiaSeguinte(res) {
+    const t = res?.ok ? res.dados.escala.turnos.find((x) => x.pessoaId === pessoaId && x.dia === dia) : null;
+    for (const [no, doTurno] of seguintes) no.textContent = t && doTurno(t) >= 1440 ? '(dia seguinte)' : '';
+  }
 
   function verificar() {
     for (const { input } of horas) marcarErro(input, false, 'ajuste-msg');
     msg.textContent = '';
-    if (!r.trabalha) return null;
-    const res = mudarTurno(dados, pessoaId, dia, { inicio: r.inicio, fim: r.fim, intervalo: r.comAlmoco ? r.almoco : null }, config);
+    const res = pedir();
+    mostrarDiaSeguinte(res);
+    if (!res) return null;
     if (res.ok) return res;
     msg.textContent = textoDoErro(res.erro, config);
     const [entrada, saida, almocoInicio, almocoFim] = horas;
@@ -48,6 +58,8 @@ export function abrirAjuste(ctx, pessoaId, dia) {
   function mudarHora(input, ler, gravar, terminou) {
     const x = lerHora(input, ler(), terminou, config);
     if (x === null) return;
+    // a entrada fica no dia do turno, como a abertura no passo Loja
+    if (config.noturno && input.id === 'ajuste-entrada' && x.valor === 1440) x.valor = 1440 - gradeMin;
     gravar(x.valor); mudou = true;
     if (input.value !== hhmm(x.valor)) input.value = hhmm(x.valor);
     nota.textContent = x.mudou ? textoDoArredondamento(x.valor) : '';
@@ -66,10 +78,11 @@ export function abrirAjuste(ctx, pessoaId, dia) {
   });
   // criados na ordem do diálogo: `verificar` conta com ela
   const entrada = hora('ajuste-entrada', 'Entrada', () => r.inicio, (v) => { r.inicio = v; });
-  const saida = hora('ajuste-saida', 'Saída', () => r.fim, (v) => { r.fim = v; });
+  const saida = hora('ajuste-saida', 'Saída', () => r.fim, (v) => { r.fim = v; }, seguintes[0][0]);
   const almocoHoras = el('div', { id: 'ajuste-almoco-horas', class: 'horas', hidden: !r.comAlmoco },
-    hora('ajuste-almoco-inicio', 'Almoço: início', () => r.almoco.inicio, (v) => { r.almoco.inicio = v; }),
-    hora('ajuste-almoco-fim', 'Almoço: fim', () => r.almoco.fim, (v) => { r.almoco.fim = v; }));
+    hora('ajuste-almoco-inicio', 'Almoço: início', () => r.almoco.inicio, (v) => { r.almoco.inicio = v; }, seguintes[1][0]),
+    hora('ajuste-almoco-fim', 'Almoço: fim', () => r.almoco.fim, (v) => { r.almoco.fim = v; }, seguintes[2][0]));
+  mostrarDiaSeguinte(pedir());
   const painel = el('div', { id: 'ajuste-horas', hidden: !r.trabalha },
     el('div', { class: 'horas' }, entrada, saida),
     marcar('ajuste-almoco', 'Tem almoço', r.comAlmoco, (v) => { r.comAlmoco = v; mudou = true; almocoHoras.hidden = !v; verificar(); }),

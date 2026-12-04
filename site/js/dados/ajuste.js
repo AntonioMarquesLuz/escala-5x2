@@ -69,20 +69,34 @@ export function virarTrabalho(dados, pessoaId, dia, config = CONFIG) {
   return comTurnos(dados, [...dados.escala.turnos, turnoSugerido(dados, pessoaId, dia, config)]);
 }
 
+/** O primeiro momento com a hora de relógio de `v` depois de `de` (ou nele, com `ouIgual`). */
+function depoisDe(v, de, ouIgual) {
+  let x = v % 1440;
+  while (x < de || (x === de && !ouIgual)) x += 1440;
+  return x;
+}
+
 export function mudarTurno(dados, pessoaId, dia, novo, config = CONFIG) {
-  const { noiteInicio, noiteFim } = config.limites;
+  const { noiteInicio, noiteFim, gradeMin } = config.limites;
   const redondo = (v) => arredondarNaGrade(v, config);
   const e = redondo(novo.inicio), s = redondo(novo.fim);
   const ia = novo.intervalo && redondo(novo.intervalo.inicio), ib = novo.intervalo && redondo(novo.intervalo.fim);
   const arredondado = e.mudou || s.mudou || Boolean(novo.intervalo && (ia.mudou || ib.mudou));
-  const { valor: inicio } = e, { valor: fim } = s;
+  let { valor: inicio } = e, { valor: fim } = s;
   const fora = (v) => v < noiteFim || v > noiteInicio;
   if (!config.noturno && (fora(inicio) || fora(fim))) return { ok: false, erro: 'noturno-em-breve' };
+  if (config.noturno) {
+    // horas de relógio: a entrada fica no dia do turno; saída na hora da entrada ou antes é do dia seguinte
+    if (inicio === 1440) inicio = 1440 - gradeMin;
+    fim = fim % 1440 === inicio ? inicio : depoisDe(fim, inicio, false);
+  }
   if (fim <= inicio) return { ok: false, erro: 'fim-antes-do-inicio' };
   let intervalo = fechamentoDeQuem(dados.loja, inicio, fim);
   if (intervalo === null && novo.intervalo !== null) {
-    if (!(inicio < ia.valor && ia.valor < ib.valor && ib.valor < fim)) return { ok: false, erro: 'intervalo-fora-do-turno' };
-    intervalo = { inicio: ia.valor, fim: ib.valor };
+    const a = config.noturno ? depoisDe(ia.valor, inicio, true) : ia.valor;
+    const b = config.noturno ? depoisDe(ib.valor, a, false) : ib.valor;
+    if (!(inicio < a && a < b && b < fim)) return { ok: false, erro: 'intervalo-fora-do-turno' };
+    intervalo = { inicio: a, fim: b };
   }
   const turno = { pessoaId, dia, inicio, fim, intervalo, manual: true };
   const turnos = doDia(dados, pessoaId, dia)

@@ -40,6 +40,7 @@ export function novoContexto(entradas, config) {
     estados: pessoas.map(() => novoEstado(config)),
     demanda: new Int16Array((nDias + 2) * 1440),
     presenca: new Int16Array((nDias + 2) * 1440),
+    medidas: new Map(),   // medida de um candidato com hora noturna (turnos.js)
     turnos: [],
   };
   for (let d = 0; d < nDias; d++) {
@@ -59,15 +60,16 @@ export function copiarEstado(est) {
            semFolga: est.semFolga.slice() };
 }
 
-// Folgas válidas de um intervalo, entregues em ordem de dia a quem ainda não chegou a `folgasNaSemana`.
+// Folgas válidas de um intervalo (§7.5): primeiro os dias que levam cada semana a `folgasNaSemana`,
+// depois a sobra nos primeiros dias. `recebidas` fica limitada a `folgasNaSemana`; `conta`: os dias de folga.
 function distribuir(recebidas, dias, validas, folgas) {
-  const r = recebidas.slice();
+  const r = recebidas.slice(), conta = new Set();
   for (const d of dias) {
-    if (validas === 0) break;
     const s = Math.floor(d / 7);
-    if (r[s] < folgas) { r[s]++; validas--; }
+    if (validas > 0 && r[s] < folgas) { r[s]++; conta.add(d); validas--; }
   }
-  return r;
+  for (const d of dias) if (validas > 0 && !conta.has(d)) { conta.add(d); validas--; }
+  return { recebidas: r, conta };
 }
 
 const diasEntre = (de, ate) => Array.from({ length: Math.max(0, ate - de - 1) }, (_, k) => de + 1 + k);
@@ -80,12 +82,11 @@ function validasDoIntervalo(est, dia, inicioAbs, config) {
   return { dias, validas: Math.min(dias.length, Math.max(0, Math.floor(livre / (h * 60)))) };
 }
 
-// Com a regra do comércio ligada, o intervalo pede o descanso de todos os seus dias quando um domingo
-// sem turno dele precisa contar como folga: nos domingosSeguidosMax + 1 domingos que terminam nele
-// (ou no próprio dia, se for domingo), nenhum outro contou.
-function domingoPrecisaContar(ctx, est, dia, dias) {
+// Regra do comércio: com as folgas `conta` do intervalo, algum domingo dele sem folga fecha
+// domingosSeguidosMax + 1 domingos seguidos sem folga (o do próprio dia incluído, se for domingo).
+function domingosSemFolga(ctx, est, dia, dias, conta) {
   const n = ctx.config.limites.domingosSeguidosMax;
-  const semFolga = (d) => d >= 0 && (est.semFolga.includes(d) || dias.includes(d) || d === dia);
+  const semFolga = (d) => d >= 0 && (est.semFolga.includes(d) || (dias.includes(d) && !conta.has(d)) || d === dia);
   const fins = [...dias, dia].filter((d) => d % 7 === 6);
   return fins.some((q) => {
     const seguidos = Array.from({ length: n + 1 }, (_, k) => q - 7 * k);
@@ -106,11 +107,12 @@ function inicioMinimoAbs(ctx, est, dia, livresDepois) {
     for (let s = 0; s < semana; s++) if (r[s] < folgasNaSemana) return false;
     return r[semana] + livresDepois >= folgasNaSemana;
   };
-  if (est.ultimoDia < 0) return fecha(distribuir(est.recebidas, dias, dias.length, folgasNaSemana)) ? -Infinity : Infinity;
+  if (est.ultimoDia < 0) return fecha(distribuir(est.recebidas, dias, dias.length, folgasNaSemana).recebidas) ? -Infinity : Infinity;
   const base = est.ultimoFim + descansoMin;
-  const todos = h === 0 || (opcoes.domingoComercio && domingoPrecisaContar(ctx, est, dia, dias));
-  for (let v = todos ? dias.length : 0; v <= dias.length; v++) {
-    if (fecha(distribuir(est.recebidas, dias, v, folgasNaSemana))) return base + v * h * 60;
+  // Mais folgas válidas nunca tiram folga de um dia: vale a primeira quantidade que atende.
+  for (let v = h === 0 ? dias.length : 0; v <= dias.length; v++) {
+    const { recebidas, conta } = distribuir(est.recebidas, dias, v, folgasNaSemana);
+    if (fecha(recebidas) && !(opcoes.domingoComercio && domingosSemFolga(ctx, est, dia, dias, conta))) return base + v * h * 60;
   }
   return Infinity;
 }
@@ -130,8 +132,8 @@ export function limitesDoDia(ctx, i, dia, livresDepois, reservaMin) {
     if (anteriores.every((d) => d >= 0 && est.semFolga.includes(d))) return null;
   }
   const inicioMin = Math.max(dd.abre, inicioMinimoAbs(ctx, est, dia, livresDepois) - dia * 1440);
-  // Rígido de propósito: o turno não chega nem à 0h de um dia em que a pessoa não pode.
-  const fimMax = pessoa.naoPode.includes((dia + 1) % 7) ? Math.min(dd.fecha, 1439) : dd.fecha;
+  // O dia em que a pessoa não pode vai da 0h às 24h (§7.5): o turno pode terminar à 0h dele, não depois.
+  const fimMax = pessoa.naoPode.includes((dia + 1) % 7) ? Math.min(dd.fecha, 1440) : dd.fecha;
   const tetoMin = tetoDiarioMin(pessoa, opcoes, semana, config);
   const sobra7 = cargaEfetivaMin(pessoa, opcoes, semana, config) * 7 - est.semana7[semana];
   const minTrab7 = dd.minTrabMin * 7;
@@ -171,7 +173,7 @@ export function turnoAceito(ctx, i, dia, turno, lim) {
     if (m.trechos.some((t) => t.inicio < fc.fim && t.fim > fc.inicio)) return false;
     if (inicio < fc.inicio && fim > fc.fim && !(intervalo && intervalo.inicio === fc.inicio && intervalo.fim === fc.fim)) return false;
   }
-  for (let d = Math.floor((dia * 1440 + inicio) / 1440); d <= Math.floor((dia * 1440 + fim) / 1440); d++) {
+  for (let d = dia; d <= Math.floor((dia * 1440 + fim - 1) / 1440); d++) {
     if (pessoa.naoPode.includes(d % 7)) return false;
   }
   if (pessoa.naoTrabalhaNoite && tocaNoite(turno, config)) return false;
@@ -182,10 +184,10 @@ export function registrar(ctx, i, dia, turno, setimos) {
   const est = ctx.estados[i];
   const inicioAbs = dia * 1440 + turno.inicio;
   const { dias, validas } = validasDoIntervalo(est, dia, inicioAbs, ctx.config);
-  est.recebidas = distribuir(est.recebidas, dias, validas, ctx.config.limites.folgasNaSemana);
-  // Domingo sem folga: com turno, ou num intervalo em que nem todo dia sem turno é folga válida
-  // (assim não se depende de qual dia a distribuição das folgas escolhe).
-  est.semFolga = [...est.semFolga, ...dias.filter((d) => d % 7 === 6 && validas < dias.length), ...(dia % 7 === 6 ? [dia] : [])];
+  const { recebidas, conta } = distribuir(est.recebidas, dias, validas, ctx.config.limites.folgasNaSemana);
+  est.recebidas = recebidas;
+  // Domingo sem folga: com turno, ou sem turno e fora das folgas que a distribuição dá.
+  est.semFolga = [...est.semFolga, ...dias.filter((d) => d % 7 === 6 && !conta.has(d)), ...(dia % 7 === 6 ? [dia] : [])];
   est.seq = est.ultimoDia === dia - 1 ? est.seq + 1 : 1;
   est.ultimoDia = dia;
   est.ultimoFim = Math.max(est.ultimoFim ?? -Infinity, dia * 1440 + turno.fim);

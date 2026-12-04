@@ -148,3 +148,6 @@ main > .alerta:first-child { margin-top: 0; }
 .ajuste > * + * { margin-top: var(--espaco-3); }
 .ajuste > .erro:empty, .ajuste > .ajuda:empty { margin-top: 0; }
 #ajuste-almoco-horas { margin-top: var(--espaco-3); }
+/* "(dia seguinte)" sob o campo de hora, como no passo Loja; vazio, não ocupa espaço */
+.ajuste .campo .ajuda { margin: var(--espaco-1) 0 0; }
+.ajuste .campo .ajuda:empty { margin: 0; }

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CONFIG } from '../site/js/config.js';
 import { COM_NOTURNO, dadosComEscala, turno } from './apoio/fixtures.js';
 import { almocoPadrao, mudarTurno, rascunhoDoDia, turnoSugerido, virarFolga, virarTrabalho } from '../site/js/dados/ajuste.js';
 import { assinaturaDasEntradas, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
@@ -85,13 +86,41 @@ test('mudarTurno troca o turno no lugar e arredonda os quatro horários', () => 
 test('recusas: a ordem e as bordas', () => {
   const pedir = (novo, config) => mudarTurno(base(), 'p1', 0, novo, config);
   assert.equal(pedir({ inicio: 480, fim: 0, intervalo: null }).erro, 'noturno-em-breve');
-  assert.equal(pedir({ inicio: 480, fim: 0, intervalo: null }, COM_NOTURNO).erro, 'fim-antes-do-inicio');
+  assert.equal(pedir({ inicio: 1380, fim: 1380, intervalo: null }, COM_NOTURNO).erro, 'fim-antes-do-inicio');
   assert.equal(pedir({ inicio: 270, fim: 720, intervalo: null }).erro, 'noturno-em-breve');
   assert.equal(pedir({ inicio: 300, fim: 1320, intervalo: { inicio: 720, fim: 780 } }).ok, true);
   for (const intervalo of [{ inicio: 480, fim: 540 }, { inicio: 960, fim: 1020 }, { inicio: 780, fim: 720 }, { inicio: 720, fim: 720 }]) {
     assert.equal(pedir({ inicio: 480, fim: 1020, intervalo }).erro, 'intervalo-fora-do-turno', JSON.stringify(intervalo));
   }
   assert.equal(pedir({ inicio: 600, fim: 610, intervalo: null }).erro, 'fim-antes-do-inicio');
+});
+test('noturno ligado: as horas são de relógio, e a saída na hora da entrada ou antes é do dia seguinte', () => {
+  const pedir = (novo, config = COM_NOTURNO) => mudarTurno(base(), 'p1', 0, novo, config);
+  const doDia = (r) => r.dados.escala.turnos.find((t) => t.dia === 0);
+  const r = pedir({ inicio: 1080, fim: 120, intervalo: null });
+  assert.deepEqual([doDia(r).inicio, doDia(r).fim], [1080, 1560]);
+  assert.deepEqual(validarDados(r.dados), { ok: true, dados: r.dados });
+  for (const fim of [1080, 2520]) assert.deepEqual(pedir({ inicio: 1080, fim, intervalo: null }), { ok: false, erro: 'fim-antes-do-inicio' });
+  assert.equal(doDia(pedir({ inicio: 1080, fim: 0, intervalo: null })).fim, 1440);
+  assert.equal(doDia(pedir({ inicio: 1080, fim: 1560, intervalo: null })).fim, 1560);   // rascunho que já tem a saída em minutos do turno
+  assert.deepEqual(pedir({ inicio: 1080, fim: 120, intervalo: null }, CONFIG), { ok: false, erro: 'noturno-em-breve' });
+});
+test('noturno ligado: o almoço fica no primeiro momento com a hora dele dentro do turno', () => {
+  const pedir = (novo) => mudarTurno(base(), 'p1', 0, novo, COM_NOTURNO);
+  const r = pedir({ inicio: 1320, fim: 360, intervalo: { inicio: 120, fim: 180 } });
+  assert.deepEqual(r.dados.escala.turnos.find((t) => t.dia === 0), { pessoaId: 'p1', dia: 0, inicio: 1320, fim: 1800, intervalo: { inicio: 1560, fim: 1620 }, manual: true });
+  assert.deepEqual(validarDados(r.dados), { ok: true, dados: r.dados });
+  assert.deepEqual(pedir({ inicio: 1320, fim: 1800, intervalo: { inicio: 1560, fim: 1620 } }), r);
+  for (const intervalo of [{ inicio: 420, fim: 480 }, { inicio: 1320, fim: 1380 }, { inicio: 330, fim: 390 }]) {
+    assert.deepEqual(pedir({ inicio: 1320, fim: 360, intervalo }), { ok: false, erro: 'intervalo-fora-do-turno' }, JSON.stringify(intervalo));
+  }
+});
+test('noturno ligado: entrada às 23:45 fica às 23:30, no dia do turno', () => {
+  const r = mudarTurno(base(), 'p1', 0, { inicio: 1425, fim: 360, intervalo: null }, COM_NOTURNO);
+  assert.equal(r.arredondado, true);
+  const t = r.dados.escala.turnos.find((x) => x.dia === 0);
+  assert.deepEqual([t.inicio, t.fim], [1410, 1800]);
+  assert.deepEqual(validarDados(r.dados), { ok: true, dados: r.dados });
 });
 test('fechamento para o almoço: só para quem passa por cima dele', () => {
   const d = base(); d.loja.fechaAlmoco = { inicio: 720, fim: 780 }; d.escala.entradas = assinaturaDasEntradas(d);
