@@ -6,7 +6,7 @@ import { isoDe } from '../motor/calendario.js';
 export const FORMATO = 1;
 export const CONVERSORES = {};   // { [formato antigo]: (dados) => dados no formato seguinte }
 
-const INVALIDO = { ok: false, erro: 'invalido' };
+const INVALIDO = Object.freeze({ ok: false, erro: 'invalido' });
 
 export function dadosVazios() {
   return {
@@ -43,9 +43,9 @@ export function converter(obj, { formatoAtual = FORMATO, conversores = CONVERSOR
 // ---- validarDados: confere a estrutura (não as regras da loja que a tela mostra como erro)
 class Recusa extends Error {}
 const falha = () => { throw new Recusa(); };
-const inteiro = (x, min, max) => (Number.isInteger(x) && x >= min && x <= max ? x : falha());
+const inteiro = (x, min, max) => (Number.isInteger(x) && x >= min && x <= max ? x + 0 : falha());   // + 0 troca -0 por 0
 const booleano = (x) => (typeof x === 'boolean' ? x : falha());
-const lista = (x, min, max) => (Array.isArray(x) && x.length >= min && x.length <= max ? x : falha());
+const lista = (x, min, max) => (Array.isArray(x) && x.length >= min && x.length <= max ? Array.from(x) : falha());   // buraco vira undefined e o item o recusa
 const objeto = (x) => (ehObjeto(x) ? x : falha());
 const CONTROLE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g;
 

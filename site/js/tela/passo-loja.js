@@ -8,11 +8,14 @@ const REVEZAMENTOS = [[60, '1 hora'], [90, '1 hora e 30 minutos'], [120, '2 hora
 const SEM_DIA_ABERTO = 'A loja precisa abrir em pelo menos um dia: toque num tipo de negócio ou desmarque “Fechado”.';
 
 // Quem vem da simulação já traz o horário digitado lá; a loja vazia o recebe uma vez.
+let trazendo = false; // uma gravação recusada redesenha a tela e chamaria montar de novo, sem fim
 function trazerDaSimulacao(ctx) {
-  if (!lojaVazia(ctx.dados.loja)) return;
+  if (trazendo || !lojaVazia(ctx.dados.loja)) return;
   const sim = ctx.simulacao ?? simulacaoDe(ctx.armazenamento.lerSimulacao(), ctx.config);
   const novo = levarParaALoja(ctx.dados, sim, ctx.config);
-  if (!lojaVazia(novo.loja)) ctx.mudar((d) => { d.loja = novo.loja; }, { redesenhar: false });
+  if (lojaVazia(novo.loja)) return;
+  trazendo = true;
+  try { ctx.mudar((d) => { d.loja = novo.loja; }, { redesenhar: false }); } finally { trazendo = false; }
 }
 
 export function montar(ctx) {

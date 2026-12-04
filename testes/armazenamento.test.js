@@ -44,6 +44,14 @@ test('dados inválidos são recusados e o guardado fica', () => {
   assert.deepEqual(a.gravar(d), { ok: false, motivo: 'invalido' });
   assert.equal(s.getItem('escala5x2:dados'), antes);
 });
+test('dados com buraco em lista são recusados e o guardado fica', () => {
+  const s = memoria(), a = criarArmazenamento(s);
+  a.ler(); a.gravar(dadosVazios());
+  const antes = s.getItem('escala5x2:dados');
+  const d = dadosVazios(); delete d.loja.dias[2];
+  assert.deepEqual(a.gravar(d), { ok: false, motivo: 'invalido' });
+  assert.equal(s.getItem('escala5x2:dados'), antes);
+});
 test('rev sobe a cada gravação e o rev do objeto dado é ignorado', () => {
   const s = memoria(), a = criarArmazenamento(s);
   a.ler(); const d = dadosVazios(); d.rev = 99;

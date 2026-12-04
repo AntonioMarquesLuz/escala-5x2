@@ -37,6 +37,8 @@ test('quem está fora da escala some, e o turno dele não conta', () => {
   assert.deepEqual(m.pessoas.map((p) => p.pessoaId), ['p1', 'p2']);
   assert.equal(m.dias[0].trabalhando, 1); assert.deepEqual(m.dias[0].abre, []);
   assert.ok(m.dias[0].faltas.length > 0);
+  const semEla = turnos.filter((t) => t.pessoaId !== 'p3');
+  assert.deepEqual(m.dias[0].faltas, montarSemana(fora, semEla, 0).dias[0].faltas);
 });
 test('dia fechado: abre e fecha vazios', () => {
   const l = lojaTodosOsDias('07:00', '21:00'); l.dias[2].aberto = false;

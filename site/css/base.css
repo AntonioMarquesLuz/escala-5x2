@@ -177,7 +177,7 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
 .alerta {
   display: flex; gap: var(--espaco-3); margin-bottom: var(--espaco-4); padding: var(--espaco-4);
   border-left: var(--borda-barra) solid var(--cor-informacao-realce); border-radius: var(--raio-medio);
-  background: var(--cor-informacao-fundo); color: var(--cor-informacao-texto);
+  background: var(--cor-informacao-fundo); color: var(--cor-informacao-texto); overflow-wrap: anywhere;
 }
 .alerta .icone { flex: none; width: var(--tamanho-icone); height: var(--tamanho-icone); color: var(--cor-informacao-realce); }
 .alerta .titulo { display: block; font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); }

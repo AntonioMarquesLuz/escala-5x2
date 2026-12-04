@@ -42,3 +42,16 @@ test('simulacaoDe guarda o que foi salvo, mesmo fora das 5h às 22h', () => {
   const s = { ...sim('restaurante', 31), fechaAlmoco: { inicio: 720, fim: 780 } };
   assert.deepEqual(simulacaoDe(JSON.parse(JSON.stringify(s))), s);
 });
+test('entradasDaSimulacao não compartilha nada com a simulação', () => {
+  const s = { ...sim('padaria', 2), fechaAlmoco: { inicio: 720, fim: 780 } }, antes = structuredClone(s);
+  const e = entradasDaSimulacao(s, hoje);
+  e.loja.dias[0].abre = 0; e.loja.dias[0].picos.push(1); e.loja.fechaAlmoco.inicio = 0; e.equipe[0].nome = 'x';
+  assert.deepEqual(s, antes);
+});
+test('simulacaoDe com mais de 30 pessoas simultâneas dá a simulação vazia', () =>
+  assert.deepEqual(simulacaoDe({ ...sim('loja', 2), pessoas: 31 }), simulacaoVazia()));
+test('levarParaALoja deixa os dados como estão quando o horário tem erro', () => {
+  const dias = sim('padaria', 3).dias.map((d) => ({ ...d, fecha: d.abre }));
+  const d = dadosVazios();
+  assert.deepEqual(levarParaALoja(d, { ...sim('padaria', 3), dias }), dadosVazios());
+});

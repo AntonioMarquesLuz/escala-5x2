@@ -67,3 +67,7 @@ test('loja com horário noturno e loja vazia', () => {
   assert.equal(lojaVazia(dadosVazios().loja), true);
   assert.equal(lojaVazia(lojaDoAtalho('loja')), false);
 });
+test('fechar depois da meia-noite com o noturno desligado dá noturno-em-breve', () => {
+  const l = lojaTodosOsDias('08:00', '18:00'); l.dias[0].fecha = 1500;
+  assert.deepEqual(validarLoja(l), [{ dia: 0, erro: 'noturno-em-breve' }]);
+});

@@ -55,7 +55,7 @@ main > .alerta:first-child { margin-top: 0; }
 .dia-horario > .erro, .fecha-almoco > .erro { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
 .dia-horario > .ajuda, .fecha-almoco > .ajuda, .atalhos .ajuda { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .dia-horario > .erro:empty, .dia-horario > .ajuda:empty, .fecha-almoco > .erro:empty, .fecha-almoco > .ajuda:empty { margin: 0; }
-.fecha-almoco { margin-bottom: var(--espaco-4); }
+.fecha-almoco { margin: var(--espaco-2) 0 var(--espaco-4); }
 
 /* Vista da escala */
 .semana-barra { display: flex; align-items: center; gap: var(--espaco-2); margin-bottom: var(--espaco-3); }
@@ -126,7 +126,6 @@ main > .alerta:first-child { margin-top: 0; }
   .dias { grid-template-columns: repeat(4, 1fr); }
 }
 .pessoa-campos > .ajuda, .dias-nao-pode > .ajuda, #loja-msg { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
-.pessoa-campos > .erro { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
 .pessoa-campos > .ajuda:empty, .dias-nao-pode > .ajuda:empty, #loja-msg:empty { margin: 0; }
 .chave > :first-child { flex: 1 1 auto; }
 .botao-secundario .icone { flex: none; width: var(--tamanho-icone); height: var(--tamanho-icone); }
@@ -138,6 +137,6 @@ main > .alerta:first-child { margin-top: 0; }
 #outra-escala-linha { margin: 0 0 var(--espaco-4); }
 #resultado-titulo, #conferencia-titulo, #saidas-titulo { margin-top: var(--espaco-5); }
 #resultado-titulo { scroll-margin-top: var(--espaco-4); }
-.alerta ul { margin: 0; padding-left: var(--espaco-4); overflow-wrap: anywhere; }
+.alerta ul { margin: 0; padding-left: var(--espaco-4); }
 .alerta li + li { margin-top: var(--espaco-1); }
 .alerta a { display: flex; align-items: center; width: fit-content; min-height: var(--alvo-toque-min); color: inherit; }

@@ -5,7 +5,7 @@ import { isoDe } from '../motor/calendario.js';
 import { FORMATO, converter, validarDados } from './formato.js';
 
 const APP = 'escala-5x2';
-const INVALIDO = { ok: false, erro: 'invalido' };
+const INVALIDO = Object.freeze({ ok: false, erro: 'invalido' });
 
 export function montarCopia(dados, agora) {
   const v = validarDados(dados);

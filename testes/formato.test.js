@@ -91,6 +91,7 @@ test('inválido: escala sem primeira semana, entradas numérica, dois turnos no 
 test('estado que a tela mostra como erro continua válido', () => {
   const d = dadosVazios();
   d.loja.dias[0] = { aberto: true, abre: 600, fecha: 300, pessoas: 1, picos: [{ inicio: 100, fim: 50, pessoas: 2 }] };
+  d.loja.dias[1] = { aberto: true, abre: 480, fecha: 1080, pessoas: 1, picos: [{ inicio: 1200, fim: 1260, pessoas: 2 }] };
   d.loja.fechaAlmoco = { inicio: 720, fim: 750 };
   const r = validarDados(d);
   assert.equal(r.ok, true); assert.deepEqual(r.dados.loja, d.loja);
@@ -127,4 +128,27 @@ test('assinatura: ordem fixa independe da criação dos objetos', () => {
   const invertido = { ...d, equipe: d.equipe.map((p) => Object.fromEntries(Object.entries(p).reverse())) };
   assert.equal(assinaturaDasEntradas(invertido), assinaturaDasEntradas(d));
   assert.equal(escalaDesatualizada({ ...d, escala: null }), false);
+});
+
+// ---- buraco em lista, -0, recusa congelada, entrada intacta
+const COM_BURACO = {
+  'dia': (d) => { delete d.loja.dias[2]; },
+  'dias novos': (d) => { d.loja.dias = new Array(7); },
+  'pico': (d) => { d.loja.dias[0].picos = new Array(1); },
+  'naoPode': (d) => { d.equipe = [pessoa('p1', { naoPode: new Array(1) })]; },
+  'turnos': (d) => { delete d.escala.turnos[0]; },
+};
+for (const [nome, errar] of Object.entries(COM_BURACO)) test(`inválido: buraco em ${nome}`, () => {
+  const d = nome === 'turnos' ? dadosComEscala() : dadosVazios(); errar(d);
+  assert.deepEqual(validarDados(d), { ok: false, erro: 'invalido' });
+});
+test('-0 sai como 0', () => {
+  const d = dadosVazios(); d.loja.dias[0].abre = -0;
+  const r = validarDados(d);
+  assert.equal(r.ok, true); assert.ok(Object.is(r.dados.loja.dias[0].abre, 0));
+});
+test('a recusa é congelada', () => assert.ok(Object.isFrozen(validarDados(1))));
+test('validarDados não muda o que recebe', () => {
+  const bom = dadosComEscala(), ruim = dadosVazios(); ruim.equipe = [pessoa('p1', { carga: 41 })];
+  for (const d of [bom, ruim]) { const antes = structuredClone(d); validarDados(d); assert.deepEqual(d, antes); }
 });

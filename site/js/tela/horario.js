@@ -14,7 +14,7 @@ export const campoHora = (id, rotulo, minutos, aoMudar, ...extra) => {
   const fim = (terminou) => { aoMudar(input, terminou); };
   const input = el('input', {
     id, type: 'time', step: '1800', value: hhmm(minutos),
-    keydown: (e) => { if (e.key === 'Enter') fim(true); else digitou = true; },
+    keydown: (e) => { if (e.key === 'Enter') { fim(true); digitou = false; } else digitou = true; },
     change: () => fim(!digitou),
     blur: () => { fim(true); digitou = false; },
   });
@@ -131,6 +131,7 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
   // Hora de um pico: arredonda com a nota; com o noturno ligado, hora antes da abertura é do dia seguinte
   function mudarHoraDoPico(l, j, parte, input, terminou) {
     const pico = dias[l.k].picos[j];
+    if (!pico) return; // o pico saiu da tela e o navegador mandou blur ao campo dele
     const r = lerHora(input, pico[parte], terminou, config);
     if (!r) return;
     valor(() => {

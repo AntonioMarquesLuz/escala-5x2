@@ -15,7 +15,7 @@ const SEM_NOME = 'informe o nome';
 function textoDoDetalhe(p, config) {
   return [
     p.foraDaEscala && 'fora desta escala',
-    p.funcao && p.funcao,
+    p.funcao,
     p.carga === config.limites.tempoIntegralH ? 'tempo integral' : `${p.carga}h por semana`,
   ].filter(Boolean).join(' · ');
 }
@@ -163,11 +163,11 @@ function montarPessoa(ctx, p) {
         acao: 'Remover', destrutiva: true,
       });
       if (!ok) return;
-      ctx.mudar((d) => {
+      if (!ctx.mudar((d) => {
         d.equipe = d.equipe.filter((x) => x.id !== id);
         if (d.escala !== null) d.escala.turnos = d.escala.turnos.filter((t) => t.pessoaId !== id);
         d.equipeAlteradaEm = ctx.hoje().toISOString();
-      });
+      })) return;
       abertas.delete(id);
       document.getElementById('adicionar-pessoa')?.focus();
     },

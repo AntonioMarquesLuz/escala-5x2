@@ -77,7 +77,7 @@ function mudar(fn, { redesenhar = true } = {}) {
   }
   if (r.ok) lerGuardado();
   else if (r.motivo === 'sem-espaco') {
-    ctx.dados = validarDados(copia).dados ?? copia; // fica só na memória desta janela
+    ctx.dados = validarDados(copia).dados; // fica só na memória desta janela
     mostrarAviso('este aparelho não deixou salvar; salve uma cópia agora', 'aviso');
   } else mostrarAviso('esta alteração não pôde ser guardada; os dados anteriores continuam', 'erro');
   const guardou = r.ok || r.motivo === 'sem-espaco';

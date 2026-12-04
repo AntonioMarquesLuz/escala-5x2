@@ -1,6 +1,6 @@
 // Tela de início e a tela das três saídas, para quando os dados guardados não puderam ser lidos.
 import { CONFIG } from '../config.js';
-import { avisosFixos } from './avisos.js';
+import { avisosFixos, limparAvisos } from './avisos.js';
 import { decidirEntrada, montarEntrada, passoAPasso } from './acesso.js';
 import { apagarTudo, baixarConteudo, pedirCopia, salvarCopia } from './copia.js';
 import { el, trocarTela } from './dom.js';
@@ -12,7 +12,7 @@ const botao = (id, rotulo, aoTocar, classe = 'botao-secundario') =>
 function abrirCopia(ctx) {
   const d = decidirEntrada({ aparelho: ctx.aparelho, liberado: true });
   if (d === 'entrar') pedirCopia(ctx);
-  else trocarTela(...avisosFixos(ctx, ''), ...montarEntrada(ctx, d, () => {}));
+  else { limparAvisos(); trocarTela(...avisosFixos(ctx, ''), ...montarEntrada(ctx, d, () => {})); }
 }
 
 const botaoAbrirCopia = (ctx) => botao('abrir-copia', 'Abrir cópia', () => abrirCopia(ctx));

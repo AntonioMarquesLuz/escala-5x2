@@ -30,20 +30,29 @@ function pedirCodigo(ctx, aoEntrar) {
   const campo = el('input', {
     id: 'codigo', type: 'text', autocapitalize: 'none', autocorrect: 'off', autocomplete: 'off', spellcheck: 'false',
   });
-  async function enviar(e) {
-    e.preventDefault();
-    let confere;
-    try {
-      confere = await conferirCodigo(campo.value);
-    } catch {
-      erro.textContent = 'Não foi possível conferir o código: esta página não está em conexão segura. Abra a ferramenta pelo endereço oficial.';
-      return;
-    }
-    if (confere) { ctx.armazenamento.liberar(); aoEntrar(); return; }
-    erro.textContent = 'Código não confere. Veja se digitou como recebeu e tente de novo.';
+  const recusar = (texto) => {
+    erro.textContent = texto;
     campo.setAttribute('aria-invalid', 'true');
     campo.setAttribute('aria-describedby', 'codigo-erro');
     campo.focus();
+  };
+  let conferindo = false;
+  async function enviar(e) {
+    e.preventDefault();
+    if (conferindo) return;
+    conferindo = true;
+    erro.textContent = '';   // o mesmo texto escrito de novo vira uma mudança que o leitor de tela anuncia
+    try {
+      let confere;
+      try {
+        confere = await conferirCodigo(campo.value);
+      } catch {
+        recusar('Não foi possível conferir o código: esta página não está em conexão segura. Abra a ferramenta pelo endereço oficial.');
+        return;
+      }
+      if (confere) { ctx.armazenamento.liberar(); aoEntrar(); return; }
+      recusar('Código não confere. Veja se digitou como recebeu e tente de novo.');
+    } finally { conferindo = false; }
   }
   return [
     el('h1', {}, 'Código do evento'),

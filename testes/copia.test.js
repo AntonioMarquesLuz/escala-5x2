@@ -84,3 +84,4 @@ test('nomeDoArquivo: corte em 40 e só símbolos', () => {
   assert.equal(nomeDoArquivo('a'.repeat(39) + ' b c', dia), 'escala-5x2-' + 'a'.repeat(39) + '-2026-12-14.json');
   assert.equal(nomeDoArquivo('!!! 😀 ???', dia), 'escala-5x2-2026-12-14.json');
 });
+test('a recusa invalido de abrirCopia é congelada', () => assert.ok(Object.isFrozen(abrirCopia('isto não é json', 15))));

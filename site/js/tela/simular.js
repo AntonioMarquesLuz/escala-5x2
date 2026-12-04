@@ -3,7 +3,7 @@ import { segundaPadrao } from '../motor/calendario.js';
 import { simulacaoDe, simular, validarSimulacao } from '../dados/simulacao.js';
 import { alerta } from './avisos.js';
 import { el, voltarAoInicio } from './dom.js';
-import { campoNumero, lerInteiro, montarFechaAlmoco, montarHorario, textoDoNumero } from './horario.js';
+import { campoNumero, lerInteiro, marcarErro, montarFechaAlmoco, montarHorario, textoDoNumero } from './horario.js';
 import { textoDoErro } from './mensagens.js';
 import { montarVista } from './vista-escala.js';
 
@@ -47,11 +47,16 @@ export function montar(ctx) {
   };
   // O redesenho espera o foco assentar: trocar o #exemplo no meio do Tab ou do toque faria o foco se perder
   let espera = null;
+  const quandoSoltar = () => {
+    if (!exemplo.isConnected) return; // a tela já é outra
+    if (exemplo.matches(':active')) espera = setTimeout(quandoSoltar, 50); // botão ainda apertado: trocá-lo agora perderia o clique
+    else mostrarResultado();
+  };
   const guardar = (mudanca) => {
     ctx.simulacao = { ...ctx.simulacao, ...mudanca };
     ctx.armazenamento.gravarSimulacao(ctx.simulacao);
     clearTimeout(espera);
-    espera = setTimeout(mostrarResultado, 0);
+    espera = setTimeout(quandoSoltar, 0);
   };
 
   const erroPessoas = el('p', { id: 'sim-pessoas-erro', class: 'erro', role: 'alert' });
@@ -70,8 +75,7 @@ export function montar(ctx) {
   const marcarEquipe = (input, n) => {
     const acima = n > equipeMax;
     erroEquipe.textContent = acima ? textoDoErro('equipe-acima-do-limite', ctx.config) : '';
-    if (acima) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'sim-equipe-erro'); }
-    else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+    marcarErro(input, acima, 'sim-equipe-erro');
   };
   const equipe = campoNumero({
     id: 'sim-equipe', rotulo: 'Quantas pessoas tem a equipe hoje', valor: ctx.simulacao.equipe,

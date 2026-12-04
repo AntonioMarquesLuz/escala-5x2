@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, linhasPorParte, partirEmPartes } from '../site/js/saidas/folha.js';
+import { ALTURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, folhaDaSemana, linhasPorParte, partirEmPartes } from '../site/js/saidas/folha.js';
 import { amostra } from '../site/js/saidas/amostra.js';
-import { folhaDaSemana } from '../site/js/saidas/folha.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { lojaTodosOsDias, pessoa, entradas, turno, escalaFeitaAMao } from './apoio/fixtures.js';
 
