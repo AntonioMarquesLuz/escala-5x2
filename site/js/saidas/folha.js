@@ -1,0 +1,51 @@
+// Medidas e divisão em partes da folha impressa por imagem. Módulo puro: sem DOM nem canvas.
+
+/** @typedef {{ titulo: string, loja: string, periodo: string,
+ *    parte: { n: number, de: number } | null,
+ *    colunas: { rotulo: string, feriado: boolean }[],
+ *    linhas: { nome: string, funcao: string, celulas: string[][], noturno: string | null }[],
+ *    trabalhando: number[], abre: string[], fecha: string[],
+ *    rodape: { responsavel: string, vigencia: string, aviso: string, assinatura: string } }} Folha */
+
+// A4 deitado a 200 pontos por polegada; 10 mm de margem; 8 pt = 22,2 px, então 24 px é o piso.
+export const LARGURA = 2339, ALTURA = 1654, MARGEM = 79, FONTE_MIN_PX = 24;
+
+// Alturas em pontos da imagem. O desenho (imagem-escala.js) usa exatamente estas.
+export const H = {
+  cabecalho: 100, // logo (79) ao lado de loja e período
+  espaco: 16,
+  cabecalhoTabela: 64, // dia e data; "feriado" na segunda linha
+  pessoa: 68, // duas linhas de texto por célula
+  noturno: 32, // linha extra de hora noturna
+  resumo: 44, // "Trabalhando", "Abre" e "Fecha"
+  rodape: 94, // responsável e vigência, aviso, assinatura
+};
+const FIXO = H.cabecalho + H.espaco + H.cabecalhoTabela + 3 * H.resumo + H.espaco + H.rodape;
+const DISPONIVEL = ALTURA - 2 * MARGEM;
+
+export const alturaDaLinha = (linha) => H.pessoa + (linha.noturno ? H.noturno : 0);
+
+/** @param {Folha} folha */
+export function alturaDaFolha(folha) {
+  return FIXO + folha.linhas.reduce((soma, l) => soma + alturaDaLinha(l), 0);
+}
+
+/** Pessoas que cabem numa imagem: com a linha de hora noturna, se alguém a tem. */
+export function linhasPorParte(folha) {
+  const noturna = folha.linhas.some((l) => l.noturno);
+  return Math.floor((DISPONIVEL - FIXO) / (H.pessoa + (noturna ? H.noturno : 0)));
+}
+
+/** @param {Folha} folha @returns {Folha[]} */
+export function partirEmPartes(folha) {
+  const grupos = [[]];
+  let altura = FIXO;
+  for (const linha of folha.linhas) {
+    const h = alturaDaLinha(linha);
+    if (grupos.at(-1).length && altura + h > DISPONIVEL) { grupos.push([]); altura = FIXO; }
+    grupos.at(-1).push(linha);
+    altura += h;
+  }
+  if (grupos.length === 1) return [{ ...folha, parte: null, linhas: grupos[0] }];
+  return grupos.map((linhas, i) => ({ ...folha, parte: { n: i + 1, de: grupos.length }, linhas }));
+}

@@ -192,3 +192,4 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
 @media print {
   .pular, .cabecalho, .rodape, .abas, .botao-primario, .botao-secundario, .alerta { display: none; }
 }
+#imagem-pronta { display: block; max-width: 100%; height: auto; margin-top: 1rem; }
