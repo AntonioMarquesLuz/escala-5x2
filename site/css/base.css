@@ -101,7 +101,7 @@ main { flex: 1; width: 100%; max-width: var(--largura-conteudo-max); margin: 0 a
   background: var(--cor-desabilitado-fundo); color: var(--cor-desabilitado-texto);
   border-color: var(--cor-desabilitado-borda); cursor: not-allowed;
 }
-.campo [aria-invalid="true"] { border: var(--borda-media) solid var(--cor-erro-realce); }
+.campo [aria-invalid="true"], .campo [aria-invalid="true"]:focus { border: var(--borda-media) solid var(--cor-erro-realce); }
 .campo .ajuda { margin: var(--espaco-1) 0 0; font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .campo .erro { margin: var(--espaco-1) 0 0; font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
 .campo-hora { display: inline-block; width: var(--largura-campo-hora); margin-right: var(--espaco-3); }
