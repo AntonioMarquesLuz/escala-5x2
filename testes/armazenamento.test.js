@@ -2,10 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarArmazenamento } from '../site/js/dados/armazenamento.js';
 import { dadosVazios } from '../site/js/dados/formato.js';
-import { dadosComEscala } from './apoio/fixtures.js';
+import { dadosComEscala, memoria } from './apoio/fixtures.js';
 
-const memoria = () => { const m = new Map(); return {
-  getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
 test('dado ilegível nunca é tratado como vazio nem sobrescrito', () => {
   const s = memoria(); s.setItem('escala5x2:dados', '{quebrado');
   const a = criarArmazenamento(s);
