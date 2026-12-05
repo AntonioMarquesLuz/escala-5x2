@@ -8,7 +8,8 @@ import { conferir } from '../site/js/motor/conferencia.js';
 import { calcularCobertura } from '../site/js/motor/cobertura.js';
 import { folgasDaPessoa } from '../site/js/motor/folgas.js';
 import { medirTurno } from '../site/js/motor/tempo.js';
-import { lojaTodosOsDias, lojaDoAtalho, pessoa, entradas, comLeitura } from './apoio/fixtures.js';
+import { CONFIG } from '../site/js/config.js';
+import { lojaTodosOsDias, lojaDoAtalho, pessoa, entradas, comLeitura, COM_NOTURNO } from './apoio/fixtures.js';
 
 const equipe = (n, extras = {}) => Array.from({ length: n }, (_, i) => pessoa('p' + (i + 1), extras['p' + (i + 1)]));
 // Gera e confere: em todos os testes, a conferência não devolve erro.
@@ -113,6 +114,22 @@ test('loja que fecha para o almoço: o fechamento é o intervalo de quem o atrav
   for (const t of turnos) {
     if (t.inicio < 720 && t.fim > 780) assert.deepEqual(t.intervalo, { inicio: 720, fim: 780 });
     for (const trecho of medirTurno(t).trechos) assert.ok(trecho.fim <= 720 || trecho.inicio >= 780, `dia ${t.dia}`);
+  }
+});
+
+// Turno com intervalo só acima de 6 horas de trabalho (Súmula 118 do TST): quem trabalha até 6h fica de um lado do
+// fechamento, e sem fechamento não tem almoço próprio.
+test('almoço só em turno de mais de 6 horas de trabalho, com e sem fechamento', () => {
+  const equipe = [30, 20, 30, 40].map((carga, i) => pessoa('p' + (i + 1), { carga }));
+  const lojas = [{ ...lojaTodosOsDias('08:00', '18:00', 2), fechaAlmoco: { inicio: 720, fim: 780 } }, lojaTodosOsDias('08:00', '20:00', 2)];
+  // Com o noturno ligado, também uma loja que entra na noite: o trabalho é medido pela hora convertida.
+  for (const cfg of [CONFIG, COM_NOTURNO]) for (const loja of cfg.noturno ? [...lojas, lojaTodosOsDias('18:00', '06:00', 2)] : lojas) {
+    const e = entradas(loja, equipe), turnos = gerarEscala(e, cfg);
+    assert.ok(turnos.length > 0);
+    assert.deepEqual(conferir(e, turnos, cfg).filter((a) => a.nivel === 'erro'), []);
+    const medida = (t) => (cfg.leituras.intervaloPelaHoraConvertida ? medirTurno(t, cfg).setimos : medirTurno(t, cfg).relogioMin * 7);
+    const curtos = turnos.filter((t) => t.intervalo && medida(t) <= cfg.limites.seguidasMaxMin * 7);
+    assert.deepEqual(curtos, [], `${cfg.noturno ? 'noturno' : 'diurno'}, fechamento: ${!!loja.fechaAlmoco}, abre: ${loja.dias[0].abre}`);
   }
 });
 

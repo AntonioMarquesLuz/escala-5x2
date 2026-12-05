@@ -67,7 +67,7 @@ export function melhorTurno(ctx, i, dia, lim, U, F) {
     if (quarto && m.trab7 === m.relogio * 7) return false;   // o quarto de hora é só do turno com hora noturna
     if (m.trab7 > lim.maxTrab7 || m.relogio < lim.minTrabMin) return false;
     if (m.trechos7.some((x) => x > seis7)) return false;
-    if (ls !== null && m.total7 > seis7 && (le - ls < almocoMin || le - ls > almocoMaxMin)) return false;
+    if (ls !== null && (m.total7 <= seis7 || le - ls < almocoMin || le - ls > almocoMaxMin)) return false;   // ver turnoAceito
     if (dd.temNoite && pessoa.naoTrabalhaNoite
       && tocaNoite({ inicio: s, fim: e, intervalo: ls === null ? null : { inicio: ls, fim: le } }, config)) return false;
     const c = {

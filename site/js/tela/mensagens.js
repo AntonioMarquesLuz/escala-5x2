@@ -51,6 +51,7 @@ const CORPO = {
     'sem-intervalo': `turno de mais de ${min(limites.seguidasMaxMin)} sem almoço; o almoço é obrigatório`,
     curto: `almoço com menos de ${min(limites.almocoMin)}; o mínimo é ${min(limites.almocoMin)}`,
     longo: `almoço com mais de ${min(limites.almocoMaxMin)}; o máximo é ${min(limites.almocoMaxMin)}`,
+    'jornada-curta': `turno de até ${min(limites.seguidasMaxMin)} com almoço; nesse turno o almoço vira hora extra`,
   }[d.motivo]),
   'seis-horas-seguidas': (d, { limites }) => `${trab(d.trechoSetimos)} de trabalho seguido sem intervalo; o máximo é ${min(limites.seguidasMaxMin)}`,
   'domingo-comercio': (_, { limites }) => `${limites.domingosSeguidosMax + 1}º domingo seguido de trabalho; no comércio o máximo é ${limites.domingosSeguidosMax} seguidos`,

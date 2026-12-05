@@ -1,6 +1,7 @@
 // Ajuste manual de um dia da escala. Puro: sem DOM, sem armazenamento, e nunca muda o que recebe.
 import { CONFIG } from '../config.js';
 import { tetoDiarioMin } from '../motor/limites.js';
+import { medirTurno } from '../motor/tempo.js';
 import { arredondarNaGrade, lojaTemNoturno } from './loja.js';
 
 const doDia = (dados, pessoaId, dia) => dados.escala.turnos.find((t) => t.pessoaId === pessoaId && t.dia === dia);
@@ -11,6 +12,20 @@ const comTurnos = (dados, turnos) => ({ ...dados, escala: { ...dados.escala, tur
 function fechamentoDeQuem(loja, inicio, fim) {
   const f = loja.fechaAlmoco;
   return f !== null && f.inicio < f.fim && inicio < f.inicio && fim > f.fim ? { inicio: f.inicio, fim: f.fim } : null;
+}
+
+/** Até 6h de trabalho, sem intervalo (Súmula 118 do TST): turno corrido do mesmo trabalho e, se atravessa o
+ *  fechamento ou entra nele, do lado que guarda mais dele (no empate, a manhã). O lado pode ser menor: a conferência avisa. */
+function semIntervaloAte6h(loja, dia, inicio, fim, intervalo, config) {
+  if (intervalo === null) return { inicio, fim, intervalo };
+  // Medido como na conferência (§7.4): pela hora convertida, se a leitura estiver ligada.
+  const m = medirTurno({ inicio, fim, intervalo }, config);
+  if ((config.leituras.intervaloPelaHoraConvertida ? m.setimos : m.relogioMin * 7) > config.limites.seguidasMaxMin * 7) return { inicio, fim, intervalo };
+  const trabalho = fim - inicio - (intervalo.fim - intervalo.inicio);
+  const f = loja.fechaAlmoco;
+  if (f === null || f.inicio >= f.fim || inicio >= f.fim || inicio + trabalho <= f.inicio) return { inicio, fim: inicio + trabalho, intervalo: null };
+  const manha = f.inicio - inicio, tarde = Math.min(trabalho, loja.dias[dia % 7].fecha - f.fim);
+  return manha >= tarde ? { inicio, fim: f.inicio, intervalo: null } : { inicio: f.fim, fim: f.fim + tarde, intervalo: null };
 }
 
 /** O almoço no meio do trabalho, na grade. Não confere se cabe. */
@@ -46,7 +61,7 @@ export function turnoSugerido(dados, pessoaId, dia, config = CONFIG) {
     intervalo = fechamentoDeQuem(loja, inicio, fim)
       ?? (fim - inicio > seguidasMaxMin ? almocoPadrao(loja, inicio, fim, config) : null);
   }
-  return { pessoaId, dia, inicio, fim, intervalo, manual: true };
+  return { pessoaId, dia, ...semIntervaloAte6h(loja, dia, inicio, fim, intervalo, config), manual: true };
 }
 
 /** O rascunho que o diálogo edita. Só cópias: mexer nele nunca mexe nos dados. */

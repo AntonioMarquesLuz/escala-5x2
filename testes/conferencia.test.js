@@ -69,6 +69,15 @@ test('intervalo curto e longo', () => {
     { regra: 'intervalo-obrigatorio', semana: 0, dia: 0, dados: { motivo: 'longo' } });
 });
 
+// Súmula 118 do TST: na jornada de até 6h, o intervalo além da pausa legal é tempo à disposição (hora extra).
+test('almoço em turno de até 6 horas de trabalho', () => {
+  const curto = { regra: 'intervalo-obrigatorio', semana: 0, dia: 0, dados: { motivo: 'jornada-curta' } };
+  so(erros(E(), trocar(B('p1'), turno('p1', 0, '08:00', '14:00', ALMOCO))), curto);
+  so(erros(E(), trocar(B('p1'), turno('p1', 0, '08:00', '15:00', ALMOCO))), curto);
+  so(erros(E(), trocar(B('p1'), turno('p1', 0, '08:00', '13:00', ['11:00', '12:00']))), curto);
+  assert.deepEqual(erros(E(), trocar(B('p1'), turno('p1', 0, '08:00', '15:30', ALMOCO))), []);
+});
+
 test('sete horas seguidas', () => {
   so(erros(E(), trocar(B('p1'), turno('p1', 0, '07:00', '16:00', ['14:00', '15:00']))),
     { regra: 'seis-horas-seguidas', semana: 0, dia: 0, dados: { trechoSetimos: 2940 } });
@@ -196,9 +205,10 @@ test('turnos sobrepostos: descanso de 0 minuto, sem número estranho', () => {
     [{ nivel: 'erro', regra: 'descanso-11h', semana: 0, dia: 0, pessoaId: 'p1', dados: { livreMin: 0 } }]);
 });
 
-test('5h30 com 30 minutos de intervalo: nem erro, nem pausa de 15', () => {
+test('5h30 com 30 minutos de intervalo: erro de jornada curta, sem pausa de 15', () => {
   const r = conferir(E(), [turno('p1', 0, '08:00', '14:00', ['11:00', '11:30'])], COM_NOTURNO);
-  assert.deepEqual(r.filter((a) => a.nivel === 'erro' || a.regra === 'pausa-15'), []);
+  so(r.filter((a) => a.nivel === 'erro' || a.regra === 'pausa-15'),
+    { regra: 'intervalo-obrigatorio', semana: 0, dia: 0, dados: { motivo: 'jornada-curta' } });
 });
 
 test('oito dias seguidos: um erro, no sétimo dia', () => {

@@ -67,6 +67,7 @@ test('os textos dos achados', () => {
     [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'sem-intervalo' }), `${S1}turno de mais de 6h sem almoço; o almoço é obrigatório`],
     [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'curto' }), `${S1}almoço com menos de 1h; o mínimo é 1h`],
     [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'longo' }), `${S1}almoço com mais de 2h; o máximo é 2h`],
+    [achado('erro', 'intervalo-obrigatorio', 2, { motivo: 'jornada-curta' }), `${S1}turno de até 6h com almoço; nesse turno o almoço vira hora extra`],
     [achado('erro', 'seis-horas-seguidas', 2, { trechoSetimos: 2940 }), `${S1}7h de trabalho seguido sem intervalo; o máximo é 6h`],
     [achado('erro', 'domingo-comercio', 6, {}), 'Semana 1, domingo 20/12, Ana: 3º domingo seguido de trabalho; no comércio o máximo é 2 seguidos'],
     [achado('erro', 'noite-proibida', 2, {}), `${S1}turno entre 22h e 5h, e a pessoa está marcada como “não trabalha à noite”`],
@@ -80,7 +81,7 @@ test('os textos dos achados', () => {
     [achado('info', 'sem-turno-sem-descanso', 1, { horasLivresMin: 2040, faltouMin: 60 }), 'Ana, terça: 34h livres, faltou 1h para contar como folga'],
     [achado('info', 'pausa-15', 2, {}), 'Ana, quarta: turno de mais de 4h sem almoço; lembre da pausa de 15 minutos'],
   ];
-  assert.equal(tabela.length, 21);
+  assert.equal(tabela.length, 22);
   for (const [a, texto] of tabela) assert.equal(textoDoAchado(a, eq), texto, a.regra);
   assert.equal(textoDoAchado(achado('erro', 'repouso-semanal', null, { folgas: 3 }), entradas(lojaDoAtalho('loja'), [pessoa('p1', { nome: 'Ana' })]), { ...CONFIG, limites: { ...CONFIG.limites, folgasNaSemana: 4 } }),
     'Semana 1, Ana: tem só 3 folgas na semana; o mínimo é 4');

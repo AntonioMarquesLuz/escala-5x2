@@ -167,8 +167,10 @@ export function turnoAceito(ctx, i, dia, turno, lim) {
   } else {
     if (!(inicio < intervalo.inicio && intervalo.inicio < intervalo.fim && intervalo.fim < fim)) return false;
     if (m.trechos.some((t) => medida(t, config) > seis7)) return false;
+    // Até 6h de trabalho, intervalo é tempo à disposição (Súmula 118 do TST): o turno fica sem ele.
+    if (medida(m, config) <= seis7) return false;
     const duracao = intervalo.fim - intervalo.inicio;
-    if (medida(m, config) > seis7 && (duracao < almocoMin || duracao > almocoMaxMin)) return false;
+    if (duracao < almocoMin || duracao > almocoMaxMin) return false;
     if (duracao !== loja.almocoRevezamento && !(dd.fechamento && intervalo.inicio === dd.fechamento.inicio && intervalo.fim === dd.fechamento.fim)) return false;
   }
   const fc = dd.fechamento;

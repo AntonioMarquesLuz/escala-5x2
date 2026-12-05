@@ -62,6 +62,8 @@ function conferirPessoa(p, turnos, opcoes, config, achar) {
       continue;
     }
     const almoco = t.intervalo.fim - t.intervalo.inicio;
+    // Até 6h, a lei pede só a pausa de 15 minutos: o intervalo vira tempo à disposição (Súmula 118 do TST).
+    if (total <= seisHoras) noDia('intervalo-obrigatorio', t.dia, { motivo: 'jornada-curta' });
     if (total > seisHoras && almoco < almocoMin) noDia('intervalo-obrigatorio', t.dia, { motivo: 'curto' });
     if (total > seisHoras && almoco > almocoMaxMin) noDia('intervalo-obrigatorio', t.dia, { motivo: 'longo' });
     const maiorTrecho = Math.max(...m.trechos.map(medida));

@@ -71,6 +71,41 @@ test('turno sugerido de quem não tem turno na semana: da abertura, sem passar d
   const fecha = sem(); fecha.loja.fechaAlmoco = { inicio: 690, fim: 780 };
   assert.deepEqual(turnoSugerido(fecha, 'p1', 0).intervalo, { inicio: 690, fim: 780 });
 });
+// Súmula 118 do TST: até 6h de trabalho, o turno sugerido é corrido e fica de um lado do fechamento.
+test('turno sugerido: com até 6 horas de trabalho, sem intervalo e de um lado do fechamento', () => {
+  const sem = (abre, fecha, fechaAlmoco = null, carga = 40) => {
+    const d = dadosComEscala(); d.escala.turnos = d.escala.turnos.filter((t) => t.pessoaId !== 'p1');
+    Object.assign(d.loja.dias[0], { abre, fecha }); d.loja.fechaAlmoco = fechaAlmoco;
+    d.equipe[0].carga = carga;
+    return d;
+  };
+  const doTurno = (d, dia = 0) => { const t = turnoSugerido(d, 'p1', dia); return [t.inicio, t.fim, t.intervalo]; };
+  const F = { inicio: 720, fim: 780 };
+  // O teto do dia não depende da carga: quem tem 30h ainda recebe 8h com almoço, que não quebra a regra.
+  assert.deepEqual(doTurno(sem(480, 1080, null, 30)), [480, 1020, { inicio: 720, fim: 780 }]);
+  assert.deepEqual(doTurno(sem(480, 1080, F, 30)), [480, 1020, F]);
+  assert.deepEqual(doTurno(sem(480, 1080, null, 40)), [480, 1020, { inicio: 720, fim: 780 }]);
+  // Cortado no fechamento da loja: 7h de relógio com almoço seriam 6h de trabalho.
+  assert.deepEqual(doTurno(sem(480, 900)), [480, 840, null]);
+  // Atravessando o fechamento com até 6h de trabalho: o lado que guarda mais do turno; no empate, a manhã.
+  assert.deepEqual(doTurno(sem(480, 900, F)), [480, 720, null]);
+  assert.deepEqual(doTurno(sem(660, 1080, F)), [780, 1080, null]);
+  assert.deepEqual(doTurno(sem(540, 960, F)), [540, 720, null]);
+  // Com turno na semana: o mais comum dela, sem ganhar o fechamento como intervalo se fica com até 6h.
+  const hist = sem(480, 1080, F); hist.escala.turnos.push(turno('p1', 1, '08:00', '14:00'), turno('p1', 2, '08:00', '14:00'));
+  assert.deepEqual(doTurno(hist, 3), [780, 1080, null]);
+  const longo = sem(480, 1080, F); longo.escala.turnos.push(turno('p1', 1, '08:00', '15:30'));
+  assert.deepEqual(doTurno(longo, 3), [480, 930, F]);
+  assert.deepEqual(rascunhoDoDia(sem(480, 900), 'p1', 0), { trabalha: false, inicio: 480, fim: 840, comAlmoco: false, almoco: { inicio: 630, fim: 690 } });
+});
+test('turno sugerido com hora noturna: as 6 horas são medidas como na conferência', () => {
+  const d = dadosComEscala(); d.escala.turnos = [];
+  d.loja = lojaTodosOsDias('22:00', '05:00');
+  const t = turnoSugerido(d, 'p1', 0, COM_NOTURNO);
+  // 6h de relógio à noite passam de 6h de trabalho pela hora convertida: o almoço fica.
+  assert.deepEqual([t.inicio, t.fim, t.intervalo], [1320, 1740, { inicio: 1500, fim: 1560 }]);
+  assert.deepEqual(conferir({ ...d, equipe: [d.equipe[0]] }, [t], COM_NOTURNO).filter((a) => a.nivel === 'erro'), []);
+});
 test('mudarTurno cria o turno no dia que não tem', () => {
   const r = mudarTurno(base(), 'p1', 5, { inicio: 480, fim: 720, intervalo: null });
   assert.equal(r.ok, true); assert.equal(r.arredondado, false);
