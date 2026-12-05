@@ -6,7 +6,7 @@ import { criarArmazenamento } from './dados/armazenamento.js';
 import { dadosVazios, validarDados } from './dados/formato.js';
 import { prepararImagem } from './saidas/imagem-escala.js';
 import { DO_MODO_COMPLETO, ROTAS, lugarInicial } from './tela/rotas.js';
-import { redesenharTela, trocarTela, focarTitulo } from './tela/dom.js';
+import { el, redesenharTela, trocarTela, focarTitulo } from './tela/dom.js';
 import { avisosFixos, limparAvisos, mostrarAviso } from './tela/avisos.js';
 import { decidirEntrada, montarEntrada } from './tela/acesso.js';
 import * as inicio from './tela/inicio.js';
@@ -39,7 +39,7 @@ const armazenamento = criarArmazenamento(storage);
 
 const ctx = {
   config: CONFIG, aparelho: aparelhoAtual(), hoje: () => new Date(), armazenamento, soMemoria,
-  dados: dadosVazios(), guardado: false, ilegivel: null, tela: { semana: 0, dia: 0 }, simulacao: null,
+  dados: dadosVazios(), guardado: false, naoGravado: false, ilegivel: null, formatoNovo: false, tela: { semana: 0, dia: 0 }, simulacao: null,
   avisar: mostrarAviso, mudar, ir, recarregar,
   redesenhar: () => { guardarLugar(); desenhar(false); },
 };
@@ -57,8 +57,13 @@ function lerGuardado() {
   ctx.guardado = r.estado === 'ok';
   ctx.dados = r.estado === 'ok' ? r.dados : dadosVazios();
   ctx.ilegivel = r.estado === 'ilegivel' ? r.bruto : null;
+  ctx.formatoNovo = r.motivo === 'formato-novo';
+  ctx.naoGravado = false; // o que está na tela acabou de vir do guardado
   if (ctx.guardado) pedirPersistencia();
 }
+
+// Recarregar a página apagaria estes dados: eles só existem nesta janela.
+const dadosSoNaMemoria = () => ctx.naoGravado || (soMemoria && ctx.guardado);
 
 function recarregar() {
   lerGuardado();
@@ -77,6 +82,7 @@ function mudar(fn, { redesenhar = true } = {}) {
   if (r.ok) lerGuardado();
   else if (r.motivo === 'sem-espaco') {
     ctx.dados = validarDados(copia).dados; // fica só na memória desta janela
+    ctx.naoGravado = true;
     mostrarAviso('este aparelho não deixou salvar; salve uma cópia agora', 'aviso');
   } else mostrarAviso('esta alteração não pôde ser guardada; os dados anteriores continuam', 'erro');
   const guardou = r.ok || r.motivo === 'sem-espaco';
@@ -107,13 +113,32 @@ function nosDaRota(rota) {
   return [...avisosFixos(ctx, rota), ...TELAS[rota](ctx)];
 }
 
+// Tela que quebra não pode prender a pessoa (no atalho do iPhone não há endereço para digitar):
+// o lugar do app vira o início, que tem "Salvar cópia", e o lugar guardado também, para a próxima abertura não voltar à tela quebrada.
+function nosOuInicio(rota) {
+  try { return nosDaRota(rota); } catch (erro) { console.error(erro); }
+  if (rota !== '#/') {
+    history.replaceState(null, '', '#/');
+    ctx.tela = { semana: 0, dia: 0 };
+    guardarLugar();
+    try {
+      const nos = nosDaRota('#/');
+      mostrarAviso('não foi possível abrir aquela tela. Seus dados continuam guardados neste aparelho; salve uma cópia por segurança', 'aviso');
+      return nos;
+    } catch (erro) { console.error(erro); }
+  }
+  return [el('h1', {}, 'Gerador de Escalas 5x2'),
+    el('p', {}, 'Não foi possível abrir a ferramenta agora. Seus dados continuam guardados neste aparelho. Feche a ferramenta e abra de novo.')];
+}
+
 // navegando: limpa o aviso passageiro, guarda o lugar e leva o foco ao título; senão só redesenha no lugar
 function desenhar(navegando) {
   const rota = rotaAtual();
-  if (!navegando) { redesenharTela(...nosDaRota(rota)); return; }
+  if (!navegando) { redesenharTela(...nosOuInicio(rota)); return; }
   limparAvisos();
+  const nos = nosOuInicio(rota); // antes de guardar o lugar: se a tela quebrar, o que se guarda é o início
   guardarLugar();
-  trocarTela(...nosDaRota(rota));
+  trocarTela(...nos);
 }
 
 function ir(rota) {
@@ -136,14 +161,10 @@ consultoria.rel = 'noopener';
 const aviso = document.getElementById('aviso-versao');
 aviso.textContent = CONFIG.textos.novaVersao;
 
-lerGuardado();
-const lugar = lugarInicial(location.hash, armazenamento.lerTela());
-ctx.tela = { semana: lugar.semana, dia: lugar.dia };
-if (location.hash !== lugar.rota) history.replaceState(null, '', lugar.rota);
-desenhar(false);
-
+// Os ouvintes e a busca de versão nova vêm antes do primeiro desenho: tela quebrada não pode impedir a correção de chegar.
 addEventListener('hashchange', () => desenhar(true));
 addEventListener('storage', (e) => {
+  if (dadosSoNaMemoria()) return; // recarregar apagaria o que só existe nesta janela
   if (e.key === null || e.key === 'escala5x2:dados' || e.key === 'escala5x2:liberado') recarregar();
 });
 
@@ -153,6 +174,13 @@ iniciarAtualizacao({
     aviso.addEventListener('click', atualizarAgora); // mesma função: ouvir de novo não duplica
   },
   antesDeRecarregar: guardarLugar,
+  dadosSoNaMemoria,
 });
+
+lerGuardado();
+const lugar = lugarInicial(location.hash, armazenamento.lerTela());
+ctx.tela = { semana: lugar.semana, dia: lugar.dia };
+if (location.hash !== lugar.rota) history.replaceState(null, '', lugar.rota);
+desenhar(false);
 
 prepararImagem();

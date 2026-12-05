@@ -4,6 +4,13 @@ import { montarCopia, nomeDoArquivo, abrirCopia, importarCopia } from '../site/j
 import { criarArmazenamento } from '../site/js/dados/armazenamento.js';
 import { dadosVazios, validarDados, FORMATO } from '../site/js/dados/formato.js';
 import { dadosComEscala, memoria } from './apoio/fixtures.js';
+import { textoDeApagarTudo } from '../site/js/tela/copia.js';
+
+test('apagar tudo: na tela do conteúdo ilegível manda baixar o conteúdo, nas outras salvar a cópia', () => {
+  assert.match(textoDeApagarTudo('lixo'), /baixe o conteúdo antes/);
+  assert.doesNotMatch(textoDeApagarTudo('lixo'), /salve uma cópia/);
+  assert.match(textoDeApagarTudo(null), /salve uma cópia antes/);
+});
 
 test('ida e volta', () => {
   const d = dadosComEscala(), t = montarCopia(d, new Date(2026, 11, 14, 10));

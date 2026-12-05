@@ -18,7 +18,7 @@ function abrirCopia(ctx) {
 const botaoAbrirCopia = (ctx) => botao('abrir-copia', 'Abrir cópia', () => abrirCopia(ctx));
 
 function parteDaCopia(ctx) {
-  if (ctx.guardado) return [
+  if (ctx.guardado || ctx.naoGravado) return [ // naoGravado: os dados só existem na memória, a cópia é o que os salva
     el('h2', {}, 'Seus dados neste aparelho'),
     el('div', { class: 'acoes' },
       botao('salvar-copia', 'Salvar cópia', () => salvarCopia(ctx)),
@@ -52,6 +52,11 @@ export function montar(ctx) {
 }
 
 export function montarIlegivel(ctx) {
+  if (ctx.formatoNovo) return [ // guardado por uma versão mais nova: nada a apagar nem substituir, só abrir a versão certa
+    el('h1', {}, 'Estes dados foram guardados por uma versão mais nova da ferramenta'),
+    el('p', {}, 'Nada foi apagado nem alterado. Feche a ferramenta e abra de novo para usar a versão mais nova.'),
+    el('div', { class: 'acoes' }, botao('baixar-conteudo', 'Baixar o conteúdo como está', () => baixarConteudo(ctx))),
+  ];
   return [
     el('h1', {}, 'Os dados deste aparelho não puderam ser lidos'),
     el('p', {}, 'Nada foi apagado nem alterado. Escolha o que fazer:'),

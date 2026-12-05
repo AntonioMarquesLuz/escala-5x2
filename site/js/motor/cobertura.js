@@ -16,7 +16,7 @@ function pedidoPorMinuto(loja, diaSemana) {
 
 export function demandaDoDia(loja, diaSemana) {
   const d = loja.dias[diaSemana];
-  if (!d.aberto) return [];
+  if (!d.aberto || d.fecha <= d.abre) return [];   // loja que fecha antes de abrir: o formato aceita, ninguém é pedido
   const pedido = pedidoPorMinuto(loja, diaSemana);
   const trechos = [];
   pedido.forEach((pessoas, i) => {

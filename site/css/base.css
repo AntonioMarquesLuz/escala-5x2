@@ -109,6 +109,12 @@ a { color: inherit; }
 .campo [aria-invalid="true"], .campo [aria-invalid="true"]:focus { border: var(--borda-media) solid var(--cor-erro-realce); }
 .campo .ajuda { margin: var(--espaco-1) 0 0; font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .campo .erro { margin: var(--espaco-1) 0 0; font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
+.texto-para-copiar {
+  display: block; width: 100%; margin-top: var(--espaco-2); padding: var(--espaco-3);
+  background: var(--cor-superficie); color: var(--cor-texto);
+  border: var(--borda-fina) solid var(--cor-borda-controle); border-radius: var(--raio-pequeno); font: inherit;
+}
+.texto-para-copiar:focus { border: var(--borda-media) solid var(--cor-foco); }
 .campo-hora { display: inline-block; width: var(--largura-campo-hora); margin-right: var(--espaco-3); }
 .campo-hora input { font-size: var(--texto-medio); }
 

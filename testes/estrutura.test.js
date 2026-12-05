@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
 
 const html = lerTexto('index.html');
@@ -39,4 +40,16 @@ test('nome nunca vira HTML', () => {
 });
 test('o arquivo do domínio aponta para o endereço da ferramenta', () => {
   assert.equal(lerTexto('CNAME').trim(), 'escala.esteniogroup.com.br');
+});
+test('navegador velho demais recebe uma frase no lugar de "Carregando…"', () => {
+  assert.match(html, /<script src="js\/antigo\.js"><\/script>\s*<script type="module" src="js\/app\.js">/);
+  const codigo = lerTexto('js/antigo.js');
+  assert.doesNotMatch(codigo, /\b(let|const)\b|=>|`/, 'tem de ser ES5: roda justamente onde o resto não roda');
+  const rodar = (global) => {
+    const p = { textContent: 'Carregando…' };
+    runInNewContext(codigo, { document: { querySelector: (q) => (q === '#tela p' ? p : null) }, ...global });
+    return p.textContent;
+  };
+  assert.match(rodar({}), /antigo demais.*outro aparelho/);
+  assert.equal(rodar({ structuredClone: () => {} }), 'Carregando…');
 });

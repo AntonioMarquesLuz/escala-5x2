@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
-import { assinaturaDasEntradas, dadosVazios, escalaDesatualizada } from '../site/js/dados/formato.js';
+import { assinaturaDasEntradas, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { gerar, situacaoDaEscala } from '../site/js/dados/situacao.js';
 import { virarFolga } from '../site/js/dados/ajuste.js';
+import { montarSemana } from '../site/js/motor/apresentacao.js';
 
 const dia14 = new Date(2026, 11, 14, 9);
 test('equipe vazia, ou toda fora da escala, não gera', () => {
@@ -106,4 +107,55 @@ test('folga feita à mão conta como ajuste manual, e gerar tira a marca', () =>
   assert.equal(situacaoDaEscala(f, dia14).temAjusteManual, true);
   assert.equal('ajustada' in gerar(f).escala, false);
   assert.equal(situacaoDaEscala(gerar(f), dia14).temAjusteManual, false);
+});
+test('loja guardada com o sábado fechando antes de abrir: a escala guardada não derruba a situação', () => {
+  const d = dadosComEscala(); d.loja.dias[5].abre = 780; d.loja.dias[5].fecha = 720;
+  let s; assert.doesNotThrow(() => { s = situacaoDaEscala(d, dia14); });
+  assert.deepEqual([s.podeGerar, s.porQueNao, s.podeSair], [false, 'loja-invalida', false]);
+  assert.deepEqual(s.bloqueios, ['desatualizada']);   // a loja mudou: a assinatura da escala já não confere
+});
+
+// Classe de defeito: tudo o que o formato aceita (inclusive loja que fecha antes de abrir, picos soltos e
+// turnos fora de ordem) precisa poder ser desenhado. Sementes fixas; serve de rede para o próximo estado estranho.
+function rng(semente) {
+  return () => { semente |= 0; semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function sortearDados(semente, solto) {
+  const r = rng(semente), int = (a, b) => a + Math.floor(r() * (b - a + 1)), sim = (p = 0.5) => r() < p;
+  const hora = (a, b) => (solto ? int(a, b) : Math.round(int(a, b) / 30) * 30);
+  const d = dadosVazios();
+  d.loja.dias = Array.from({ length: 7 }, () => ({
+    aberto: sim(0.8), abre: hora(0, 1439), fecha: hora(0, 2880), pessoas: int(1, 30),
+    picos: Array.from({ length: int(0, 2) }, () => ({ inicio: hora(0, 2880), fim: hora(0, 2880), pessoas: int(1, 30) })),
+  }));
+  d.loja.fechaAlmoco = sim(0.3) ? { inicio: hora(0, 1440), fim: hora(0, 1440) } : null;
+  d.opcoes.primeiraSemana = '2026-12-14';
+  d.equipe = Array.from({ length: int(1, 5) }, (_, i) => pessoa('p' + (i + 1), {
+    carga: int(4, 40), folgaPreferida: sim() ? null : int(0, 6), naoPode: [0, 1, 2, 3, 4, 5, 6].filter(() => sim(0.2)), naoTrabalhaNoite: sim(0.3), foraDaEscala: sim(0.2) }));
+  const turnos = [];
+  for (const p of d.equipe) for (let dia = 0; dia < 28; dia++) {
+    if (!sim(0.6)) continue;
+    const inicio = hora(0, 1439), fim = Math.max(inicio + 1, hora(inicio + 1, 2880));
+    const intervalo = fim - inicio >= 3 && sim() ? { inicio: inicio + 1, fim: inicio + 2 } : null;
+    turnos.push({ pessoaId: p.id, dia, inicio, fim, intervalo, manual: sim() });
+  }
+  d.escala = { entradas: sim(0.7) ? assinaturaDasEntradas(d) : 'outra', turnos };
+  return d;
+}
+test('tudo o que o formato aceita pode ser desenhado: situacaoDaEscala e montarSemana não lançam', () => {
+  let aceitos = 0, lojaRecusada = 0;
+  for (const solto of [true, false]) for (let semente = 1; semente <= 150; semente++) {
+    const v = validarDados(sortearDados(semente, solto));
+    if (!v.ok) continue;
+    aceitos++;
+    const d = v.dados, e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes };
+    for (const config of [undefined, COM_NOTURNO]) {
+      const nome = `semente ${semente} ${solto ? 'solta' : 'na grade'}${config ? ' com noturno' : ''}`;
+      let s; assert.doesNotThrow(() => { s = situacaoDaEscala(d, dia14, config); }, nome);
+      if (!s.podeGerar && s.porQueNao === 'loja-invalida') lojaRecusada++;
+      for (let semana = 0; semana < 4; semana++) assert.doesNotThrow(() => montarSemana(e, d.escala.turnos, semana, config), nome);
+    }
+  }
+  assert.ok(aceitos > 100 && lojaRecusada > 0, `${aceitos} aceitos, ${lojaRecusada} com loja que o formato aceita e a loja recusa`);
 });

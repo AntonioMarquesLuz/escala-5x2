@@ -16,6 +16,18 @@ test('formato mais novo guardado no aparelho também não é sobrescrito', () =>
   const s = memoria(); s.setItem('escala5x2:dados', JSON.stringify({ ...dadosVazios(), formato: 2 }));
   assert.equal(criarArmazenamento(s).ler().estado, 'ilegivel');
 });
+test('formato mais novo se distingue do texto quebrado, e o guardado continua intacto', () => {
+  const novo = JSON.stringify({ ...dadosVazios(), formato: 2 });
+  const s = memoria(); s.setItem('escala5x2:dados', novo);
+  const a = criarArmazenamento(s);
+  assert.deepEqual(a.ler(), { estado: 'ilegivel', bruto: novo, motivo: 'formato-novo' });
+  assert.deepEqual(a.gravar(dadosVazios()), { ok: false, motivo: 'ilegivel' });
+  assert.equal(s.getItem('escala5x2:dados'), novo);
+  for (const outro of ['{quebrado', '[1]', JSON.stringify({ ...dadosVazios(), formato: 0 }), JSON.stringify({ formato: 1 })]) {
+    s.setItem('escala5x2:dados', outro);
+    assert.deepEqual(criarArmazenamento(s).ler(), { estado: 'ilegivel', bruto: outro });
+  }
+});
 test('aparelho que não deixa gravar', () => {
   const s = memoria(); s.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); };
   const a = criarArmazenamento(s); a.ler();

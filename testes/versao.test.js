@@ -25,6 +25,14 @@ test('o site pesa no máximo 300 KB comprimido', () => {
 test('arquivo mudou, versão mudou (rode npm run pronto)', () => {
   assert.equal(versao.resumo, resumoDoSite());
 });
+test('o resumo cobre o sw.js, menos as duas linhas que o próprio script reescreve', () => {
+  const comSw = (troca) => (arq) => (arq === 'sw.js' ? Buffer.from(troca(sw)) : lerBytes(arq));
+  const base = resumoDoSite();
+  assert.notEqual(resumoDoSite(comSw((t) => t.replace('caches.open(CACHE)', 'caches.open(CACHE + 1)'))), base);
+  assert.notEqual(resumoDoSite(comSw((t) => t + '// outra linha\n')), base);
+  assert.equal(resumoDoSite(comSw((t) => t.replace(/const VERSAO = \d+;/, 'const VERSAO = 9999;'))), base);
+  assert.equal(resumoDoSite(comSw((t) => t.replace(/const ARQUIVOS = \[[^\]]*\];/, "const ARQUIVOS = ['./'];"))), base);
+});
 test('manifesto instalável', () => {
   const m = JSON.parse(lerTexto('manifest.webmanifest'));
   assert.equal(m.display, 'standalone'); assert.equal(m.start_url, './');

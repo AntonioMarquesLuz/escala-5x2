@@ -5,14 +5,21 @@ import { fileURLToPath } from 'node:url';
 import { lerBytes, listarArquivosDoSite } from './arquivos.js';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'site');
-const FORA_DO_RESUMO = ['sw.js', 'versao.json', 'js/versao.js'];
+const FORA_DO_RESUMO = ['versao.json', 'js/versao.js'];
 const FORA_DA_LISTA = ['sw.js', 'versao.json', 'CNAME'];
+// As duas linhas do sw.js que este script reescreve: ficam fora do resumo, senão reescrevê-las mudaria o resumo.
+const LINHA_DA_VERSAO = /const VERSAO = \d+;/;
+const LINHA_DA_LISTA = /const ARQUIVOS = \[[^\]]*\];/;
 
 // Caminho (barras normais), um byte zero e o conteúdo, em ordem de código: igual no Windows e no Linux.
-export function resumoDoSite() {
+// `ler` existe para o teste dar outro conteúdo ao sw.js.
+export function resumoDoSite(ler = lerBytes) {
   const hash = createHash('sha256');
   for (const arquivo of listarArquivosDoSite().filter((a) => !FORA_DO_RESUMO.includes(a))) {
-    hash.update(arquivo).update(Uint8Array.of(0)).update(lerBytes(arquivo));
+    const bytes = arquivo === 'sw.js'
+      ? Buffer.from(ler(arquivo).toString('utf8').replace(LINHA_DA_VERSAO, '').replace(LINHA_DA_LISTA, ''))
+      : ler(arquivo);
+    hash.update(arquivo).update(Uint8Array.of(0)).update(bytes);
   }
   return hash.digest('hex');
 }
@@ -37,8 +44,8 @@ if (import.meta.main) {
     const lista = ['./', ...listarArquivosDoSite().filter((a) => !FORA_DA_LISTA.includes(a))];
     const linhaLista = `const ARQUIVOS = [${lista.map((a) => `'${a}'`).join(', ')}];`;
     reescrever('sw.js', [
-      [/const VERSAO = \d+;/, `const VERSAO = ${versao};`],
-      [/const ARQUIVOS = \[[^\]]*\];/, () => linhaLista],
+      [LINHA_DA_VERSAO, `const VERSAO = ${versao};`],
+      [LINHA_DA_LISTA, () => linhaLista],
     ]);
     reescrever('js/versao.js', [[/export const VERSAO = \d+;/, `export const VERSAO = ${versao};`]]);
     writeFileSync(join(SITE, 'versao.json'), JSON.stringify({ versao, resumo }, null, 2) + '\n');

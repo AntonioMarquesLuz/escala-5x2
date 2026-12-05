@@ -96,6 +96,14 @@ test('estado que a tela mostra como erro continua válido', () => {
   const r = validarDados(d);
   assert.equal(r.ok, true); assert.deepEqual(r.dados.loja, d.loja);
 });
+test('limites do formato só podem alargar: equipe de 30, carga de 4 a 40 e 30 pessoas por faixa continuam válidos', () => {
+  const d = dadosVazios();
+  d.equipe = Array.from({ length: 30 }, (_, i) => pessoa(`p${i + 1}`, { carga: i === 0 ? 4 : 40 }));
+  d.loja.dias[0] = { aberto: true, abre: 480, fecha: 1080, pessoas: 30, picos: [{ inicio: 600, fim: 720, pessoas: 30 }] };
+  assert.equal(validarDados(d).ok, true);
+  d.equipe[0].carga = 40;
+  assert.equal(validarDados(d).ok, true);
+});
 test('naoPode sai em ordem, sem repetição', () => {
   const d = dadosVazios(); d.equipe = [pessoa('p1', { naoPode: [3, 1, 3] })];
   assert.deepEqual(validarDados(d).dados.equipe[0].naoPode, [1, 3]);

@@ -212,10 +212,10 @@ export function compartilharFolhaDoContador(folha) {
   return compartilhar(desenharFolhaDoContador, folha, 'folha-contador.png', 'Folha para o contador');
 }
 
-/** Mostra a imagem pronta num <img> com endereço blob:, para a pessoa imprimir de lá. */
+/** Mostra a imagem pronta num <img> com endereço blob:, para a pessoa imprimir de lá. Devolve false quando a imagem não saiu. */
 export function abrirParaImprimir(folha, desenhar = desenharFolha, alt = 'Folha da escala pronta para imprimir') {
-  paraBlob(desenhar, folha).then((blob) => {
-    if (!blob) return;
+  return paraBlob(desenhar, folha).then((blob) => {
+    if (!blob) return false;
     let img = document.getElementById('imagem-pronta');
     if (!img) {
       img = document.createElement('img');
@@ -225,5 +225,6 @@ export function abrirParaImprimir(folha, desenhar = desenharFolha, alt = 'Folha 
     img.alt = alt;
     img.onload = () => img.scrollIntoView({ block: 'start' });
     img.src = URL.createObjectURL(blob);
+    return true;
   });
 }

@@ -68,6 +68,8 @@ function segunda(x) {
   return isoDe(data) === x && data.getDay() === 1 ? x : falha();
 }
 
+// equipeMax, cargaMinH e cargaMaxH vêm da configuração, mas valem como limite do que já foi guardado:
+// só podem alargar. Estreitar um deles torna ilegível toda equipe guardada que o ultrapassa e exige um conversor.
 function lojaValida(l, lim) {
   l = objeto(l);
   const fa = l.fechaAlmoco;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
 import './apoio/fixtures.js';
-import { lerHora } from '../site/js/tela/horario.js';
+import { lerHora, diasDiferemDaSegunda } from '../site/js/tela/horario.js';
 
 const campo = (value) => ({ value });
 
@@ -29,6 +29,17 @@ test('hora fora da grade só é arredondada quando a pessoa terminou', () => {
 test('hora da grade é aceita na hora', () => {
   assert.deepEqual(lerHora(campo('08:30'), 480, false, CONFIG), { valor: 510, mudou: false });
   assert.deepEqual(lerHora(campo('08:30'), 480, true, CONFIG), { valor: 510, mudou: false });
+});
+test('diasDiferemDaSegunda: só terça a sexta contam, horas e picos', () => {
+  const dia = () => ({ aberto: true, abre: 480, fecha: 1080, pessoas: 1, picos: [] });
+  const dias = Array.from({ length: 7 }, dia);
+  assert.equal(diasDiferemDaSegunda(dias), false);
+  dias[5].abre = 540; // sábado e domingo não são copiados
+  assert.equal(diasDiferemDaSegunda(dias), false);
+  dias[3].fecha = 1020;
+  assert.equal(diasDiferemDaSegunda(dias), true);
+  dias[3].fecha = 1080; dias[4].picos.push({ inicio: 720, fim: 780, pessoas: 2 });
+  assert.equal(diasDiferemDaSegunda(dias), true);
 });
 test('a faixa permitida não é assunto de lerHora', () =>
   assert.deepEqual(lerHora(campo('01:00'), 480, false, CONFIG), { valor: 60, mudou: false }));

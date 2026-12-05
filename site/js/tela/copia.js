@@ -24,10 +24,11 @@ function baixar(texto, tipo, nome) {
 
 export function salvarCopia(ctx) {
   const agora = ctx.hoje();
-  if (!ctx.mudar((d) => { d.copiaSalvaEm = agora.toISOString(); })) return;
+  const marcou = ctx.mudar((d) => { d.copiaSalvaEm = agora.toISOString(); });
   const nome = nomeDoArquivo(ctx.dados.loja.nome, agora);
+  // com o armazenamento quebrado a cópia é a única saída: baixa mesmo sem a marca (o aviso do erro de gravação fica na tela)
   baixar(montarCopia(ctx.dados, agora), 'application/json', nome);
-  ctx.avisar('cópia salva no arquivo ' + nome, 'sucesso');
+  if (marcou) ctx.avisar('cópia salva no arquivo ' + nome, 'sucesso');
 }
 
 export function baixarConteudo(ctx) {
@@ -69,10 +70,14 @@ export function pedirCopia(ctx) {
   input.click(); // no mesmo toque da pessoa: o iPhone recusa o seletor depois de uma espera
 }
 
+// Com o conteúdo ilegível não há cópia a salvar: o que se guarda é o conteúdo, pelo botão "Baixar o conteúdo".
+export const textoDeApagarTudo = (ilegivel) =>
+  `Apaga a loja, a equipe, a escala, as opções e o que foi digitado na simulação, só neste aparelho. Não dá para desfazer. ${ilegivel === null ? 'Para guardar, salve uma cópia antes.' : 'Para guardar, baixe o conteúdo antes.'}`;
+
 export async function apagarTudo(ctx) {
   const ok = await confirmar({
     titulo: 'Apagar tudo?',
-    texto: 'Apaga a loja, a equipe, a escala, as opções e o que foi digitado na simulação, só neste aparelho. Não dá para desfazer. Para guardar, salve uma cópia antes.',
+    texto: textoDeApagarTudo(ctx.ilegivel),
     acao: 'Apagar tudo', destrutiva: true,
   });
   if (!ok) return;

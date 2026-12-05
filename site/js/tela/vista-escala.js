@@ -26,7 +26,7 @@ function barraDaSemana(ctx, semana, periodo) {
 }
 
 function abas(ctx, m, abertos, atual) {
-  const proximo = (de, passo) => { let i = de; do i = (i + passo + 7) % 7; while (!abertos[i]); return i; };
+  const proximo = (de, passo) => { if (!abertos.some(Boolean)) return de; let i = de; do i = (i + passo + 7) % 7; while (!abertos[i]); return i; };
   // o redesenho recria a barra no começo; quando ela rola de lado (texto grande), a aba escolhida é trazida para a vista
   const escolher = (i) => {
     ctx.tela.dia = i; ctx.redesenhar();
@@ -52,7 +52,14 @@ function abas(ctx, m, abertos, atual) {
   }));
 }
 
-function linhaDoCartao(l, dia, aoTocarNoDia) {
+// O que a pessoa faz no dia, em palavras: o nome acessível do toque, no cartão e na tabela
+const nomeDoToque = (l, d) => {
+  const oQueMostra = l.tipo === 'trabalho' && l.horario ? `${l.horario}${l.almoco ? `, ${l.almoco}` : ''}` : ROTULOS[l.tipo] ?? 'Trabalho';
+  return `${l.nome}, ${d.longo} ${d.data}: ${oQueMostra}`;
+};
+
+function linhaDoCartao(l, d, aoTocarNoDia) {
+  const dia = d.dia;
   const conteudo = [el('span', { class: 'nome' }, l.nome), l.funcao && el('span', { class: 'funcao' }, l.funcao)];
   if (l.tipo === 'trabalho') {
     if (l.horario) {
@@ -64,7 +71,7 @@ function linhaDoCartao(l, dia, aoTocarNoDia) {
     }
   } else conteudo.push(el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo]));
   return aoTocarNoDia
-    ? el('button', { id: `toque-${l.pessoaId}-${dia}`, type: 'button', class: 'linha', click: () => aoTocarNoDia(l.pessoaId, dia) }, ...conteudo)
+    ? el('button', { id: `toque-${l.pessoaId}-${dia}`, type: 'button', class: 'linha', 'aria-label': nomeDoToque(l, d), click: () => aoTocarNoDia(l.pessoaId, dia) }, ...conteudo)
     : el('div', { class: 'linha' }, ...conteudo);
 }
 
@@ -72,7 +79,7 @@ function cartaoDoDia(d, i, aoTocarNoDia) {
   return el('section', { class: 'cartao-dia', role: 'tabpanel', id: 'painel-dia', 'aria-labelledby': `aba-${i}` },
     el('h3', {}, diaPorExtenso(d), d.feriado && ' · feriado'),
     el('p', { class: 'resumo' }, `${d.trabalhando} de ${d.linhas.length} ${d.trabalhando === 1 ? 'trabalha' : 'trabalham'}`),
-    el('ul', {}, d.linhas.map((l) => el('li', {}, linhaDoCartao(l, d.dia, aoTocarNoDia)))),
+    el('ul', {}, d.linhas.map((l) => el('li', {}, linhaDoCartao(l, d, aoTocarNoDia)))),
     d.faltas.length > 0 && el('ul', { class: 'faltas' }, d.faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f)))));
 }
 
@@ -81,7 +88,7 @@ function vistaCelular(ctx, m, entradas, aoTocarNoDia) {
   const atual = abertos[ctx.tela.dia] ? ctx.tela.dia : Math.max(0, abertos.indexOf(true));
   const feriados = m.dias.filter((d) => d.feriado).map(diaPorExtenso);
   return el('div', { class: 'vista-celular' },
-    feriados.length > 0 && el('p', { class: 'feriados-da-semana' }, `${feriados.length === 1 ? 'Feriado' : 'Feriados'} nesta semana: ${juntar(feriados)}`),
+    feriados.length > 0 && el('p', { class: 'feriados-da-semana' }, `${feriados.length === 1 ? 'Feriado' : 'Feriados'} nesta semana: ${juntar(feriados)} (${ctx.config.textos.feriado})`),
     abas(ctx, m, abertos, atual),
     cartaoDoDia(m.dias[atual], atual, aoTocarNoDia));
 }
@@ -93,10 +100,9 @@ function celulaDaPessoa(l, d, aoTocarNoDia) {
     : l.tipo === 'trabalho' ? [] : [el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo])];
   const classe = [l.tipo === 'trabalho' && 'trabalho', !d.aberto && 'sem-expediente'].filter(Boolean).join(' ');
   if (!aoTocarNoDia || !d.aberto) return el('td', { class: classe || false }, ...conteudo);
-  const oQueMostra = trabalha ? `${l.horario}${l.almoco ? `, ${l.almoco}` : ''}` : ROTULOS[l.tipo] ?? 'Trabalho';
   return el('td', { class: classe || false }, el('button', {
     id: `celula-${l.pessoaId}-${d.dia}`, type: 'button', class: 'celula',
-    'aria-label': `${l.nome}, ${d.longo} ${d.data}: ${oQueMostra}`, click: () => aoTocarNoDia(l.pessoaId, d.dia),
+    'aria-label': nomeDoToque(l, d), click: () => aoTocarNoDia(l.pessoaId, d.dia),
   }, ...conteudo));
 }
 

@@ -65,7 +65,7 @@ function montarPessoa(ctx, p) {
       const g = guardada();
       if (!g) return;
       if (validarPessoa({ ...g, nome: nome.value }, ctx.config).includes('nome-vazio')) {
-        nome.value = '';
+        nome.value = g.nome; // o campo não pode contradizer o que está guardado
         erroDoNome.textContent = SEM_NOME;
         marcarErro(nome, true, erroDoNome.id);
         return;

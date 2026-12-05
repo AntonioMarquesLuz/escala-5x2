@@ -2,7 +2,7 @@
 import { gerar, situacaoDaEscala } from '../dados/situacao.js';
 import { validarLoja } from '../dados/loja.js';
 import { montarSemana } from '../motor/apresentacao.js';
-import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { LONGOS, periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
 import { hhmm, medirTurno } from '../motor/tempo.js';
 import { folhaDaSemana, partirEmPartes } from '../saidas/folha.js';
 import { folhaDoContador } from '../saidas/folha-contador.js';
@@ -27,7 +27,7 @@ function avisoDoPorQueNao(ctx, porQueNao) {
       ligacao(ctx, 'ir-para-loja', '#/loja', 'Abrir o passo Loja')], 'aviso');
   }
   if (porQueNao === 'loja-invalida') {
-    const erros = [...new Set(validarLoja(ctx.dados.loja, ctx.config).map((e) => textoDoErro(e.erro, ctx.config)))];
+    const erros = [...new Set(validarLoja(ctx.dados.loja, ctx.config).map((e) => `${e.dia === null ? '' : `${LONGOS[e.dia]}: `}${textoDoErro(e.erro, ctx.config)}`))];
     return alerta([`Antes de gerar, corrija o horário da loja: ${erros.join('; ')}. `, ligacao(ctx, 'ir-para-loja', '#/loja', 'Abrir o passo Loja')], 'erro');
   }
   return alerta(['Cadastre pelo menos uma pessoa para gerar a escala. Quem está marcado como “fora desta escala” não conta. ',
@@ -104,9 +104,10 @@ function conferencia(ctx, s, entradas) {
 }
 
 function motivoDaSaidaBloqueada(ctx, s) {
-  if (s.bloqueios.includes('noturno-suspenso')) return `Imprimir e WhatsApp ficam bloqueados: ${ctx.config.textos.noturnoSuspenso}.`;
-  if (s.bloqueios.includes('desatualizada')) return 'Imprimir e WhatsApp ficam bloqueados enquanto a escala estiver desatualizada. Toque em “Gerar de novo”.';
-  return 'Imprimir e WhatsApp ficam bloqueados enquanto a conferência tiver erro. Corrija os itens marcados como erro na conferência, ou toque em “Gerar de novo”.';
+  const bloqueados = 'Imprimir, WhatsApp e a folha para o contador ficam bloqueados';
+  if (s.bloqueios.includes('noturno-suspenso')) return `${bloqueados}: ${ctx.config.textos.noturnoSuspenso}.`;
+  if (s.bloqueios.includes('desatualizada')) return `${bloqueados} enquanto a escala estiver desatualizada. Toque em “Gerar de novo”.`;
+  return `${bloqueados} enquanto a conferência tiver erro. Corrija os itens marcados como erro na conferência, ou toque em “Gerar de novo”.`;
 }
 
 // Imprimir pela impressora do navegador: monta as folhas dentro da tela e chama a impressão quando o logo está pronto.
@@ -124,7 +125,13 @@ async function enviarTexto(ctx, texto) {
     try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(texto); ctx.avisar('texto copiado', 'sucesso'); }
-  catch { ctx.avisar('este aparelho não deixou copiar o texto', 'erro'); }
+  catch {
+    // último recurso: o texto numa caixa, para a pessoa selecionar e copiar à mão
+    const caixa = el('textarea', { id: 'texto-para-copiar', class: 'texto-para-copiar', readonly: true, rows: 10, 'aria-label': 'Texto da escala para copiar' }, texto);
+    ctx.avisar(['este aparelho não deixou copiar o texto. Toque na caixa abaixo, selecione tudo e copie à mão.', caixa], 'erro');
+    caixa.focus({ preventScroll: true });
+    caixa.select();
+  }
 }
 
 // Salvar e levar. No atalho do iPhone, Imprimir e a folha do contador compartilham imagens; fora dele, imprimem a folha montada.
@@ -141,18 +148,26 @@ function saidas(ctx, s, entradas) {
   const depois = (resposta, aoAbrir) => {
     reabrir = resposta === 'recusada' ? aoAbrir : null;
     abrir.hidden = resposta !== 'recusada';
-    if (!abrir.hidden) abrir.focus();
+    if (abrir.hidden) return;
+    ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver a imagem e imprimir de lá.`, 'aviso');
+    abrir.focus();
+  };
+  // a imagem pode não sair do desenho: sem isso o toque no botão não faria nada
+  const abrirImagem = async (...args) => {
+    if (await abrirParaImprimir(...args)) return true;
+    ctx.avisar('não foi possível preparar a imagem; tente de novo', 'erro');
+    return false;
   };
   const imprimir = botao('imprimir', imagem ? rotulo() : 'Imprimir', async () => {
     if (!imagem) return imprimirNormal(ctx);
     const parte = partes[proxima];
     const r = await compartilharFolha(parte);
     if (r === 'compartilhada') avancar();
-    depois(r, () => { abrirParaImprimir(parte); if (partes[proxima] === parte) avancar(); });
+    depois(r, async () => { if (await abrirImagem(parte) && partes[proxima] === parte) avancar(); });
   }, !s.podeSair);
   const contador = botao('folha-contador', 'Folha para o contador', async () => {
     const c = folhaDoContador(ctx.dados, ctx.config);
-    depois(await compartilharFolhaDoContador(c), () => abrirParaImprimir(c, desenharFolhaDoContador, 'Folha para o contador pronta para imprimir'));
+    depois(await compartilharFolhaDoContador(c), () => abrirImagem(c, desenharFolhaDoContador,'Folha para o contador pronta para imprimir'));
   }, !s.podeSair);
   return [
     el('h2', { id: 'saidas-titulo' }, 'Salvar e levar'),

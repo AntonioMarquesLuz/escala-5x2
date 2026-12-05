@@ -44,7 +44,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   const soma = (P, x, y) => P[y - a0] - P[x - a0];
   let escolhido = null;
 
-  const noQuarto = (s, e) => q !== g && (s % g !== 0 || e % g !== 0);
+  const comQuarto = (s, e) => q !== g && (s % g !== 0 || e % g !== 0);
   // O candidato com quarto de hora perde para o da meia hora inteira na mesma ponta (cobre o mesmo e mais, e
   // trabalha mais) sempre que este é válido: só vale medi-lo onde a meia hora inteira pode passar de um limite.
   // `trab` e `trecho`: minutos de relógio do candidato e do seu maior trecho. Um minuto vale no máximo 8 sétimos;
@@ -54,7 +54,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   // Devolve true se o candidato é válido (para o laço do turno sem intervalo parar no maior).
   // Com intervalo ninguém usa a resposta: quem cobre menos que o escolhido nem é medido.
   const tentar = (s, e, ls, le) => {
-    const quarto = noQuarto(s, e);
+    const quarto = comQuarto(s, e);
     if (quarto) {
       const trab = e - s - (ls === null ? 0 : le - ls), trecho = ls === null ? trab : Math.max(ls - s, e - le);
       // s < noiteFim || e > noiteInicio: é o tocaNoite do vão, sem criar objetos, para um turno que começa antes das 24h
@@ -83,8 +83,9 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   };
   const comAlmoco = (s, e, fimLado) => {
     if (e > fimLado) return;
+    // Mesma condição de meiaHoraPode, para o trecho de trabalho depois do almoço.
     // Com quarto de hora, fora dos outros limites só as 6 horas seguidas: o almoço precisa deixar um trecho longo.
-    const longo = noQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, 0) ? seis7 / 8 - (g - q) : -1;
+    const longo = comQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, 0) ? seis7 / 8 - (g - q) : -1;
     const de = Math.ceil(Math.max(s + g, e - L - seg) / g) * g;
     for (let ls = de; ls <= Math.min(s + seg, e - L - g); ls += g) {
       if (ls - s > longo || e - L - ls > longo) tentar(s, e, ls, ls + L);
@@ -102,7 +103,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
     // Com hora noturna, até 6h de relógio podem passar de 6h de trabalho: só então pedem intervalo.
     const primeiroComAlmoco = dd.temNoite ? s + L + 2 * g : s + seg + g;
     for (let e = Math.ceil(primeiroComAlmoco / p) * p; e <= Math.min(fimLado, s + L + lim.maxTrab7 / 7); e += p) {
-      if (noQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, e - s - L - g)) continue;   // o outro trecho tem ao menos g
+      if (comQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, e - s - L - g)) continue;   // o outro trecho tem ao menos g
       if (e > s + seg || estrutura(ctx, dd, s, e, null, null).trechos7[0] > seis7) comAlmoco(s, e, fimLado);
     }
     if (quebrada) comAlmoco(s, s + L + lim.tetoMin, fimLado);

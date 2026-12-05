@@ -8,6 +8,7 @@ function examinar(bruto) {
   if (bruto === null) return { estado: 'vazio' };
   try {
     const c = converter(JSON.parse(bruto));
+    if (c.erro === 'formato-novo') return { estado: 'ilegivel', bruto, motivo: 'formato-novo' };
     const v = c.ok ? validarDados(c.dados) : c;
     if (v.ok) return { estado: 'ok', dados: v.dados };
   } catch { /* texto que não é JSON */ }

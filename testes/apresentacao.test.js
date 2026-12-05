@@ -50,3 +50,8 @@ test('turno diurno sem intervalo: conta e almoço nulos', () => {
   const l = m.dias[0].linhas[0];
   assert.equal(l.tipo, 'trabalho'); assert.equal(l.conta, null); assert.equal(l.almoco, null); assert.equal(l.horario, '07:00–11:00');
 });
+test('dia aberto com fecha antes de abre: a semana monta sem lançar', () => {
+  const l = lojaTodosOsDias('07:00', '21:00'); Object.assign(l.dias[5], { abre: 780, fecha: 720 });
+  const m = montarSemana(entradas(l, [pessoa('p1')]), [turno('p1', 0, '07:00', '16:00')], 0);
+  assert.deepEqual(m.dias[5].faltas, []);
+});

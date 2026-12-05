@@ -4,7 +4,7 @@
 import { aplicarAtalho, arredondarNaGrade, erroDoAlmoco, opcoesDoHorario, validarLoja } from '../dados/loja.js';
 import { LONGOS } from '../motor/calendario.js';
 import { hhmm, paraMinutos } from '../motor/tempo.js';
-import { el } from './dom.js';
+import { confirmar, el } from './dom.js';
 import { textoDoArredondamento, textoDoErro } from './mensagens.js';
 
 export const campo = (id, rotulo, input, classe = 'campo', ...extra) => el('div', { class: classe }, el('label', { for: id }, rotulo), input, ...extra);
@@ -51,6 +51,9 @@ export function campoNumero({ id, rotulo, valor, max, aoMudar }, ...extra) {
   const input = el('input', { id, type: 'number', inputmode: 'numeric', min: 1, max, step: 1, value: valor, change: () => aoMudar(input) });
   return campo(id, rotulo, input, 'campo', ...extra);
 }
+
+/** Terça a sexta têm algo (horas ou picos) que a cópia da segunda apagaria? */
+export const diasDiferemDaSegunda = (dias) => dias.slice(1, 5).some((d) => JSON.stringify(d) !== JSON.stringify(dias[0]));
 
 export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebido, comPicos, comPessoasPorDia, config, aoMudar }) {
   let dias = structuredClone(diasRecebidos), horarioPorDia = porDiaRecebido;
@@ -208,10 +211,17 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
         id: `atalho-${a.id}`, type: 'button', class: 'botao-secundario',
         click: () => estrutura(() => { ({ dias, horarioPorDia } = aplicarAtalho({ dias, horarioPorDia }, a.id, config)); }, `atalho-${a.id}`),
       }, a.nome)));
-    const porDia = marcar('horario-por-dia', 'Horário diferente em cada dia', horarioPorDia, (liga) => estrutura(() => {
-      horarioPorDia = liga;
-      if (!liga) for (let i = 1; i < 5; i++) dias[i] = structuredClone(dias[0]);
-    }, 'horario-por-dia'));
+    const porDia = marcar('horario-por-dia', 'Horário diferente em cada dia', horarioPorDia, async (liga) => {
+      if (!liga && diasDiferemDaSegunda(dias) && !await confirmar({
+        titulo: 'Usar o horário da segunda em todos os dias?',
+        texto: 'De terça a sexta, as horas e as faixas de pico passam a ser as da segunda-feira. O que foi ajustado nesses dias se perde. Não dá para desfazer.',
+        acao: 'Usar o da segunda', destrutiva: true,
+      })) { noCampo('horario-por-dia').checked = true; return; }
+      estrutura(() => {
+        horarioPorDia = liga;
+        if (!liga) for (let i = 1; i < 5; i++) dias[i] = structuredClone(dias[0]);
+      }, 'horario-por-dia');
+    });
     raiz.replaceChildren(atalhos, ...linhas().map(montarLinha), porDia);
     atualizar();
   }

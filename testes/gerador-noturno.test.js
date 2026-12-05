@@ -49,3 +49,15 @@ for (const [chave, valor] of [['prorrogacao', false], ['descansoFolgaHoras', 0],
       const e = entradas(loja, [1, 2, 3, 4, 5].map((n) => pessoa('p' + n))); semErro(e, gerarEscala(e, c), c);
     }
   });
+test('14:00–22:45 sai às 22:45: a saída também cai no quarto de hora', () => {
+  const e = entradas(lojaTodosOsDias('14:00', '22:45'), [pessoa('p1')]), turnos = gerarEscala(e, COM_NOTURNO);
+  semErro(e, turnos);
+  for (const t of turnos) assert.deepEqual([t.inicio, t.fim], [840, 1365]);
+});
+// Saída no quarto de hora que só passa a meia hora inteira do limite do dia (e + 15 > fimMax): sem essa poda o
+// candidato nem é medido e o almoço fica longe do meio do turno.
+test('14:15–22:15: o quarto de hora do fim do dia entra na disputa e o almoço fica no meio do turno', () => {
+  const e = entradas(lojaTodosOsDias('14:15', '22:15'), [pessoa('p1')]), turnos = gerarEscala(e, COM_NOTURNO);
+  semErro(e, turnos);
+  for (const t of turnos) assert.deepEqual([t.inicio, t.fim, t.intervalo.inicio, t.intervalo.fim], [870, 1335, 1050, 1110]);
+});

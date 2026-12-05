@@ -2,13 +2,14 @@ import { VERSAO } from './versao.js';
 
 // Mecanismo provado em iPhone e Android (experimentos/teste-atalho-iphone), com três acréscimos:
 // antesDeRecarregar, espera de campo em uso e atualizarAgora.
-export function iniciarAtualizacao({ aoAcharVersaoNova, antesDeRecarregar }) {
+export function iniciarAtualizacao({ aoAcharVersaoNova, antesDeRecarregar, dadosSoNaMemoria = () => false }) {
   if (!('serviceWorker' in navigator)) return;
   const tinhaControle = !!navigator.serviceWorker.controller;
   let registro = null;
   let recarregou = false;
 
-  const campoEmUso = () => !!document.activeElement?.matches('input, select, textarea');
+  // pergunta aberta (confirmação, ajuste) também segura: fechá-la dispara focusout e a conferência volta
+  const campoEmUso = () => !!document.activeElement?.matches('input, select, textarea') || !!document.querySelector('dialog[open]');
 
   function recarregar() {
     if (recarregou) return;
@@ -18,6 +19,7 @@ export function iniciarAtualizacao({ aoAcharVersaoNova, antesDeRecarregar }) {
   }
   // Não derruba quem está digitando: espera o campo perder o foco (e confere de novo, se o foco passou a outro campo).
   function recarregarQuandoLivre() {
+    if (dadosSoNaMemoria()) return; // recarregar apagaria os dados; o botão de atualizar fica para quando a pessoa salvar a cópia
     if (!campoEmUso()) { recarregar(); return; }
     document.addEventListener('focusout', () => setTimeout(recarregarQuandoLivre), { once: true });
   }
