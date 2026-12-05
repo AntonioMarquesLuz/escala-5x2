@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
-import './apoio/fixtures.js';
-import { lerHora, diasDiferemDaSegunda } from '../site/js/tela/horario.js';
+import { COM_NOTURNO } from './apoio/fixtures.js';
+import { dadosVazios } from '../site/js/dados/formato.js';
+import { aplicarAtalho } from '../site/js/dados/loja.js';
+import { lerHora, diasDiferemDaSegunda, atalhoApagaAjuste } from '../site/js/tela/horario.js';
 
 const campo = (value) => ({ value });
 
@@ -43,3 +45,23 @@ test('diasDiferemDaSegunda: só terça a sexta contam, horas e picos', () => {
 });
 test('a faixa permitida não é assunto de lerHora', () =>
   assert.deepEqual(lerHora(campo('01:00'), 480, false, CONFIG), { valor: 60, mudou: false }));
+test('atalhoApagaAjuste: só pergunta quando o toque apagaria horas feitas à mão', () => {
+  for (const config of [CONFIG, COM_NOTURNO]) {
+    const ids = config.atalhos.map((a) => a.id);
+    const vazia = () => dadosVazios().loja;
+    for (const id of ids) assert.equal(atalhoApagaAjuste(vazia(), id, config), false, `loja nova, ${id}`);
+    for (const de of ids) {
+      const semana = aplicarAtalho(vazia(), de, config);
+      for (const para of ids) assert.equal(atalhoApagaAjuste(semana, para, config), false, `${de} para ${para}`);
+    }
+    const feita = aplicarAtalho(vazia(), 'loja', config);
+    feita.dias[2].fecha -= 30; // um dia ajustado à mão
+    assert.equal(atalhoApagaAjuste(feita, 'loja', config), true);
+    assert.equal(atalhoApagaAjuste(feita, 'mercadinho', config), true);
+    const aberta = vazia(); aberta.dias[6].aberto = true; // dia aberto à mão
+    assert.equal(atalhoApagaAjuste(aberta, 'padaria', config), true);
+    const alvo = aplicarAtalho(vazia(), 'padaria', config);
+    alvo.dias.forEach((d) => { d.pessoas = 3; d.picos = [{ inicio: 600, fim: 660, pessoas: 2 }]; }); // pessoas e picos não contam
+    assert.equal(atalhoApagaAjuste(alvo, 'padaria', config), false);
+  }
+});

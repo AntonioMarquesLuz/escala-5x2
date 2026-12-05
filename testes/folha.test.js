@@ -56,3 +56,10 @@ test('"Abre" e "Fecha" quebram entre um nome e outro, em até duas linhas', asyn
   assert.deepEqual(emDuasLinhas(ctx, 'Maria Aparecida Silva, Joana', 120), ['Maria Aparecida Silva,', 'Joana']);
   assert.deepEqual(emDuasLinhas(ctx, '—', 100), ['—']);
 });
+test('abrirParaImprimir devolve false, sem rejeitar, quando o desenho falha', async () => {
+  const { abrirParaImprimir } = await import('../site/js/saidas/imagem-escala.js');
+  globalThis.document = { createElement: () => ({ toBlob: (pronto) => pronto(null) }) };
+  try {
+    assert.equal(await abrirParaImprimir({}, () => { throw new Error('desenho falhou'); }), false);
+  } finally { delete globalThis.document; }
+});

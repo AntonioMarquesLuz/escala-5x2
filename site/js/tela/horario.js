@@ -1,6 +1,7 @@
 // O controle de dias e horários da loja (usado em Simular rápido e, depois, no passo Loja).
 // Cuida de si mesmo: guarda a própria cópia dos dias e avisa quem o usa por `aoMudar`.
 // Mudança de estrutura redesenha o conteúdo; mudança de valor só atualiza os campos no lugar.
+import { dadosVazios } from '../dados/formato.js';
 import { aplicarAtalho, arredondarNaGrade, erroDoAlmoco, opcoesDoHorario, validarLoja } from '../dados/loja.js';
 import { LONGOS } from '../motor/calendario.js';
 import { hhmm, paraMinutos } from '../motor/tempo.js';
@@ -54,6 +55,15 @@ export function campoNumero({ id, rotulo, valor, max, aoMudar }, ...extra) {
 
 /** Terça a sexta têm algo (horas ou picos) que a cópia da segunda apagaria? */
 export const diasDiferemDaSegunda = (dias) => dias.slice(1, 5).some((d) => JSON.stringify(d) !== JSON.stringify(dias[0]));
+
+/** Tocar no tipo de negócio `id` apagaria horas ajustadas à mão? Só a semana (aberto, abre, fecha) conta; dia fechado não mostra horas. */
+export function atalhoApagaAjuste(loja, id, config) {
+  const semana = (l) => JSON.stringify(l.dias.map((d) => (d.aberto ? [d.abre, d.fecha] : null)));
+  const atual = semana(loja);
+  const base = { dias: dadosVazios().loja.dias, horarioPorDia: false };
+  const feita = !(atual === semana(base) || config.atalhos.some((a) => atual === semana(aplicarAtalho(base, a.id, config))));
+  return feita && atual !== semana(aplicarAtalho(loja, id, config));
+}
 
 export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebido, comPicos, comPessoasPorDia, config, aoMudar }) {
   let dias = structuredClone(diasRecebidos), horarioPorDia = porDiaRecebido;
@@ -209,7 +219,14 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
       el('p', { class: 'ajuda' }, 'Para começar, toque no tipo do seu negócio e depois ajuste (opcional):'),
       config.atalhos.map((a) => el('button', {
         id: `atalho-${a.id}`, type: 'button', class: 'botao-secundario',
-        click: () => estrutura(() => { ({ dias, horarioPorDia } = aplicarAtalho({ dias, horarioPorDia }, a.id, config)); }, `atalho-${a.id}`),
+        click: async () => {
+          if (atalhoApagaAjuste({ dias, horarioPorDia }, a.id, config) && !await confirmar({
+            titulo: `Usar o horário de “${a.nome}” em todos os dias?`,
+            texto: 'Os dias abertos e as horas de abrir e fechar passam a ser os desse tipo de negócio. O que foi ajustado à mão se perde. Não dá para desfazer.',
+            acao: 'Usar este horário', destrutiva: true,
+          })) return;
+          estrutura(() => { ({ dias, horarioPorDia } = aplicarAtalho({ dias, horarioPorDia }, a.id, config)); }, `atalho-${a.id}`);
+        },
       }, a.nome)));
     const porDia = marcar('horario-por-dia', 'Horário diferente em cada dia', horarioPorDia, async (liga) => {
       if (!liga && diasDiferemDaSegunda(dias) && !await confirmar({

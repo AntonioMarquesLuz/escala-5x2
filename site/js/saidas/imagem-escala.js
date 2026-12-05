@@ -228,18 +228,18 @@ export function compartilharFolhaDoContador(folha) {
 }
 
 /** Mostra a imagem pronta num <img> com endereço blob:, para a pessoa imprimir de lá. Devolve false quando a imagem não saiu. */
-export function abrirParaImprimir(folha, desenhar = desenharFolha, alt = 'Folha da escala pronta para imprimir') {
-  return paraBlob(desenhar, folha).then((blob) => {
-    if (!blob) return false;
-    let img = document.getElementById('imagem-pronta');
-    if (!img) {
-      img = document.createElement('img');
-      img.id = 'imagem-pronta';
-      document.getElementById('tela').append(img);
-    } else URL.revokeObjectURL(img.src);
-    img.alt = alt;
-    img.onload = () => img.scrollIntoView({ block: 'start' });
-    img.src = URL.createObjectURL(blob);
-    return true;
-  });
+export async function abrirParaImprimir(folha, desenhar = desenharFolha, alt = 'Folha da escala pronta para imprimir') {
+  let blob;
+  try { blob = await paraBlob(desenhar, folha); } catch { return false; } // o desenho que falha vira o aviso de quem chamou
+  if (!blob) return false;
+  let img = document.getElementById('imagem-pronta');
+  if (!img) {
+    img = document.createElement('img');
+    img.id = 'imagem-pronta';
+    document.getElementById('tela').append(img);
+  } else URL.revokeObjectURL(img.src);
+  img.alt = alt;
+  img.onload = () => img.scrollIntoView({ block: 'start' });
+  img.src = URL.createObjectURL(blob);
+  return true;
 }
