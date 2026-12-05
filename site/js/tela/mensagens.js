@@ -57,7 +57,8 @@ const CORPO = {
   'domingo-comercio': (_, { limites }) => `${limites.domingosSeguidosMax + 1}º domingo seguido de trabalho; no comércio o máximo é ${limites.domingosSeguidosMax} seguidos`,
   'noite-proibida': (_, { limites }) => `turno entre ${hora(limites.noiteInicio)} e ${hora(limites.noiteFim)}, e a pessoa está marcada como “não trabalha à noite”`,
   'dias-seguidos': (d, { leituras }) => `${leituras.maxDiasSeguidos + 1}º dia seguido de trabalho, numa sequência de ${d.seguidos}; o máximo é ${leituras.maxDiasSeguidos} dias seguidos`,
-  'dia-indisponivel': () => 'trabalha num dia marcado como “não pode trabalhar”',
+  'dia-indisponivel': (d) => (d.passaPara === undefined ? 'trabalha num dia marcado como “não pode trabalhar”'
+    : `o turno passa para ${LONGOS[d.passaPara].toLowerCase()}, dia marcado como “não pode trabalhar”`),
   'acima-da-carga': (d) => `${trab(d.trabalhoSetimos)} nesta semana, acima da carga de ${min(d.cargaEfetivaMin)}`,
   feriado: (_, { textos }) => textos.feriado,
   'falta-cobertura': textoDaFalta,

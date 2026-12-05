@@ -93,13 +93,16 @@ function conferirPessoa(p, turnos, opcoes, config, achar) {
   }
 
   // Dia em que não pode: qualquer minuto de inicio a fim (intervalo incluído) no dia do calendário.
-  const indisponiveis = new Set();
+  // Depois do período (a segunda que um turno do último domingo invade) o achado fica no dia do turno e diz para onde ele passa.
+  const indisponiveis = new Map();
   for (const t of turnos) {
-    for (let d = Math.floor(inicioAbs(t) / 1440); d <= Math.floor((fimAbs(t) - 1) / 1440) && d < nDias; d++) {
-      if (p.naoPode.includes(d % 7)) indisponiveis.add(d);
+    for (let d = Math.floor(inicioAbs(t) / 1440); d <= Math.floor((fimAbs(t) - 1) / 1440); d++) {
+      if (!p.naoPode.includes(d % 7)) continue;
+      if (d < nDias) indisponiveis.set(d, {});
+      else if (!indisponiveis.has(t.dia)) indisponiveis.set(t.dia, { passaPara: d % 7 });
     }
   }
-  [...indisponiveis].sort((a, b) => a - b).forEach((d) => noDia('dia-indisponivel', d));
+  [...indisponiveis].sort((a, b) => a[0] - b[0]).forEach(([d, dados]) => noDia('dia-indisponivel', d, dados));
 
   if (p.folgaPreferida !== null) {
     for (let s = 0; s < semanas; s++) {

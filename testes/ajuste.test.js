@@ -5,6 +5,7 @@ import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias, turno } from './apoio/fix
 import { almocoPadrao, gradeDoAjuste, mudarTurno, rascunhoDoDia, turnoSugerido, virarFolga, virarTrabalho } from '../site/js/dados/ajuste.js';
 import { assinaturaDasEntradas, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { conferir } from '../site/js/motor/conferencia.js';
+import { medirTurno } from '../site/js/motor/tempo.js';
 
 const base = () => { const d = dadosComEscala(); d.escala.turnos = [0, 1, 2, 3, 4].map((dia) => turno('p1', dia, '08:00', '17:00', ['12:00', '13:00'])); return d; };
 test('virar trabalho põe o turno mais comum da semana, e a conferência pega o erro', () => {
@@ -105,6 +106,23 @@ test('turno sugerido com hora noturna: as 6 horas são medidas como na conferên
   // 6h de relógio à noite passam de 6h de trabalho pela hora convertida: o almoço fica.
   assert.deepEqual([t.inicio, t.fim, t.intervalo], [1320, 1740, { inicio: 1500, fim: 1560 }]);
   assert.deepEqual(conferir({ ...d, equipe: [d.equipe[0]] }, [t], COM_NOTURNO).filter((a) => a.nivel === 'erro'), []);
+});
+test('turno sugerido em loja que abre antes das 5h: o dia não passa do limite, medido como na conferência', () => {
+  const sugerir = (abre, fecha) => {
+    const d = dadosComEscala(); d.escala.turnos = [];
+    d.loja = lojaTodosOsDias(abre, fecha);
+    return { d, t: turnoSugerido(d, 'p1', 0, COM_NOTURNO) };
+  };
+  for (const [abre, fecha] of [['04:00', '20:00'], ['03:00', '15:00'], ['00:00', '00:00']]) {
+    const { d, t } = sugerir(abre, fecha);
+    assert.equal(t.inicio, d.loja.dias[0].abre, `${abre}: começa na abertura`);
+    assert.ok(medirTurno(t, COM_NOTURNO).setimos <= 480 * 7, `${abre}: trabalho dentro das 8h`);
+    assert.equal(t.inicio % 15, 0); assert.equal(t.fim % 15, 0);
+    assert.deepEqual(conferir({ ...d, equipe: [d.equipe[0]] }, [t], COM_NOTURNO).filter((a) => a.nivel === 'erro'), [], abre);
+  }
+  // Loja de dia: a sugestão de sempre.
+  const { t } = sugerir('08:00', '18:00');
+  assert.deepEqual([t.inicio, t.fim, t.intervalo], [480, 1020, { inicio: 720, fim: 780 }]);
 });
 test('mudarTurno cria o turno no dia que não tem', () => {
   const r = mudarTurno(base(), 'p1', 5, { inicio: 480, fim: 720, intervalo: null });

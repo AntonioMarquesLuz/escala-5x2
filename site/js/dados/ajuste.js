@@ -1,7 +1,7 @@
 // Ajuste manual de um dia da escala. Puro: sem DOM, sem armazenamento, e nunca muda o que recebe.
 import { CONFIG } from '../config.js';
 import { tetoDiarioMin } from '../motor/limites.js';
-import { medirTurno } from '../motor/tempo.js';
+import { medirTurno, tocaNoite } from '../motor/tempo.js';
 import { arredondarNaGrade, lojaTemNoturno } from './loja.js';
 
 const doDia = (dados, pessoaId, dia) => dados.escala.turnos.find((t) => t.pessoaId === pessoaId && t.dia === dia);
@@ -54,12 +54,20 @@ export function turnoSugerido(dados, pessoaId, dia, config = CONFIG) {
   } else {
     const { abre, fecha } = loja.dias[dia % 7];
     const pessoa = dados.equipe.find((p) => p.id === pessoaId);
-    const trabalho = Math.floor(tetoDiarioMin(pessoa, dados.opcoes, semana, config) / gradeMin) * gradeMin;
+    const teto = tetoDiarioMin(pessoa, dados.opcoes, semana, config);
+    const trabalho = Math.floor(teto / gradeMin) * gradeMin;
     inicio = abre;
     fim = inicio + trabalho + loja.almocoRevezamento;
     if (fecha > inicio && fim > fecha) fim = fecha;
-    intervalo = fechamentoDeQuem(loja, inicio, fim)
-      ?? (fim - inicio > seguidasMaxMin ? almocoPadrao(loja, inicio, fim, config) : null);
+    const almocoDe = (f) => fechamentoDeQuem(loja, inicio, f) ?? (f - inicio > seguidasMaxMin ? almocoPadrao(loja, inicio, f, config) : null);
+    intervalo = almocoDe(fim);
+    // Com a hora noturna o trabalho passa do relógio: recua a saída, na grade da noite, até caber no teto como a conferência mede.
+    if (config.noturno) {
+      const passo = (f) => (tocaNoite({ inicio, fim: f }, config) ? config.limites.gradeNoiteMin : gradeMin);
+      while (fim - passo(fim) > inicio && medirTurno({ inicio, fim, intervalo }, config).setimos > teto * 7) {
+        fim -= passo(fim); intervalo = almocoDe(fim);
+      }
+    }
   }
   return { pessoaId, dia, ...semIntervaloAte6h(loja, dia, inicio, fim, intervalo, config), manual: true };
 }

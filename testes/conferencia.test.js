@@ -217,10 +217,22 @@ test('oito dias seguidos: um erro, no sétimo dia', () => {
     [{ nivel: 'erro', regra: 'dias-seguidos', semana: 0, dia: 6, pessoaId: 'p1', dados: { seguidos: 8 } }]);
 });
 
-test('dia em que não pode: um erro por dia; depois do dia 27 não se confere', () => {
+test('dia em que não pode: um erro por dia, no dia da segunda que o turno invade', () => {
   const t = [turno('p1', 1, '18:00', '02:00', ['21:00', '22:00']), turno('p1', 2, '08:00', '12:00')];
   assert.deepEqual(daRegra(erros(E({ naoPode: [2] }), t), 'dia-indisponivel').map((a) => a.dia), [2]);
-  assert.deepEqual(daRegra(erros(E({ naoPode: [0] }), [turno('p1', 27, '18:00', '02:00', ['21:00', '22:00'])]), 'dia-indisponivel'), []);
+});
+
+test('dia em que não pode: turno que vira a noite no último domingo do período', () => {
+  const noturno = (dia, fim = '06:00') => [turno('p1', dia, '22:00', fim, ['02:00', '03:00'])];
+  const indisp = (dia, fim) => daRegra(erros(E({ naoPode: [0] }), noturno(dia, fim)), 'dia-indisponivel');
+  // Dentro do período: o achado cai na segunda, como sempre.
+  assert.deepEqual(indisp(6), [{ nivel: 'erro', regra: 'dia-indisponivel', semana: 1, dia: 7, pessoaId: 'p1', dados: {} }]);
+  // A segunda do dia 28 está fora das quatro semanas: o achado fica no domingo do turno e diz isso.
+  assert.deepEqual(indisp(27), [{ nivel: 'erro', regra: 'dia-indisponivel', semana: 3, dia: 27, pessoaId: 'p1', dados: { passaPara: 0 } }]);
+  // Terminando à meia-noite, o turno não chega à segunda.
+  assert.deepEqual(daRegra(erros(E({ naoPode: [0] }), [turno('p1', 27, '16:00', '24:00', ['19:00', '20:00'])]), 'dia-indisponivel'), []);
+  // Domingo também proibido: um erro só, e do próprio domingo.
+  assert.deepEqual(daRegra(erros(E({ naoPode: [0, 6] }), noturno(27)), 'dia-indisponivel').map((a) => [a.dia, a.dados]), [[27, {}]]);
 });
 
 test('feriado em dia de loja fechada também aparece', () => {

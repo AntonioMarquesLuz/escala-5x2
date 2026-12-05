@@ -73,6 +73,7 @@ test('os textos dos achados', () => {
     [achado('erro', 'noite-proibida', 2, {}), `${S1}turno entre 22h e 5h, e a pessoa está marcada como “não trabalha à noite”`],
     [achado('erro', 'dias-seguidos', 6, { seguidos: 8 }), 'Semana 1, domingo 20/12, Ana: 7º dia seguido de trabalho, numa sequência de 8; o máximo é 6 dias seguidos'],
     [achado('erro', 'dia-indisponivel', 2, {}), `${S1}trabalha num dia marcado como “não pode trabalhar”`],
+    [achado('erro', 'dia-indisponivel', 2, { passaPara: 0 }), `${S1}o turno passa para segunda, dia marcado como “não pode trabalhar”`],
     [achado('aviso', 'acima-da-carga', null, { trabalhoSetimos: 18480, cargaEfetivaMin: 2400 }), 'Ana: 44h nesta semana, acima da carga de 40h'],
     [sem('aviso', 'feriado', 1, 11, null, { data: '2026-12-25' }), `sexta, 25/12: ${CONFIG.textos.feriado}`],
     [sem('aviso', 'falta-cobertura', 0, 0, null, { inicio: 660, fim: 900, faltam: 1 }), 'segunda, 14/12: Falta 1 pessoa das 11h às 15h'],
@@ -81,7 +82,7 @@ test('os textos dos achados', () => {
     [achado('info', 'sem-turno-sem-descanso', 1, { horasLivresMin: 2040, faltouMin: 60 }), 'Ana, terça: 34h livres, faltou 1h para contar como folga'],
     [achado('info', 'pausa-15', 2, {}), 'Ana, quarta: turno de mais de 4h sem almoço; lembre da pausa de 15 minutos'],
   ];
-  assert.equal(tabela.length, 22);
+  assert.equal(tabela.length, 23);
   for (const [a, texto] of tabela) assert.equal(textoDoAchado(a, eq), texto, a.regra);
   assert.equal(textoDoAchado(achado('erro', 'repouso-semanal', null, { folgas: 3 }), entradas(lojaDoAtalho('loja'), [pessoa('p1', { nome: 'Ana' })]), { ...CONFIG, limites: { ...CONFIG.limites, folgasNaSemana: 4 } }),
     'Semana 1, Ana: tem só 3 folgas na semana; o mínimo é 4');
