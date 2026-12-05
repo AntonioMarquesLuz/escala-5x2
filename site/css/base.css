@@ -122,7 +122,7 @@ a { color: inherit; }
 .marcar { display: flex; align-items: center; gap: var(--espaco-3); min-height: var(--alvo-toque-min); cursor: pointer; }
 .marcar input { width: var(--tamanho-caixa-marcar); height: var(--tamanho-caixa-marcar); margin: 0; accent-color: var(--cor-primario-fundo); }
 .marcar input:disabled, .marcar input:disabled + span { color: var(--cor-desabilitado-texto); cursor: not-allowed; }
-.chave { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); min-height: var(--alvo-toque-min); cursor: pointer; }
+.chave { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-3); min-height: var(--alvo-toque-min); cursor: pointer; }
 .chave input {
   appearance: none; flex: none; margin: 0; position: relative;
   width: var(--chave-largura); height: var(--chave-altura);
@@ -138,7 +138,10 @@ a { color: inherit; }
 .chave input:checked::before { background: var(--cor-chave-botao-ligada); transform: translateX(calc(var(--chave-largura) - var(--chave-altura))); }
 .chave input:disabled { background: var(--cor-chave-desabilitada); cursor: not-allowed; }
 .chave input:disabled::before { background: var(--cor-chave-botao-desabilitada); }
-.chave .estado { min-width: var(--espaco-6); font-size: var(--texto-pequeno); }
+/* texto grande num celular estreito: o rótulo quebra e, se ainda faltar lugar, o estado e a chave (um grupo só) descem juntos para o fim da segunda linha */
+.chave-controle { display: flex; align-items: center; gap: var(--espaco-3); margin-left: auto; min-width: 0; }
+/* a 200% num celular de 320 px o grupo passa 2 px da caixa: o estado cede esses pixels, nunca menos que a palavra */
+.chave .estado { width: var(--espaco-6); min-width: min-content; font-size: var(--texto-pequeno); }
 
 /* §6.8 Abas */
 .abas { display: flex; overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--espaco-4)); background: var(--cor-fundo-pagina); border-bottom: var(--borda-fina) solid var(--cor-borda); }
@@ -158,7 +161,15 @@ a { color: inherit; }
   .chave input:checked { background: Highlight; }
   .chave input:checked::before { background: HighlightText; }
 }
-.abas .marca-erro { position: absolute; top: var(--espaco-1); right: var(--espaco-1); color: var(--cor-erro-realce); }
+/* o ícone de erro (§6.8 a §6.10): sem tamanho próprio o svg ocuparia a linha toda */
+.marca-erro .icone, .motivo-erro .icone { width: var(--tamanho-icone); height: var(--tamanho-icone); }
+/* no canto de cima, acima da linha do rótulo (a aba tem 3rem e a linha 1,5rem, centrada): o × não cobre o texto. Na aba escolhida o vermelho não tem contraste com o verde */
+.abas .marca-erro { position: absolute; top: 0; right: 0; color: var(--cor-erro-realce); line-height: 0; }
+.abas .marca-erro .icone { width: var(--tamanho-icone-marca); height: var(--tamanho-icone-marca); stroke-width: 2.5; }
+.abas [role="tab"][aria-selected="true"] .marca-erro { color: var(--cor-primario-texto); }
+.celula .marca-erro { display: block; color: var(--cor-erro-realce); line-height: 0; }
+.motivo-erro { display: flex; align-items: flex-start; gap: var(--espaco-2); margin: var(--espaco-1) 0 0; font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
+.motivo-erro .icone { flex: none; color: var(--cor-erro-realce); }
 
 /* §6.9 Cartão do dia */
 .cartao-dia { padding: var(--espaco-4); background: var(--cor-superficie); border: var(--borda-fina) solid var(--cor-borda); border-radius: var(--raio-medio); margin-bottom: var(--espaco-4); }

@@ -131,6 +131,7 @@
 
   --tamanho-icone: 1.25rem;
   --tamanho-icone-grande: 1.5rem;
+  --tamanho-icone-marca: 0.75rem;      /* o × no canto da aba */
   --tamanho-caixa-marcar: 1.5rem;
   --chave-largura: 3.25rem;
   --chave-altura: 2rem;

@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.publicar.outputs.page_url }}
+      url: ${{ steps.publicar2.outputs.page_url || steps.publicar.outputs.page_url }}
     env:
       TZ: America/Belem
     steps:
@@ -28,5 +28,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+      # a publicação falha uma vez em cada dez, depois dos testes verdes: uma segunda tentativa; se ela falhar, o job falha
       - id: publicar
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.publicar.outcome == 'failure'
+        run: sleep 30
+      - id: publicar2
+        if: steps.publicar.outcome == 'failure'
         uses: actions/deploy-pages@v5

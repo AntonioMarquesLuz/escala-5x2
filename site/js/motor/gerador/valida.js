@@ -159,7 +159,7 @@ export function turnoAceito(ctx, i, dia, turno, lim) {
   const umQuarto = config.noturno && m.reduzidosMin > 0 && noQuarto(inicio) && noQuarto(fim) && (naGrade(inicio) || naGrade(fim));
   if (!(naGrade(inicio) && (naGrade(fim) || saidaQuebrada)) && !umQuarto) return false;
   if (intervalo && !(naGrade(intervalo.inicio) && naGrade(intervalo.fim))) return false;
-  if (inicio < lim.inicioMin || inicio < dd.abre || fim > lim.fimMax || fim > dd.fecha) return false;
+  if (inicio < lim.inicioMin || inicio < dd.abre || inicio >= 1440 || fim > lim.fimMax || fim > dd.fecha) return false;
   if (m.setimos > lim.maxTrab7 || m.relogioMin < lim.minTrabMin) return false;
   const seis7 = seguidasMaxMin * 7;
   if (!intervalo) {

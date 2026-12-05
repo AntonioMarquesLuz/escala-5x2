@@ -43,3 +43,16 @@ test('dia fechado vira traço; turno sem almoço tem uma linha só', () => {
   const f = folhaDaSemana('L', m, 0);
   assert.equal(f.abre[2], '—'); assert.equal(f.fecha[2], '—'); assert.deepEqual(f.linhas[0].celulas[0], ['07:00–11:00']);
 });
+
+test('a imagem leva 15 pessoas, ou 10 com a linha de hora noturna, mesmo com "Abre" e "Fecha" em duas linhas', () => {
+  assert.equal(linhasPorParte(amostra(30)), 15);
+  assert.equal(linhasPorParte(amostra(30, { noturno: true })), 10);
+});
+test('"Abre" e "Fecha" quebram entre um nome e outro, em até duas linhas', async () => {
+  const { emDuasLinhas } = await import('../site/js/saidas/imagem-escala.js');
+  const ctx = { familia: 'x', measureText: (t) => ({ width: t.length * 10 }) };   // 10 px por letra
+  assert.deepEqual(emDuasLinhas(ctx, 'Ana, Bia', 100), ['Ana, Bia']);
+  assert.deepEqual(emDuasLinhas(ctx, 'Maria, Joana, Carlos', 120), ['Maria,', 'Joana, Carlos']);
+  assert.deepEqual(emDuasLinhas(ctx, 'Maria Aparecida Silva, Joana', 120), ['Maria Aparecida Silva,', 'Joana']);
+  assert.deepEqual(emDuasLinhas(ctx, '—', 100), ['—']);
+});

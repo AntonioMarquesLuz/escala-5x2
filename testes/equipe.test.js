@@ -47,3 +47,43 @@ test('as duas telas carregam sem DOM', async () => {
     assert.equal(typeof (await import('../site/js/tela/' + arq)).montar, 'function', arq);
   }
 });
+
+test('trocar a última pessoa por outra não deixa a escala "em dia"', async () => {
+  const { dadosComEscala } = await import('./apoio/fixtures.js');
+  const { situacaoDaEscala } = await import('../site/js/dados/situacao.js');
+  const { removerPessoa } = await import('../site/js/dados/equipe.js');
+  const d = dadosComEscala(), hoje = new Date(2026, 11, 14, 9);
+  removerPessoa(d, 'p2');
+  assert.equal(d.equipe.some((p) => p.id === 'p2'), false);
+  assert.equal(d.escala.turnos.some((t) => t.pessoaId === 'p2'), false);
+  d.equipe.push({ ...novaPessoa(d.equipe), nome: 'Bia' });      // reaproveita o id p2
+  const s = situacaoDaEscala(d, hoje);
+  assert.equal(s.desatualizada, true); assert.equal(s.podeSair, false);
+});
+
+// DOM mínimo para chamar `el` sem navegador: guarda atributos, filhos e ouvintes
+const comDocumentoFalso = async (corpo) => {
+  const guardado = globalThis.document;
+  const cria = (tag) => ({
+    tag, atributos: {}, filhos: [], ouvintes: {},
+    setAttribute(k, v) { this.atributos[k] = String(v); }, addEventListener(n, f) { this.ouvintes[n] = f; }, append(...f) { this.filhos.push(...f); },
+  });
+  globalThis.document = { createElement: cria, createElementNS: (_, tag) => cria(tag) };
+  try { return await corpo(); } finally { globalThis.document = guardado; }
+};
+
+test('"Voltar ao início" só sai quando `antes` deixa; sem `antes`, sai sempre', () => comDocumentoFalso(async () => {
+  const { voltarAoInicio } = await import('../site/js/tela/dom.js');
+  let foi = 0, impediu = 0, deixa = false;
+  const ctx = { ir: (rota) => { assert.equal(rota, '#/'); foi++; } }, evento = { preventDefault: () => impediu++ };
+  const link = voltarAoInicio(ctx, () => deixa);
+  link.ouvintes.click(evento);
+  assert.deepEqual([foi, impediu], [0, 1]);
+  deixa = true; link.ouvintes.click(evento);
+  assert.deepEqual([foi, impediu], [1, 2]);
+  voltarAoInicio(ctx).ouvintes.click(evento);
+  assert.equal(foi, 2);
+}));
+test('a tela Equipe segura o "Voltar ao início" com o nome ainda não adicionado', () => {
+  assert.match(lerTexto('js/tela/passo-equipe.js'), /voltarAoInicio\(ctx, pendente\)/);
+});

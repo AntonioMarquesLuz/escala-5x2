@@ -27,7 +27,8 @@ test('prorrogação desligada', () => {
   assert.equal(formatarSetimos(3300), '7h51min26s');
   assert.equal(medirTurno(turno('p1', 0, '21:30', '05:30', ['01:00', '02:00']), sem).setimos, 3300);
 });
-test('turno de domingo à noite conta inteiro no domingo', () => {
+// medirTurno não lê o dia: a semana em que o turno conta está em gerador-noturno.test.js.
+test('turno de domingo 22:00–06:00 mede 8h de trabalho', () => {
   assert.equal(medirTurno(turno('p1', 6, '22:00', '06:00', ['02:00', '03:00']), COM_NOTURNO).setimos, 3360);
 });
 test('a chave do noturno não muda a conta', () => {

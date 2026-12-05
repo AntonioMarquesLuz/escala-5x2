@@ -25,13 +25,14 @@ function estrutura(ctx, dd, s, e, ls, le) {
 // Ordem de preferência entre dois candidatos (prioridades da §8.1 e o desempate do turno).
 function melhor(a, b) {
   if (!b) return true;
-  for (const k of ['ganho', 'trab7', 'peso', 'uso']) if (a[k] !== b[k]) return a[k] > b[k];
+  for (const k of ['ganho', 'trab7', 'faltam', 'peso', 'uso']) if (a[k] !== b[k]) return a[k] > b[k];
   if (a.inicio !== b.inicio) return a.inicio < b.inicio;
   if (a.desvio !== b.desvio) return a.desvio < b.desvio;
   return a.ls < b.ls;
 }
 
-export function melhorTurno(ctx, i, dia, lim, U) {
+// `U`: minutos com falta, acumulados a partir da abertura; `F`: pessoas faltando por minuto, acumuladas igual.
+export function melhorTurno(ctx, i, dia, lim, U, F) {
   const { config, loja } = ctx;
   const { gradeMin: g, seguidasMaxMin: seg, almocoMin, almocoMaxMin, noiteInicio, noiteFim } = config.limites;
   const dd = ctx.dias[dia], D = dd.prefD, a0 = dd.abre, L = loja.almocoRevezamento;
@@ -49,7 +50,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   // trabalha mais) sempre que este é válido: só vale medi-lo onde a meia hora inteira pode passar de um limite.
   // `trab` e `trecho`: minutos de relógio do candidato e do seu maior trecho. Um minuto vale no máximo 8 sétimos;
   // a conta vale para o maior trecho porque a prorrogação pode mudar o valor do outro.
-  const meiaHoraPode = (s, e, trab, trecho) => 8 * (trab + g - q) > lim.maxTrab7 || 8 * (trecho + g - q) > seis7
+  const meiaHoraPassa = (s, e, trab, trecho) => 8 * (trab + g - q) > lim.maxTrab7 || 8 * (trecho + g - q) > seis7
     || (s % g !== 0 ? s - (g - q) < lim.inicioMin : e + (g - q) > lim.fimMax);
   // Devolve true se o candidato é válido (para o laço do turno sem intervalo parar no maior).
   // Com intervalo ninguém usa a resposta: quem cobre menos que o escolhido nem é medido.
@@ -58,7 +59,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
     if (quarto) {
       const trab = e - s - (ls === null ? 0 : le - ls), trecho = ls === null ? trab : Math.max(ls - s, e - le);
       // s < noiteFim || e > noiteInicio: é o tocaNoite do vão, sem criar objetos, para um turno que começa antes das 24h
-      if (pessoa.naoTrabalhaNoite || !meiaHoraPode(s, e, trab, trecho) || !(s < noiteFim || e > noiteInicio)) return false;
+      if (pessoa.naoTrabalhaNoite || !meiaHoraPassa(s, e, trab, trecho) || !(s < noiteFim || e > noiteInicio)) return false;
     }
     const ganho = soma(U, s, e) - (ls === null ? 0 : soma(U, ls, le));
     if ((ls !== null || quarto) && escolhido && ganho < escolhido.ganho) return false;
@@ -73,6 +74,8 @@ export function melhorTurno(ctx, i, dia, lim, U) {
       inicio: s, fim: e, ls: ls ?? -1, le,
       ganho,
       trab7: m.trab7,
+      // Desempate: trabalhar onde falta mais gente (com uma pessoa pedida, igual ao ganho); reveza os almoços.
+      faltam: soma(F, s, e) - (ls === null ? 0 : soma(F, ls, le)),
       peso: soma(D, s, e) - (ls === null ? 0 : soma(D, ls, le)),
       uso: recentes.filter((t) => t.inicio === s).length,
       // Almoço perto do meio do dia da loja, onde é mais provável haver outra pessoa (em dobro, sem frações).
@@ -83,9 +86,9 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   };
   const comAlmoco = (s, e, fimLado) => {
     if (e > fimLado) return;
-    // Mesma condição de meiaHoraPode, para o trecho de trabalho depois do almoço.
+    // Mesma condição de meiaHoraPassa, para o trecho de trabalho depois do almoço.
     // Com quarto de hora, fora dos outros limites só as 6 horas seguidas: o almoço precisa deixar um trecho longo.
-    const longo = comQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, 0) ? seis7 / 8 - (g - q) : -1;
+    const longo = comQuarto(s, e) && !meiaHoraPassa(s, e, e - s - L, 0) ? seis7 / 8 - (g - q) : -1;
     const de = Math.ceil(Math.max(s + g, e - L - seg) / g) * g;
     for (let ls = de; ls <= Math.min(s + seg, e - L - g); ls += g) {
       if (ls - s > longo || e - L - ls > longo) tentar(s, e, ls, ls + L);
@@ -93,7 +96,8 @@ export function melhorTurno(ctx, i, dia, lim, U) {
   };
 
   const quebrada = lim.tetoMin % g !== 0 && !dd.temNoite;   // a saída das 8h24 (convenção)
-  for (let s = Math.ceil(lim.inicioMin / q) * q; s + lim.minTrabMin <= lim.fimMax; s += q) {
+  // O turno pertence ao dia em que começa (§7.4): a entrada fica antes das 24h do dia.
+  for (let s = Math.ceil(lim.inicioMin / q) * q; s < 1440 && s + lim.minTrabMin <= lim.fimMax; s += q) {
     if (fc && s >= fc.inicio && s < fc.fim) continue;
     const p = s % g === 0 ? q : g;   // passo do fim: com a entrada no quarto de hora, a saída fica na grade
     const fimLado = fc && s < fc.inicio ? Math.min(fc.inicio, lim.fimMax) : lim.fimMax;
@@ -103,7 +107,7 @@ export function melhorTurno(ctx, i, dia, lim, U) {
     // Com hora noturna, até 6h de relógio podem passar de 6h de trabalho: só então pedem intervalo.
     const primeiroComAlmoco = dd.temNoite ? s + L + 2 * g : s + seg + g;
     for (let e = Math.ceil(primeiroComAlmoco / p) * p; e <= Math.min(fimLado, s + L + lim.maxTrab7 / 7); e += p) {
-      if (comQuarto(s, e) && !meiaHoraPode(s, e, e - s - L, e - s - L - g)) continue;   // o outro trecho tem ao menos g
+      if (comQuarto(s, e) && !meiaHoraPassa(s, e, e - s - L, e - s - L - g)) continue;   // o outro trecho tem ao menos g
       if (e > s + seg || estrutura(ctx, dd, s, e, null, null).trechos7[0] > seis7) comAlmoco(s, e, fimLado);
     }
     if (quebrada) comAlmoco(s, s + L + lim.tetoMin, fimLado);
@@ -122,11 +126,12 @@ export function escalarDia(ctx, dia, escalados, plano) {
   const dd = ctx.dias[dia];
   if (!dd.aberto || escalados.length === 0) return;
   const base = dia * 1440, n = dd.fecha - dd.abre, fimDaSemana = 7 * Math.floor(dia / 7) + 7;
-  const U = new Int32Array(n + 1);
+  const U = new Int32Array(n + 1), F = new Int32Array(n + 1);
   const recalcular = () => {
     for (let k = 0; k < n; k++) {
-      const m = base + dd.abre + k;
-      U[k + 1] = U[k] + (ctx.presenca[m] < ctx.demanda[m] ? 1 : 0);
+      const m = base + dd.abre + k, faltam = Math.max(0, ctx.demanda[m] - ctx.presenca[m]);
+      U[k + 1] = U[k] + (faltam > 0 ? 1 : 0);
+      F[k + 1] = F[k] + faltam;
     }
   };
   const marcar = (c, delta) => {
@@ -143,7 +148,8 @@ export function escalarDia(ctx, dia, escalados, plano) {
     const lim = limitesDoDia(ctx, i, dia, livresDepois, reservaMin);
     if (lim) lims.set(i, lim);
   }
-  // Quem tem o começo mais tardio escolhe primeiro: quem fechou ontem fica com o fim do dia.
+  // Quem tem o começo mais tardio (quem fechou ontem) escolhe primeiro; num dia ainda vazio, o empate vai para a
+  // entrada mais cedo que ela pode, e não para o fim do dia.
   const ordem = escalados.filter((i) => lims.has(i)).sort((x, y) => lims.get(y).inicioMin - lims.get(x).inicioMin);
 
   const colocar = (i, c) => {
@@ -162,11 +168,13 @@ export function escalarDia(ctx, dia, escalados, plano) {
   };
 
   recalcular();
+  // Na primeira escolha o desempate por gente faltando fica de fora (F = U): com os outros ainda por pôr,
+  // ele empurra gente para o fechamento, e quem fecha não abre o dia seguinte (11h); medido, custa cobertura.
   for (const i of ordem) {
-    const c = melhorTurno(ctx, i, dia, lims.get(i), U);
+    const c = melhorTurno(ctx, i, dia, lims.get(i), U, U);
     if (c && colocar(i, c)) recalcular();
   }
-  // Cada um refaz a escolha vendo os outros; troca só se cobre mais.
+  // Cada um refaz a escolha vendo os outros; troca só se cobre mais ou, cobrindo igual, onde falta mais gente.
   for (let rodada = 0, mudou = true; mudou && rodada < 4; rodada++) {
     mudou = false;
     for (const i of ordem) {
@@ -174,10 +182,11 @@ export function escalarDia(ctx, dia, escalados, plano) {
       const atual = postos.get(i);
       tirar(i);
       recalcular();
-      const ganhoAtual = U[atual.fim - dd.abre] - U[atual.inicio - dd.abre]
-        - (atual.ls < 0 ? 0 : U[atual.le - dd.abre] - U[atual.ls - dd.abre]);
-      const c = melhorTurno(ctx, i, dia, lims.get(i), U);
-      if (c && c.ganho > ganhoAtual && colocar(i, c)) mudou = true;
+      const somaAtual = (P) => P[atual.fim - dd.abre] - P[atual.inicio - dd.abre]
+        - (atual.ls < 0 ? 0 : P[atual.le - dd.abre] - P[atual.ls - dd.abre]);
+      const ganhoAtual = somaAtual(U), faltamAtual = somaAtual(F);
+      const c = melhorTurno(ctx, i, dia, lims.get(i), U, F);
+      if (c && (c.ganho > ganhoAtual || (c.ganho === ganhoAtual && c.faltam > faltamAtual)) && colocar(i, c)) mudou = true;
       else colocar(i, atual);
       recalcular();
     }

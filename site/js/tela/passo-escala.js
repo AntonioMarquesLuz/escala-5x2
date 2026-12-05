@@ -1,8 +1,7 @@
 // Passo 3 do modo completo: gerar a escala, ver e conferir. Cada toque grava na hora; montar() nunca escreve.
 import { gerar, situacaoDaEscala } from '../dados/situacao.js';
-import { validarLoja } from '../dados/loja.js';
 import { montarSemana } from '../motor/apresentacao.js';
-import { LONGOS, periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
 import { hhmm, medirTurno } from '../motor/tempo.js';
 import { folhaDaSemana, partirEmPartes } from '../saidas/folha.js';
 import { folhaDoContador } from '../saidas/folha-contador.js';
@@ -14,7 +13,7 @@ import { abrirAjuste } from './ajuste.js';
 import { pedirCopia, salvarCopia } from './copia.js';
 import { confirmar, el, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, marcar } from './horario.js';
-import { textoDoAchado, textoDoErro } from './mensagens.js';
+import { textoDoAchado, textoDosErrosDaLoja } from './mensagens.js';
 import { montarVista } from './vista-escala.js';
 
 const ligacao = (ctx, id, rota, texto) => el('a', { id, href: rota, click: (e) => { e.preventDefault(); ctx.ir(rota); } }, texto);
@@ -27,8 +26,7 @@ function avisoDoPorQueNao(ctx, porQueNao) {
       ligacao(ctx, 'ir-para-loja', '#/loja', 'Abrir o passo Loja')], 'aviso');
   }
   if (porQueNao === 'loja-invalida') {
-    const erros = [...new Set(validarLoja(ctx.dados.loja, ctx.config).map((e) => `${e.dia === null ? '' : `${LONGOS[e.dia]}: `}${textoDoErro(e.erro, ctx.config)}`))];
-    return alerta([`Antes de gerar, corrija o horário da loja: ${erros.join('; ')}. `, ligacao(ctx, 'ir-para-loja', '#/loja', 'Abrir o passo Loja')], 'erro');
+    return alerta([`Antes de gerar, corrija o horário da loja: ${textoDosErrosDaLoja(ctx.dados.loja, ctx.config)}. `, ligacao(ctx, 'ir-para-loja', '#/loja', 'Abrir o passo Loja')], 'erro');
   }
   return alerta(['Cadastre pelo menos uma pessoa para gerar a escala. Quem está marcado como “fora desta escala” não conta. ',
     ligacao(ctx, 'ir-para-equipe', '#/equipe', 'Abrir o passo Equipe')], 'aviso');
@@ -167,7 +165,7 @@ function saidas(ctx, s, entradas) {
   }, !s.podeSair);
   const contador = botao('folha-contador', 'Folha para o contador', async () => {
     const c = folhaDoContador(ctx.dados, ctx.config);
-    depois(await compartilharFolhaDoContador(c), () => abrirImagem(c, desenharFolhaDoContador,'Folha para o contador pronta para imprimir'));
+    depois(await compartilharFolhaDoContador(c), () => abrirImagem(c, desenharFolhaDoContador, 'Folha para o contador pronta para imprimir'));
   }, !s.podeSair);
   return [
     el('h2', { id: 'saidas-titulo' }, 'Salvar e levar'),
@@ -193,7 +191,7 @@ function resultado(ctx, s, entradas) {
     el('h2', { id: 'resultado-titulo', tabindex: '-1' },
       `Escala de ${periodoDaSemana(opcoes.primeiraSemana, 0).inicioCompleto} a ${periodoDaSemana(opcoes.primeiraSemana, ctx.config.limites.semanas - 1).fimCompleto}`),
     s.podeAjustar && el('p', { id: 'ajuste-dica', class: 'ajuda' }, 'Toque no dia de uma pessoa para trocar folga e trabalho ou mudar o horário.'),
-    ...montarVista(ctx, entradas, escala.turnos, { aoTocarNoDia: s.podeAjustar ? (pessoaId, dia) => abrirAjuste(ctx, pessoaId, dia) : undefined }),
+    ...montarVista(ctx, entradas, escala.turnos, { aoTocarNoDia: s.podeAjustar ? (pessoaId, dia) => abrirAjuste(ctx, pessoaId, dia) : undefined, achados: s.podeAjustar ? s.achados : [] }),
     ...(s.podeAjustar ? conferencia(ctx, s, entradas) : []),
     ...saidas(ctx, s, entradas),
   ];

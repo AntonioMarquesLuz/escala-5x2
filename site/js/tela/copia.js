@@ -24,10 +24,12 @@ function baixar(texto, tipo, nome) {
 
 export function salvarCopia(ctx) {
   const agora = ctx.hoje();
-  const marcou = ctx.mudar((d) => { d.copiaSalvaEm = agora.toISOString(); });
+  // o texto sai antes de `mudar`: quando ela recusa (dado ilegível, outra janela) já recarregou, e o arquivo sairia do que foi recarregado
+  const texto = montarCopia({ ...ctx.dados, copiaSalvaEm: agora.toISOString() }, agora);
   const nome = nomeDoArquivo(ctx.dados.loja.nome, agora);
+  const marcou = ctx.mudar((d) => { d.copiaSalvaEm = agora.toISOString(); });
   // com o armazenamento quebrado a cópia é a única saída: baixa mesmo sem a marca (o aviso do erro de gravação fica na tela)
-  baixar(montarCopia(ctx.dados, agora), 'application/json', nome);
+  baixar(texto, 'application/json', nome);
   if (marcou) ctx.avisar('cópia salva no arquivo ' + nome, 'sucesso');
 }
 

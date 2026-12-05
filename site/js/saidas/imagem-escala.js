@@ -36,6 +36,16 @@ function encaixar(ctx, texto, largura, tamanho, peso) {
   return texto + '…';
 }
 
+/** "A, B, C" em até duas linhas, quebrando entre um nome e outro; o que a segunda linha não comportar `texto` termina com "…". */
+export function emDuasLinhas(ctx, t, largura) {
+  ctx.font = `400 ${FONTE_MIN_PX}px ${ctx.familia}`;
+  if (ctx.measureText(t).width <= largura) return [t];
+  const nomes = t.split(', ');
+  let n = 1;
+  while (n < nomes.length - 1 && ctx.measureText(`${nomes.slice(0, n + 1).join(', ')},`).width <= largura) n++;
+  return [`${nomes.slice(0, n).join(', ')},`, nomes.slice(n).join(', ')];
+}
+
 function texto(ctx, t, x, y, { largura, tamanho = FONTE_MIN_PX, peso = 400, alinhar = 'left' }) {
   ctx.textAlign = alinhar;
   ctx.fillText(largura ? encaixar(ctx, t, largura, tamanho, peso) : (ctx.font = `${peso} ${tamanho}px ${ctx.familia}`, t), x, y);
@@ -113,11 +123,16 @@ export function desenharFolha(canvas, folha) {
     linhaH(y);
   }
 
-  const resumo = [['Trabalhando', folha.trabalhando.map(String)], ['Abre', folha.abre], ['Fecha', folha.fecha]];
-  for (const [rotulo, valores] of resumo) {
-    texto(ctx, rotulo, MARGEM + 10, y + 31, { tamanho: 26, peso: 600, largura: COL_NOME - 20 });
-    valores.forEach((v, d) => texto(ctx, v, meio(d), y + 31, { alinhar: 'center', largura: emDia, peso: rotulo === 'Trabalhando' ? 600 : 400 }));
-    trechos.push([y, y + H.resumo]); y += H.resumo; linhaH(y);
+  const resumo = [['Trabalhando', folha.trabalhando.map(String), false], ['Abre', folha.abre, true], ['Fecha', folha.fecha, true]];
+  for (const [rotulo, valores, lista] of resumo) {
+    texto(ctx, rotulo, MARGEM + 10, y + (lista ? 41 : 31), { tamanho: 26, peso: 600, largura: COL_NOME - 20 });
+    valores.forEach((v, d) => {
+      if (!lista) return texto(ctx, v, meio(d), y + 31, { alinhar: 'center', largura: emDia, peso: 600 });
+      const linhas = emDuasLinhas(ctx, v, emDia);
+      return linhas.forEach((t, i) => texto(ctx, t, meio(d), linhas.length === 1 ? y + 40 : y + 27 + i * 26, { alinhar: 'center', largura: emDia }));
+    });
+    const altura = lista ? H.lista : H.resumo;
+    trechos.push([y, y + altura]); y += altura; linhaH(y);
   }
   for (const [y0, y1] of trechos) xs.forEach((xx) => coluna(xx, y0, y1));
   coluna(MARGEM, topoTabela, y); coluna(direita, topoTabela, y);

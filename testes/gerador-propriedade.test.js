@@ -8,6 +8,7 @@ import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { conferir } from '../site/js/motor/conferencia.js';
 import { medirTurno } from '../site/js/motor/tempo.js';
 import { cargaEfetivaMin } from '../site/js/motor/limites.js';
+import { dadosVazios, validarDados } from '../site/js/dados/formato.js';
 
 // Grade de 30 minutos (a saída fora da grade só no dia de 8h24 = 3528 sétimos; com o noturno ligado,
 // uma ponta no quarto de hora num turno com hora noturna), turno mínimo de 4h
@@ -26,7 +27,12 @@ function assertTurnoNaGrade(t, e, config = CONFIG) {
   const trabalho = t.fim - t.inicio - (t.intervalo ? t.intervalo.fim - t.intervalo.inicio : 0);
   assert.ok(trabalhoMinimo(trabalho, jornadaDoDia(e.loja, t.dia % 7), turnoMinimoMin), `turno curto: ${texto}`);
   assert.ok(dentroDoHorario(t, e.loja), `fora do horário: ${texto}`);
+  assert.ok(t.inicio < 1440, `começa depois da meia-noite do seu dia: ${texto}`);   // §7.4: o turno é do dia em que começa
 }
+
+// A escala gerada é uma que o aparelho consegue guardar.
+const guardavel = (e, turnos) =>
+  validarDados({ ...dadosVazios(), loja: e.loja, equipe: e.equipe, opcoes: e.opcoes, escala: { entradas: '', turnos } }).ok;
 
 const N = Number(process.env.SORTEIOS ?? 500);
 for (let s = 1; s <= N; s++) test(`sorteio ${s}`, () => {
@@ -40,6 +46,7 @@ for (let s = 1; s <= N; s++) test(`sorteio ${s}`, () => {
   assert.deepEqual(gerarEscala(e), turnos);
   assert.equal(movimentoFacil(e, turnos), null, 'sobrou cobertura fácil');
   for (const t of turnos) assertTurnoNaGrade(t, e);   // apoio do arquivo, descrito acima
+  assert.ok(guardavel(e, turnos), 'o formato recusa a escala');
 });
 
 // O sorteio noturno inclui loja 24 horas, fechamento depois da meia-noite e quem não trabalha à noite.
@@ -55,4 +62,5 @@ for (let s = 1; s <= NN; s++) test(`sorteio noturno ${s}`, () => {
   assert.deepEqual(gerarEscala(e, COM_NOTURNO), turnos);
   assert.equal(movimentoFacil(e, turnos, COM_NOTURNO), null, 'sobrou cobertura fácil');
   for (const t of turnos) assertTurnoNaGrade(t, e, COM_NOTURNO);
+  assert.ok(guardavel(e, turnos), 'o formato recusa a escala');
 });

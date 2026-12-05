@@ -6,7 +6,7 @@ import { criarArmazenamento } from './dados/armazenamento.js';
 import { dadosVazios, validarDados } from './dados/formato.js';
 import { prepararImagem } from './saidas/imagem-escala.js';
 import { DO_MODO_COMPLETO, ROTAS, lugarInicial } from './tela/rotas.js';
-import { el, redesenharTela, trocarTela, focarTitulo } from './tela/dom.js';
+import { el, redesenharTela, trocarTela, focarTitulo, confirmar } from './tela/dom.js';
 import { avisosFixos, limparAvisos, mostrarAviso } from './tela/avisos.js';
 import { decidirEntrada, montarEntrada } from './tela/acesso.js';
 import * as inicio from './tela/inicio.js';
@@ -147,6 +147,8 @@ function ir(rota) {
 }
 
 // Partida
+// Sem structuredClone o módulo para aqui, antes de escrever na tela: a frase de js/antigo.js continua à vista.
+if (typeof structuredClone !== 'function') throw new Error('navegador antigo');
 document.getElementById('versao').textContent = VERSAO;
 
 // o link de pular não pode mexer no endereço: o hash vira rota
@@ -168,14 +170,29 @@ addEventListener('storage', (e) => {
   if (e.key === null || e.key === 'escala5x2:dados' || e.key === 'escala5x2:liberado') recarregar();
 });
 
-iniciarAtualizacao({
-  aoAcharVersaoNova: (_n, atualizarAgora) => {
-    aviso.hidden = false;
-    aviso.addEventListener('click', atualizarAgora); // mesma função: ouvir de novo não duplica
-  },
-  antesDeRecarregar: guardarLugar,
-  dadosSoNaMemoria,
+// Função fixa: ouvir de novo não duplica. Com dados só na memória, atualizar os apaga: pergunta antes.
+let atualizarAgora = () => {};
+aviso.addEventListener('click', async () => {
+  if (dadosSoNaMemoria() && !await confirmar({
+    titulo: 'Atualizar agora?',
+    texto: 'Seus dados estão só nesta janela. Se atualizar agora, eles serão apagados. Salve uma cópia antes (botão "Salvar cópia" na tela inicial).',
+    acao: 'Atualizar e apagar',
+    destrutiva: true,
+  })) return;
+  atualizarAgora();
 });
+
+// A busca de versão nova nunca pode impedir o primeiro desenho.
+try {
+  iniciarAtualizacao({
+    aoAcharVersaoNova: (_n, atualizar) => {
+      atualizarAgora = atualizar;
+      aviso.hidden = false;
+    },
+    antesDeRecarregar: guardarLugar,
+    dadosSoNaMemoria,
+  });
+} catch (erro) { console.error(erro); }
 
 lerGuardado();
 const lugar = lugarInicial(location.hash, armazenamento.lerTela());

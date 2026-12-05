@@ -1,5 +1,5 @@
 // Script clássico, em ES5: precisa rodar mesmo num navegador velho demais para a ferramenta, que sem ele ficaria em "Carregando…" para sempre.
-// Quem não tem structuredClone (iOS antes do 15.4, Chrome antes do 98) também não entende os módulos de js/app.js: um teste cobre os dois casos.
+// Quem não tem structuredClone (iOS 11 a 15.3, Chrome 61 a 97) roda os módulos, mas js/app.js para logo na partida (primeira linha da "Partida"), antes de escrever na tela: esta frase fica à vista. Quem nem entende módulos também fica com ela.
 (function () {
   if (typeof structuredClone === 'function') return;
   var texto = document.querySelector('#tela p');

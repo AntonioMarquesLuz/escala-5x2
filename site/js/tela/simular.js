@@ -26,7 +26,7 @@ function nosDoResultado(ctx) {
     exemplo: [
       ajuda(ctx.config.textos.domingoNaSimulacao),
       el('p', {}, 'Escala de exemplo, com “Pessoa 1”, “Pessoa 2”… no lugar dos nomes.'),
-      ...montarVista(ctx, entradas, turnos),
+      ...montarVista(ctx, entradas, turnos, { notaDoFeriado: true }),
     ],
   };
 }

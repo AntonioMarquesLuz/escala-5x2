@@ -50,6 +50,8 @@ main > .alerta:first-child { margin-top: 0; }
 .dia-horario legend { padding: 0 var(--espaco-2) 0 0; font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--texto-medio); }
 .horas, .pico { display: flex; flex-wrap: wrap; gap: var(--espaco-3); }
 .horas .campo-hora, .pico .campo-hora { margin-right: 0; }
+/* com texto grande o campo de 7,5rem passaria da caixa estreita do diálogo: encolhe até caber */
+.ajuste .campo-hora, .pico .campo-hora { width: min(var(--largura-campo-hora), 100%); }
 .pico { align-items: flex-end; margin-bottom: var(--espaco-3); }
 .dia-horario > button { margin-bottom: var(--espaco-2); }
 .pico > .campo:not(.campo-hora) { width: var(--largura-campo-hora); }
@@ -123,13 +125,14 @@ main > .alerta:first-child { margin-top: 0; }
 .pessoa-campos { padding-bottom: var(--espaco-4); }
 .dias-nao-pode { min-width: 0; margin: 0 0 var(--espaco-4); padding: 0; border: 0; }
 .dias-nao-pode legend { padding: 0; font-size: var(--texto-pequeno); }
-.dias { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--espaco-2) var(--espaco-3); }
+.dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--espaco-2) var(--espaco-3); }
 @media (min-width: 40rem) {
   .dias { grid-template-columns: repeat(4, 1fr); }
 }
 .pessoa-campos > .ajuda, .dias-nao-pode > .ajuda, #loja-msg { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .pessoa-campos > .ajuda:empty, .dias-nao-pode > .ajuda:empty, #loja-msg:empty { margin: 0; }
-.chave > :first-child { flex: 1 1 auto; }
+/* base 0: a chave só desce de linha quando nem a palavra mais longa do rótulo cabe ao lado dela */
+.chave > :first-child { flex: 1 1 0; }
 .botao-secundario .icone { flex: none; width: var(--tamanho-icone); height: var(--tamanho-icone); }
 #nova-pessoa { margin-bottom: var(--espaco-5); }
 

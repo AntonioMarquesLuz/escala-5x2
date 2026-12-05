@@ -23,7 +23,7 @@ export function montarSemana(entradas, turnos, semana, config = CONFIG) {
   const doDia = (pessoaId, dia) => validos.filter((t) => t.pessoaId === pessoaId && t.dia === dia).sort((a, b) => a.inicio - b.inicio)[0];
 
   const porPessoa = new Map(gente.map((p) => [p.id, folgasDaPessoa(validos.filter((t) => t.pessoaId === p.id), p, config)]));
-  const cobertura = calcularCobertura(loja, validos);
+  const cobertura = calcularCobertura(loja, validos, config);
   const feriados = new Set(feriadosDoPeriodo(opcoes.primeiraSemana, config));
 
   const dias = Array.from({ length: 7 }, (_, i) => {
@@ -59,7 +59,7 @@ export function montarSemana(entradas, turnos, semana, config = CONFIG) {
       pessoaId: p.id, nome: p.nome, trabalhoSetimos, trabalho: formatarTrabalho(trabalhoSetimos),
       cargaEfetivaMin: cargaEfetivaMin(p, opcoes, semana, config),
       folgas: r.folgasPorSemana[semana],
-      domingosDeFolga: [6, 13, 20, 27].filter((d) => r.conta[d]).length,
+      domingosDeFolga: Array.from({ length: config.limites.semanas }, (_, s) => 7 * s + 6).filter((d) => r.conta[d]).length,
       linhaNoturna: total.reduzidosMin > 0 ? total.texto : null,
     };
   });

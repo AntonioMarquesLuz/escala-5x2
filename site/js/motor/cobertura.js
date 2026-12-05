@@ -28,12 +28,12 @@ export function demandaDoDia(loja, diaSemana) {
   return trechos;
 }
 
-export function calcularCobertura(loja, turnos) {
-  const nDias = CONFIG.limites.semanas * 7;
+export function calcularCobertura(loja, turnos, config = CONFIG) {
+  const nDias = config.limites.semanas * 7;
   // Presença por minuto absoluto: marca início e fim de cada trecho e acumula uma vez (custo: minutos + turnos).
   const marcas = new Int32Array((nDias + 3) * 1440 + 1);
   for (const t of turnos) {
-    for (const { inicio, fim } of medirTurno(t).trechos) {
+    for (const { inicio, fim } of medirTurno(t, config).trechos) {
       const a = t.dia * 1440 + inicio, b = Math.min(t.dia * 1440 + fim, marcas.length - 1);
       marcas[a]++; marcas[b]--;
     }
@@ -56,7 +56,7 @@ export function calcularCobertura(loja, turnos) {
       }
     }
   }
-  const semanas = Array.from({ length: CONFIG.limites.semanas }, (_, s) => {
+  const semanas = Array.from({ length: config.limites.semanas }, (_, s) => {
     const sete = dias.slice(7 * s, 7 * s + 7), soma = (k) => sete.reduce((x, d) => x + d[k], 0);
     return { pedidoMin: soma('pedidoMin'), cobertoMin: soma('cobertoMin'), faltaMin: soma('faltaMin') };
   });

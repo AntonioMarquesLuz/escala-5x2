@@ -120,7 +120,7 @@ export function conferir(entradas, turnos, config = CONFIG) {
     const meus = considerados.filter((t) => t.pessoaId === p.id).sort((a, b) => inicioAbs(a) - inicioAbs(b));
     conferirPessoa(p, meus, opcoes, config, achar);
   }
-  calcularCobertura(loja, considerados).dias.forEach(({ dia, faltas }) => {
+  calcularCobertura(loja, considerados, config).dias.forEach(({ dia, faltas }) => {
     for (const { inicio, fim, faltam } of faltas) achar('falta-cobertura', Math.floor(dia / 7), dia, null, { inicio, fim, faltam });
   });
   for (const dia of feriadosDoPeriodo(opcoes.primeiraSemana, config)) {

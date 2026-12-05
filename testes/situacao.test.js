@@ -159,3 +159,18 @@ test('tudo o que o formato aceita pode ser desenhado: situacaoDaEscala e montarS
   }
   assert.ok(aceitos > 100 && lojaRecusada > 0, `${aceitos} aceitos, ${lojaRecusada} com loja que o formato aceita e a loja recusa`);
 });
+
+test('um ajuste que cria erro marca a pessoa e o dia, e o aviso diz qual é o erro novo', async () => {
+  const { marcasDeErro } = await import('../site/js/tela/vista-escala.js');
+  const { errosNovos } = await import('../site/js/tela/ajuste.js');
+  const { textoDosErrosNovos } = await import('../site/js/tela/mensagens.js');
+  const d = dadosComEscala(), antes = situacaoDaEscala(d, dia14).achados;
+  const t = d.escala.turnos.find((x) => x.intervalo); t.fim = t.inicio + 630;
+  const depois = situacaoDaEscala(d, dia14).achados, novos = errosNovos(antes, depois);
+  assert.ok(novos.length > 0 && novos.every((a) => a.nivel === 'erro'));
+  assert.deepEqual(errosNovos(depois, depois), []);
+  const marcas = marcasDeErro(depois, Math.floor(t.dia / 7));
+  assert.ok(marcas.dias[t.dia % 7] > 0 && marcas.celulas.has(`${t.pessoaId}-${t.dia % 7}`));
+  assert.equal(marcasDeErro(depois, (Math.floor(t.dia / 7) + 1) % 4).celulas.has(`${t.pessoaId}-${t.dia % 7}`), false);
+  assert.match(textoDosErrosNovos(novos, d), /^Ajuste salvo, mas a escala passou a ter (um erro|\d+ erros): /);
+});

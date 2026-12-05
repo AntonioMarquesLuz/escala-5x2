@@ -30,14 +30,15 @@ export function melhorar(entradas, turnos, config = CONFIG) {
     for (let m = dia * 1440 + a; m < dia * 1440 + b; m++) if (ctx.presenca[m] < ctx.demanda[m]) return true;
     return false;
   };
-  // Minutos descobertos do dia, acumulados a partir da abertura (o U de melhorTurno).
+  // Minutos descobertos e pessoas faltando do dia, acumulados a partir da abertura (o U e o F de melhorTurno).
   const descobertos = (dia) => {
-    const dd = ctx.dias[dia], n = dd.fecha - dd.abre, U = new Int32Array(n + 1);
+    const dd = ctx.dias[dia], n = dd.fecha - dd.abre, U = new Int32Array(n + 1), F = new Int32Array(n + 1);
     for (let k = 0; k < n; k++) {
-      const m = dia * 1440 + dd.abre + k;
-      U[k + 1] = U[k] + (ctx.presenca[m] < ctx.demanda[m] ? 1 : 0);
+      const m = dia * 1440 + dd.abre + k, faltam = Math.max(0, ctx.demanda[m] - ctx.presenca[m]);
+      U[k + 1] = U[k] + (faltam > 0 ? 1 : 0);
+      F[k + 1] = F[k] + faltam;
     }
-    return U;
+    return { U, F };
   };
 
   // Os limites do dia com os dias sem turno da lista que vêm depois dele na semana.
@@ -84,7 +85,7 @@ export function melhorar(entradas, turnos, config = CONFIG) {
     const carga7 = cargaEfetivaMin(pessoa, opcoes, semana, config) * 7;
     const daSemana = lista.filter((t) => semanaDe(t.dia) === semana);
     if (carga7 - daSemana.reduce((s, t) => s + setimos(t), 0) < dd.minTrabMin * 7) return false;
-    const U = descobertos(dia);
+    const { U, F } = descobertos(dia);
     if (U[U.length - 1] === 0) return false;
 
     const antes = lista.filter((t) => t.dia < dia), depois = lista.filter((t) => t.dia > dia);
@@ -99,7 +100,7 @@ export function melhorar(entradas, turnos, config = CONFIG) {
       fimMax: proximo ? Math.min(lim.fimMax, (proximo.dia - dia) * 1440 + proximo.inicio - descansoMin) : lim.fimMax,
     };
     while (lim.maxTrab7 >= lim.minTrabMin * 7 && lim.inicioMin + lim.minTrabMin <= lim.fimMax) {
-      const e = melhorTurno(c, i, dia, lim, U);
+      const e = melhorTurno(c, i, dia, lim, U, F);
       if (!e || e.ganho <= 0) return false;
       const turno = { dia, inicio: e.inicio, fim: e.fim, intervalo: e.ls < 0 ? null : { inicio: e.ls, fim: e.le } };
       const outra = [...antes, turno, ...depois];

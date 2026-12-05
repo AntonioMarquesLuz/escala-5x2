@@ -3,9 +3,17 @@
 import { gradeDoAjuste, mudarTurno, rascunhoDoDia, virarFolga } from '../dados/ajuste.js';
 import { rotuloDoDia } from '../motor/calendario.js';
 import { hhmm } from '../motor/tempo.js';
+import { situacaoDaEscala } from '../dados/situacao.js';
 import { el } from './dom.js';
 import { campoHora, lerHora, marcar, marcarErro } from './horario.js';
-import { textoDoArredondamento, textoDoErro } from './mensagens.js';
+import { textoDoArredondamento, textoDoErro, textoDosErrosNovos } from './mensagens.js';
+
+const chaveDoAchado = (a) => [a.regra, a.semana, a.dia, a.pessoaId].join('|');
+/** Os erros de `depois` que `antes` não tinha: o que o ajuste acabou de criar. */
+export function errosNovos(antes, depois) {
+  const tinha = new Set(antes.filter((a) => a.nivel === 'erro').map(chaveDoAchado));
+  return depois.filter((a) => a.nivel === 'erro' && !tinha.has(chaveDoAchado(a)));
+}
 
 export function abrirAjuste(ctx, pessoaId, dia) {
   const dados = ctx.dados, { config } = ctx, { noiteInicio, noiteFim } = config.limites;
@@ -91,6 +99,15 @@ export function abrirAjuste(ctx, pessoaId, dia) {
     fechamento !== null && el('p', { id: 'ajuste-fechamento', class: 'ajuda' },
       `A loja fecha para o almoço das ${hhmm(fechamento.inicio)} às ${hhmm(fechamento.fim)}: quem trabalha antes e depois desse horário almoça no fechamento.`));
 
+  // grava a escala ajustada; se ela passou a ter erro, o aviso diz qual (o diálogo fecha mesmo assim)
+  function gravar(escala) {
+    const antes = situacaoDaEscala(dados, ctx.hoje(), config).achados;
+    if (!ctx.mudar((d) => { d.escala = escala; })) return;
+    const novos = errosNovos(antes, situacaoDaEscala(ctx.dados, ctx.hoje(), config).achados);
+    const { loja, equipe, opcoes } = ctx.dados;
+    if (novos.length > 0) ctx.avisar(textoDosErrosNovos(novos, { loja, equipe, opcoes }, config), 'erro');
+  }
+
   function salvar() {
     if (r.trabalha) for (const h of horas) if (!h.input.closest('[hidden]')) mudarHora(h.input, h.ler, h.gravar, true);
     if (!mudou) return dialogo.close();
@@ -99,19 +116,19 @@ export function abrirAjuste(ctx, pessoaId, dia) {
       return dialogo.close();
     }
     if (!r.trabalha) {
-      if (tinhaTurno) ctx.mudar((d) => { d.escala = virarFolga(dados, pessoaId, dia).escala; });
+      if (tinhaTurno) gravar(virarFolga(dados, pessoaId, dia).escala);
       return dialogo.close();
     }
     const res = verificar();
     if (!res.ok) { horas.find((h) => h.input.hasAttribute('aria-invalid'))?.input.focus(); return undefined; }
-    ctx.mudar((d) => { d.escala = res.dados.escala; });
+    gravar(res.dados.escala);
     return dialogo.close();
   }
 
   const dialogo = el('dialog', { id: 'ajuste', class: 'confirmacao ajuste', 'aria-labelledby': 'ajuste-titulo', 'aria-describedby': 'ajuste-quem' },
     el('h2', { id: 'ajuste-titulo' }, 'Ajustar o dia'),
     el('p', { id: 'ajuste-quem' }, `${pessoa.nome || 'Pessoa sem nome'} · ${longo}, ${data}`),
-    el('label', { class: 'chave' }, el('span', {}, 'Trabalha neste dia'), estado, trabalha),
+    el('label', { class: 'chave' }, el('span', {}, 'Trabalha neste dia'), el('span', { class: 'chave-controle' }, estado, trabalha)),
     painel, msg, nota,
     // um toque no botão não tira o foco de um campo de hora: a nota do arredondamento moveria os botões; "Salvar" já lê os campos
     el('div', { class: 'acoes', mousedown: (e) => e.preventDefault() },

@@ -1,5 +1,5 @@
 // Passo 2 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
-import { mostraCampoDaNoite, novaPessoa, podeAdicionar, validarPessoa } from '../dados/equipe.js';
+import { mostraCampoDaNoite, novaPessoa, podeAdicionar, removerPessoa, validarPessoa } from '../dados/equipe.js';
 import { LONGOS } from '../motor/calendario.js';
 import { salvarCopia } from './copia.js';
 import { passoAPasso } from './acesso.js';
@@ -164,8 +164,7 @@ function montarPessoa(ctx, p) {
       });
       if (!ok) return;
       if (!ctx.mudar((d) => {
-        d.equipe = d.equipe.filter((x) => x.id !== id);
-        if (d.escala !== null) d.escala.turnos = d.escala.turnos.filter((t) => t.pessoaId !== id);
+        removerPessoa(d, id);
         d.equipeAlteradaEm = ctx.hoje().toISOString();
       })) return;
       abertas.delete(id);
@@ -183,18 +182,18 @@ function montarPessoa(ctx, p) {
       el('p', { class: 'ajuda' }, 'dias fixos da semana, por exemplo: nunca às quartas'),
       el('div', { class: 'dias' }, dias)),
     noite,
-    el('label', { class: 'chave' }, el('span', {}, 'Fora desta escala'), estado, fora),
+    el('label', { class: 'chave' }, el('span', {}, 'Fora desta escala'), el('span', { class: 'chave-controle' }, estado, fora)),
     el('p', { class: 'ajuda' }, 'a pessoa continua cadastrada, mas não entra na escala; use para férias e afastamentos'),
     remover);
 
   return el('li', { class: 'pessoa' }, cabecalho, campos);
 }
 
+// Devolve o formulário e `pendente`: usada ao sair da tela, adiciona o nome que ficou digitado (true = pode sair).
 function montarEntrada(ctx) {
   const erro = el('p', { id: 'novo-nome-erro', class: 'erro', role: 'alert' });
   const nome = el('input', { id: 'novo-nome', type: 'text', autocomplete: 'off', maxlength: 60 });
-  const adicionar = (e) => {
-    e.preventDefault();
+  const tentar = () => {
     erro.textContent = '';
     marcarErro(nome, false, erro.id);
     const mostrarBotao = () => document.getElementById('adicionar-pessoa')?.scrollIntoView({ block: 'nearest' });
@@ -202,7 +201,7 @@ function montarEntrada(ctx) {
       erro.textContent = textoDoErro('equipe-acima-do-limite', ctx.config);
       nome.setAttribute('aria-describedby', erro.id);
       mostrarBotao();
-      return;
+      return false;
     }
     const nova = { ...novaPessoa(ctx.dados.equipe), nome: nome.value };
     if (validarPessoa(nova, ctx.config).includes('nome-vazio')) {
@@ -210,19 +209,21 @@ function montarEntrada(ctx) {
       marcarErro(nome, true, erro.id);
       nome.focus();
       mostrarBotao();
-      return;
+      return false;
     }
     const ok = ctx.mudar((d) => {
       d.equipe.push(nova);
       d.equipeAlteradaEm = ctx.hoje().toISOString();
     });
-    if (!ok) return;
+    if (!ok) return false;
     document.getElementById('novo-nome')?.focus({ preventScroll: true });
     mostrarBotao();
+    return true;
   };
-  return el('form', { id: 'nova-pessoa', submit: adicionar },
+  const form = el('form', { id: 'nova-pessoa', submit: (e) => { e.preventDefault(); tentar(); } },
     campo('novo-nome', 'Nome da nova pessoa', nome, 'campo', erro),
     el('button', { id: 'adicionar-pessoa', type: 'submit', class: 'botao-secundario' }, 'Adicionar pessoa'));
+  return [form, () => nome.value.trim() === '' || tentar()];
 }
 
 function montarDestaque(ctx) {
@@ -237,17 +238,18 @@ function montarDestaque(ctx) {
 
 export function montar(ctx) {
   const equipe = ctx.dados.equipe;
+  const [entrada, pendente] = montarEntrada(ctx);
   return [
-    indicadorDePassos(ctx, '#/equipe'),
+    indicadorDePassos(ctx, '#/equipe', pendente),
     el('h1', {}, 'Equipe'),
     el('p', {}, 'Cadastre quem trabalha na loja. Cada pessoa entra como tempo integral e sem restrição; toque em “Editar” para mudar a carga horária, as folgas e o resto.'),
     equipe.length === 0
       ? el('p', { class: 'ajuda' }, 'Nenhuma pessoa cadastrada ainda.')
       : el('ul', { class: 'equipe' }, equipe.map((p) => montarPessoa(ctx, p))),
-    montarEntrada(ctx),
+    entrada,
     equipe.length > 0 && montarDestaque(ctx),
     el('div', { class: 'acoes' },
-      el('button', { id: 'continuar', type: 'button', class: 'botao-primario', click: () => ctx.ir('#/escala') }, 'Continuar para a escala')),
-    voltarAoInicio(ctx),
+      el('button', { id: 'continuar', type: 'button', class: 'botao-primario', click: () => { if (pendente()) ctx.ir('#/escala'); } }, 'Continuar para a escala')),
+    voltarAoInicio(ctx, pendente),
   ].filter(Boolean);
 }

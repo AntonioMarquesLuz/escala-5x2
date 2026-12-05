@@ -90,3 +90,14 @@ test('pessoa sem nome, ou que não está na equipe, aparece como "Pessoa sem nom
   assert.ok(textoDoAchado(achado('info', 'folga-preferida', 2, {}), vazio).startsWith('Pessoa sem nome, quarta:'));
   assert.ok(textoDoAchado({ ...achado('erro', 'dia-indisponivel', 2, {}), pessoaId: 'p9' }, eq).includes('Pessoa sem nome'));
 });
+
+test('erro de horário repetido de segunda a sexta sai uma vez só, quando o horário é igual nos cinco dias', async () => {
+  const { textoDosErrosDaLoja } = await import('../site/js/tela/mensagens.js');
+  const l = lojaDoAtalho('loja');
+  l.dias.forEach((d, i) => { if (i < 5) Object.assign(d, { aberto: true, abre: 600, fecha: 540 }); });
+  l.horarioPorDia = false;
+  assert.equal(textoDosErrosDaLoja(l), 'Segunda a sexta: o fechamento precisa ser depois da abertura');
+  l.horarioPorDia = true;
+  assert.equal(textoDosErrosDaLoja(l).split('; ').length, 5);
+  assert.match(textoDosErrosDaLoja(l), /^Segunda: .*; Terça: /);
+});

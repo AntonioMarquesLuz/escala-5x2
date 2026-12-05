@@ -1,6 +1,7 @@
 // Os textos de erro e de aviso das telas. Puro: sem DOM.
 import { CONFIG } from '../config.js';
-import { rotuloDoDia } from '../motor/calendario.js';
+import { LONGOS, rotuloDoDia } from '../motor/calendario.js';
+import { validarLoja } from '../dados/loja.js';
 import { formatarMinutos, formatarTrabalho, hhmm } from '../motor/tempo.js';
 
 const hora = (min) => {
@@ -31,6 +32,12 @@ export function textoDoErro(erro, config = CONFIG) {
   }[erro];
 }
 
+// Sem "Horário diferente em cada dia", segunda a sexta são cópias: um erro só, não cinco.
+export function textoDosErrosDaLoja(loja, config = CONFIG) {
+  const lugar = (dia) => (dia === null ? '' : `${loja.horarioPorDia || dia > 4 ? LONGOS[dia] : 'Segunda a sexta'}: `);
+  return [...new Set(validarLoja(loja, config).map((e) => lugar(e.dia) + textoDoErro(e.erro, config)))].join('; ');
+}
+
 export const textoDoArredondamento = (valor, grade = 30) =>
   `horário arredondado para ${hhmm(valor)}: a escala trabalha de ${grade === 30 ? 'meia em meia hora' : `${grade} em ${grade} minutos`}`;
 
@@ -59,6 +66,8 @@ const CORPO = {
   'pausa-15': (_, { limites }) => `turno de mais de ${min(limites.pausaAcimaDeMin)} sem almoço; lembre da pausa de 15 minutos`,
 };
 
+export const corpoDoAchado = ({ regra, dados }, config = CONFIG) => CORPO[regra](dados, config);
+
 // Erro diz a semana (a lista junta as quatro); aviso e informação só aparecem para a semana da tela.
 export function textoDoAchado({ nivel, regra, semana, dia, pessoaId, dados }, entradas, config = CONFIG) {
   const nome = pessoaId !== null && (entradas.equipe.find((p) => p.id === pessoaId)?.nome || 'Pessoa sem nome');
@@ -67,5 +76,13 @@ export function textoDoAchado({ nivel, regra, semana, dia, pessoaId, dados }, en
   const inicio = nivel === 'erro'
     ? [`Semana ${semana + 1}`, rotulo && `${diaDaSemana} ${rotulo.data}`, nome].filter(Boolean).join(', ')
     : nome ? [nome, diaDaSemana].filter(Boolean).join(', ') : `${diaDaSemana}, ${rotulo.data}`;
-  return `${inicio}: ${CORPO[regra](dados, config)}`;
+  return `${inicio}: ${corpoDoAchado({ regra, dados }, config)}`;
+}
+
+// Depois de salvar um ajuste que criou erro: o aviso ao lado da escala. Mostra os três primeiros; a conferência traz todos.
+export function textoDosErrosNovos(novos, entradas, config = CONFIG) {
+  const vistos = novos.slice(0, 3).map((a) => textoDoAchado(a, entradas, config));
+  const resto = novos.length - vistos.length;
+  const quantos = novos.length === 1 ? 'um erro' : `${novos.length} erros`;
+  return `Ajuste salvo, mas a escala passou a ter ${quantos}: ${vistos.join('; ')}${resto > 0 ? `; e mais ${resto}` : ''}. Veja a conferência abaixo da escala.`;
 }

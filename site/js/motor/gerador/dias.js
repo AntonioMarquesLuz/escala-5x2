@@ -108,20 +108,58 @@ export function planejarSemana(ctx, semana, ordem) {
   // Domingo: folga quem já trabalhou os domingos seguidos que a regra permite; depois, das que podem,
   // quantas a cobertura dispensa (e o bastante para cada uma folgar um domingo a cada
   // domingosSeguidosMax + 1), começando por quem teve menos domingos de folga.
+  // A repartição vale sempre (prioridade 4); a regra do comércio (forçados e mínimo) e a repartição entre todos
+  // dependem da opção.
   const regras = new Map();
-  if (opcoes.domingoComercio && ctx.dias[d0 + 6].aberto) {
+  if (ctx.dias[d0 + 6].aberto) {
+    const legal = opcoes.domingoComercio;
     const podem = perfis.filter((pf) => pf.permitidos & DOMINGO);
-    const forcados = podem.filter((pf) => pf.domingosSeguidos >= domingosSeguidosMax);
-    const livres = podem.filter((pf) => pf.domingosSeguidos < domingosSeguidosMax);
+    const forcados = legal ? podem.filter((pf) => pf.domingosSeguidos >= domingosSeguidosMax) : [];
+    const livres = podem.filter((pf) => !forcados.includes(pf));
     for (const pf of forcados) regras.set(pf.i, 'proibido');
     const primeira = guloso(perfis, pedido, regras, maxSeq);
     const querem = livres.filter((pf) => primeira.get(pf.i) & DOMINGO).length;
-    const minimo = Math.ceil(podem.length / (domingosSeguidosMax + 1));
+    const minimo = legal ? Math.ceil(podem.length / (domingosSeguidosMax + 1)) : 0;
     const folgam = Math.max(livres.length - querem, minimo - forcados.length, 0);
-    [...livres].sort((a, b) => a.domingosDeFolga - b.domingosDeFolga || b.domingosSeguidos - a.domingosSeguidos)
-      .forEach((pf, k) => regras.set(pf.i, k < folgam ? 'proibido' : 'obrigatorio'));
+    const repartir = (grupo, n) => [...grupo].sort((a, b) => a.domingosDeFolga - b.domingosDeFolga || b.domingosSeguidos - a.domingosSeguidos)
+      .forEach((pf, k) => regras.set(pf.i, k < n ? 'proibido' : 'obrigatorio'));
+    if (legal) repartir(livres, folgam);
+    else {
+      // Sem a regra do comércio, reparte só entre pessoas de mesma disponibilidade, cada grupo com as folgas
+      // de domingo que já tinha no primeiro plano: a cobertura (prioridade 2) vem antes da repartição.
+      const grupos = new Map();
+      for (const pf of livres) {
+        const p = ctx.pessoas[pf.i], chave = JSON.stringify([p.naoPode, p.naoTrabalhaNoite, p.carga]);
+        grupos.set(chave, [...(grupos.get(chave) ?? []), pf]);
+      }
+      for (const g of grupos.values()) repartir(g, g.filter((pf) => !(primeira.get(pf.i) & DOMINGO)).length);
+    }
   }
   const masks = guloso(perfis, pedido, regras, maxSeq);
+
+  // Dia trocado (prioridade 2): um dia de uma pessoa passa para outro em que ela pode trabalhar quando a falta
+  // estimada diminui, com o mesmo número de folgas, sem mexer no domingo decidido, sem ocupar a folga preferida
+  // e sem passar dos dias seguidos. Cada troca diminui a falta, então termina.
+  for (let mudou = true; mudou;) {
+    mudou = false;
+    for (const pf of perfis) {
+      const atual = masks.get(pf.i), domingoFixo = regras.has(pf.i);
+      const base = faltaEstimada(perfis, pedido, masks);
+      let melhor = null;
+      for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) {
+        if (!temDia(atual, a) || temDia(atual, b) || !temDia(pf.permitidos, b) || b === pf.preferida) continue;
+        if (domingoFixo && (a === 6 || b === 6)) continue;
+        const mask = atual ^ (1 << a) ^ (1 << b);
+        if (!seguidosOk(mask, pf.anterior, maxSeq)) continue;
+        masks.set(pf.i, mask);
+        const falta = faltaEstimada(perfis, pedido, masks);
+        masks.set(pf.i, atual);
+        const c = { mask, chave: [-falta, qualidade(mask, pf), ordemDosDias(mask)] };
+        if (falta < base && (!melhor || maior(c.chave, melhor.chave))) melhor = c;
+      }
+      if (melhor) { masks.set(pf.i, melhor.mask); mudou = true; }
+    }
+  }
 
   // Folga preferida: troca o dia preferido por outro quando a falta estimada não aumenta.
   for (const pf of perfis) {

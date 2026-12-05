@@ -46,7 +46,7 @@ export function montar(ctx) {
       botao('montar', 'Montar a escala da equipe', () => ctx.ir('#/loja'), liberado ? 'botao-primario' : 'botao-secundario')),
     ...parteDaCopia(ctx),
     // a simulação digitada também fica no aparelho: "Apagar tudo" apaga ela
-    !ctx.guardado && ctx.armazenamento.lerSimulacao() !== null
+    !(ctx.guardado || ctx.naoGravado) && ctx.armazenamento.lerSimulacao() !== null
       && el('div', { class: 'acoes' }, botao('apagar-tudo', 'Apagar tudo', () => apagarTudo(ctx), 'botao-secundario destrutivo')),
   ].filter(Boolean);
 }

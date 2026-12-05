@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COM_NOTURNO, comLeitura, entradas, lojaTodosOsDias, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
+import { COM_NOTURNO, comLeitura, entradas, lojaTodosOsDias, lojaDoAtalho, pessoa, turno } from './apoio/fixtures.js';
 import { CONFIG } from '../site/js/config.js';
 import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { conferir } from '../site/js/motor/conferencia.js';
@@ -41,6 +41,17 @@ test('turno que atravessa a meia-noite aparece e conta no dia em que começa', (
   const s0 = montarSemana(e, turnos, 0, COM_NOTURNO), quem = e.equipe.findIndex((p) => p.id === domingo.pessoaId);
   assert.equal(s0.dias[6].linhas[quem].tipo, 'trabalho');                                    // está no domingo da semana 1
   assert.equal(turnos.some((t) => t.pessoaId === 'p3' && t.dia % 7 === 1 && t.fim > 1440), false);   // quarta é dia que p3 não pode
+});
+// §7.4: domingo 22:00 a segunda 06:00 conta inteiro na semana do domingo, na apresentação e na conferência.
+test('turno de domingo 22:00–06:00 conta inteiro na semana do domingo', () => {
+  const e = entradas(lojaTodosOsDias('22:00', '06:00'), [pessoa('p1')]);
+  const domingo = turno('p1', 6, '22:00', '06:00', ['02:00', '03:00']);
+  assert.equal(montarSemana(e, [domingo], 0, COM_NOTURNO).pessoas[0].trabalhoSetimos, 3360);
+  assert.equal(montarSemana(e, [domingo], 1, COM_NOTURNO).pessoas[0].trabalhoSetimos, 0);
+  // 40h de segunda a sexta e mais 8h no domingo: 48h na semana 1 passam do limite; a semana 2 fica vazia.
+  const turnos = [0, 1, 2, 3, 4].map((d) => turno('p1', d, '08:00', '17:00', ['12:00', '13:00'])).concat(domingo);
+  const semanas = conferir(e, turnos, COM_NOTURNO).filter((a) => a.regra === 'limite-semanal').map((a) => a.semana);
+  assert.deepEqual(semanas, [0]);
 });
 for (const [chave, valor] of [['prorrogacao', false], ['descansoFolgaHoras', 0], ['maxDiasSeguidos', 0], ['intervaloPelaHoraConvertida', false]])
   test(`leitura ${chave} no outro estado: o gerador continua sem erro`, () => {

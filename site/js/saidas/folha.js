@@ -21,10 +21,11 @@ export const H = {
   cabecalhoTabela: 64, // dia e data; "feriado" na segunda linha
   pessoa: 68, // duas linhas de texto por célula
   noturno: 32, // linha extra de hora noturna
-  resumo: 44, // "Trabalhando", "Abre" e "Fecha"
+  resumo: 44, // "Trabalhando"
+  lista: 64, // "Abre" e "Fecha": nomes em até duas linhas
   rodape: 94, // responsável e vigência, aviso, assinatura
 };
-const FIXO = H.cabecalho + H.espaco + H.cabecalhoTabela + 3 * H.resumo + H.espaco + H.rodape;
+const FIXO = H.cabecalho + H.espaco + H.cabecalhoTabela + H.resumo + 2 * H.lista + H.espaco + H.rodape;
 const DISPONIVEL = ALTURA - 2 * MARGEM;
 
 export const alturaDaLinha = (linha) => H.pessoa + (linha.noturno ? H.noturno : 0);

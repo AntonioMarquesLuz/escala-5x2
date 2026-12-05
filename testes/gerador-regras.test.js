@@ -24,6 +24,26 @@ const SEIS_CENARIOS = [
   [lojaDoAtalho('mercadinho'), 3], [lojaDoAtalho('padaria'), 3], [lojaDoAtalho('escritorio'), 2],
 ];
 
+// Garantia 5 (§8.2): com gente igual ao pedido, os almoços se revezam e a loja não fica sem ninguém.
+for (const n of [2, 3]) test(`almoço em revezamento: loja que pede ${n}, com ${n} pessoas, nunca fica vazia num dia com duas ou mais`, () => {
+  const e = entradas(lojaDoAtalho('loja', n), equipe(n)), turnos = gerar(e);
+  for (const { dia, faltas } of calcularCobertura(e.loja, turnos).dias) {
+    if (turnos.filter((t) => t.dia === dia).length < 2) continue;
+    assert.deepEqual(faltas.filter((f) => f.faltam === n), [], `dia ${dia}`);
+  }
+});
+// Cobertura fácil (§8.3): o turno novo da melhoria, entre os que cobrem os mesmos minutos, vai para onde falta mais
+// gente. Loja que pede 3 com 3 pessoas: no dia 14 o turno de 4h de p1 fica das 18h às 22h, quando a loja estaria vazia
+// (contando só os minutos com falta, ficava das 8h às 12h, com outras duas já lá, e a loja vazia das 19h30 às 22h).
+test('melhoria: o turno novo vai para onde falta mais gente e a loja não fica vazia', () => {
+  const loja = { ...lojaTodosOsDias('08:00', '22:00', 3), fechaAlmoco: { inicio: 720, fim: 810 } };
+  const turnos = gerar(entradas(loja, [20, 40, 40].map((carga, i) => pessoa('p' + (i + 1), { carga }))));
+  const { dias } = calcularCobertura(loja, turnos);
+  assert.deepEqual(dias[14].faltas.filter((f) => f.faltam === 3), []);
+  const vazia = dias.reduce((s, d) => s + d.faltas.filter((f) => f.faltam === 3).reduce((x, f) => x + f.fim - f.inicio, 0), 0);
+  assert.ok(vazia <= 5010, `minutos com a loja vazia: ${vazia}`);
+});
+
 test('repouso semanal: no máximo 5 dias com turno por semana', () => {
   const turnos = gerar(entradas(lojaTodosOsDias('08:00', '18:00'), equipe(1)));
   for (const s of semanas) assert.ok(turnos.filter((t) => Math.floor(t.dia / 7) === s).length <= 5, `semana ${s}`);

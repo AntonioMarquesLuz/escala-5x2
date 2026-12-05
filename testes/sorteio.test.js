@@ -20,6 +20,7 @@ function assertValidas(e, noturno) {
     for (const p of d.picos) {
       assert.ok(naGrade(p.inicio) && naGrade(p.fim) && d.abre <= p.inicio && p.inicio < p.fim && p.fim <= d.fecha, `pico do dia ${w}`);
       assert.ok(p.pessoas > d.pessoas, `pico do dia ${w} sem gente a mais`);
+      assert.ok(p.pessoas <= 30, `pico do dia ${w} acima do limite de pessoas`);
     }
   });
   if (loja.fechaAlmoco) {
@@ -36,7 +37,7 @@ function assertValidas(e, noturno) {
     assert.equal(typeof p.naoTrabalhaNoite, 'boolean');
   });
   assert.ok(equipe.some((p) => !p.foraDaEscala), 'ninguém na escala');
-  assert.ok(['2026-12-14', '2027-12-13'].includes(opcoes.primeiraSemana));
+  assert.ok(['2026-12-14', '2027-11-29', '2027-12-13'].includes(opcoes.primeiraSemana));
   assert.equal(typeof opcoes.domingoComercio, 'boolean');
   assert.equal(typeof opcoes.convencao, 'boolean');
 }
@@ -64,6 +65,22 @@ test('sorteio diurno: as duas formas de loja e as cinco situações forçadas ap
   };
   // A semente 25 * (k + 1) é a que o sorteio força na situação FORCADAS[k].
   FORCADAS.forEach((nome, k) => assert.ok(situacoes[nome](todas[25 * (k + 1) - 1]), nome));
+});
+
+// A situação forçada "pico maior que a equipe" cai nas sementes 100 + 125k; com equipe de 30 o pico passaria do limite.
+test('pico maior que a equipe, sem passar do limite de pessoas', () => {
+  for (let s = 100; s <= 2000; s += 125) for (const noturno of [false, true]) {
+    const e = entradasSorteadas(s, { noturno }), pico = Math.max(...e.loja.dias.flatMap((d) => d.picos.map((p) => p.pessoas)));
+    assert.ok(pico > e.equipe.length && pico <= 30, `semente ${s}${noturno ? ' noturna' : ''}: pico ${pico}, equipe ${e.equipe.length}`);
+  }
+});
+
+// 29/11/2027: as duas primeiras semanas valem 42h e as duas últimas o limite menor (virada em 16/12/2027).
+test('sorteio: o período que atravessa a virada do limite aparece', () => {
+  for (const noturno of [false, true]) {
+    const datas = new Set(SEMENTES.map((s) => entradasSorteadas(s, { noturno }).opcoes.primeiraSemana));
+    assert.deepEqual([...datas].sort(), ['2026-12-14', '2027-11-29', '2027-12-13']);
+  }
 });
 
 test('sorteio noturno: loja 24 horas, fechamento depois da meia-noite e quem não trabalha à noite', () => {

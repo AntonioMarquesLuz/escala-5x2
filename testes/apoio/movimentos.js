@@ -112,7 +112,8 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
       // todo erro salvo seis-horas-seguidas depende só de dia, começo, fim, trabalho e duração do intervalo,
       // iguais em todas as posições do intervalo, e recusa as outras posições.
       const atalho = !comErro.has(p.id);
-      comecos: for (let a = d.abre; a < d.fecha; a += gradeMin) {
+      // O turno começa antes das 24h do seu dia (§7.4; formato.js recusa o resto).
+      comecos: for (let a = d.abre; a < Math.min(d.fecha, DIA); a += gradeMin) {
         for (let b = a + gradeMin; b <= d.fecha; b += gradeMin) {
           // Nenhum minuto faltando entre a e b: nenhum turno dentro de [a, b) diminui a falta.
           if (!cobreFalta(dia, a, b)) continue;

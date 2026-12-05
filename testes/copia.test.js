@@ -4,7 +4,7 @@ import { montarCopia, nomeDoArquivo, abrirCopia, importarCopia } from '../site/j
 import { criarArmazenamento } from '../site/js/dados/armazenamento.js';
 import { dadosVazios, validarDados, FORMATO } from '../site/js/dados/formato.js';
 import { dadosComEscala, memoria } from './apoio/fixtures.js';
-import { textoDeApagarTudo } from '../site/js/tela/copia.js';
+import { salvarCopia, textoDeApagarTudo } from '../site/js/tela/copia.js';
 
 test('apagar tudo: na tela do conteúdo ilegível manda baixar o conteúdo, nas outras salvar a cópia', () => {
   assert.match(textoDeApagarTudo('lixo'), /baixe o conteúdo antes/);
@@ -92,3 +92,15 @@ test('nomeDoArquivo: corte em 40 e só símbolos', () => {
   assert.equal(nomeDoArquivo('!!! 😀 ???', dia), 'escala-5x2-2026-12-14.json');
 });
 test('a recusa invalido de abrirCopia é congelada', () => assert.ok(Object.isFrozen(abrirCopia('isto não é json', 15))));
+
+test('salvar cópia: se o aparelho recusa a mudança e recarrega, o arquivo sai dos dados de antes, não dos recarregados', async () => {
+  const antes = dadosComEscala(), recarregados = dadosVazios();
+  const ctx = { dados: antes, hoje: () => new Date(2026, 11, 14, 10), avisar() {}, mudar() { ctx.dados = recarregados; return false; } };
+  let blob; const url = URL.createObjectURL;
+  const no = () => ({ setAttribute() {}, addEventListener() {}, append() {}, click() {}, remove() {} });
+  globalThis.document = { createElement: no, body: no() };
+  URL.createObjectURL = (b) => { blob = b; return 'blob:x'; };
+  try { salvarCopia(ctx); } finally { URL.createObjectURL = url; delete globalThis.document; }
+  const lido = abrirCopia(await blob.text(), blob.size);
+  assert.equal(lido.ok, true); assert.equal(lido.dados.equipe.length, 2);
+});

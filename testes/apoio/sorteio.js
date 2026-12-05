@@ -75,7 +75,8 @@ export function entradasSorteadas(semente, { noturno = false } = {}) {
   }
   const loja = { nome: 'Loja sorteada', dias, horarioPorDia, fechaAlmoco, almocoRevezamento: DURACOES[inteiro(0, 2)] };
 
-  const tamanho = forcada === 'equipe-de-1' ? 1 : 1 + Math.floor(30 * r() ** 2);
+  // Com o pico maior que a equipe, a equipe fica em 29 no máximo: o pico (equipe + 1) não passa de 30 pessoas.
+  const tamanho = forcada === 'equipe-de-1' ? 1 : Math.min(1 + Math.floor(30 * r() ** 2), forcada === 'pico-maior-que-a-equipe' ? 29 : 30);
   const equipe = Array.from({ length: tamanho }, (_, i) => {
     const naoPode = [];
     if (chance(0.3)) for (let k = inteiro(1, 2); k > 0; k--) { const w = inteiro(0, 6); if (!naoPode.includes(w)) naoPode.push(w); }
@@ -94,9 +95,10 @@ export function entradasSorteadas(semente, { noturno = false } = {}) {
     pico.pessoas = Math.max(pico.pessoas, tamanho + 1);
   }
 
+  const domingoComercio = chance(0.8), convencao = chance(0.3), data = r();
+  // 29/11/2027: o período atravessa a virada do limite (duas semanas de 42h, duas do limite menor).
   return entradas(loja, equipe, {
-    domingoComercio: chance(0.8),
-    convencao: chance(0.3),
-    primeiraSemana: chance(0.1) ? '2027-12-13' : '2026-12-14',
+    domingoComercio, convencao,
+    primeiraSemana: data < 0.1 ? '2027-12-13' : data < 0.2 ? '2027-11-29' : '2026-12-14',
   });
 }

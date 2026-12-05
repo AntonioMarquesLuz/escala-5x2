@@ -53,3 +53,21 @@ test('navegador velho demais recebe uma frase no lugar de "Carregando…"', () =
   assert.match(rodar({}), /antigo demais.*outro aparelho/);
   assert.equal(rodar({ structuredClone: () => {} }), 'Carregando…');
 });
+test('sem structuredClone o app.js para na partida, antes de escrever na tela', () => {
+  const app = lerTexto('js/app.js');
+  const trava = app.indexOf("if (typeof structuredClone !== 'function') throw");
+  assert.ok(trava > 0, 'falta a trava');
+  const partida = app.indexOf('// Partida');
+  assert.ok(partida > 0 && partida < trava);
+  assert.ok(trava < app.indexOf('getElementById'), 'a trava vem antes de qualquer escrita na tela');
+  assert.ok(trava < app.indexOf('addEventListener', partida));
+  assert.ok(trava < app.indexOf('desenhar(false);', partida));
+});
+test('a busca de versão nova não impede o primeiro desenho', () => {
+  const app = lerTexto('js/app.js');
+  const protegida = app.search(/try \{\s*iniciarAtualizacao\(\{[\s\S]*?\}\);\s*\} catch \(erro\) \{ console\.error\(erro\); \}/);
+  assert.ok(protegida > 0, 'falta a proteção');
+  assert.equal(app.split('iniciarAtualizacao(').length, 2, 'uma chamada só, a protegida');
+  // antes do primeiro desenho: uma tela quebrada não pode impedir a correção de chegar
+  assert.ok(protegida < app.indexOf('desenhar(false);', app.indexOf('// Partida')));
+});

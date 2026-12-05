@@ -38,7 +38,7 @@ export function entradasDaSimulacao(sim, hoje, config = CONFIG) {
 export function simular(sim, hoje, config = CONFIG) {
   const entradas = entradasDaSimulacao(sim, hoje, config);
   const turnos = gerarEscala(entradas, config);
-  const faltaMinPorSemana = calcularCobertura(entradas.loja, turnos).faltaTotalMin / config.limites.semanas;
+  const faltaMinPorSemana = calcularCobertura(entradas.loja, turnos, config).faltaTotalMin / config.limites.semanas;
   return { entradas, turnos, faltaMinPorSemana, frase: fraseDeDecisao(faltaMinPorSemana, config) };
 }
 

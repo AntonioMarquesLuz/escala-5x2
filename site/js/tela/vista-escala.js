@@ -3,11 +3,29 @@
 import { montarSemana, ROTULOS } from '../motor/apresentacao.js';
 import { formatarMinutos } from '../motor/tempo.js';
 import { el, icone } from './dom.js';
-import { textoDaFalta } from './mensagens.js';
+import { corpoDoAchado, textoDaFalta } from './mensagens.js';
 
 const juntar = (lista) => (lista.length < 2 ? lista.join('') : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const diaPorExtenso = (d) => `${d.longo}, ${d.data}`;
+
+// "Feriado nesta semana: Sexta, 25/12"; o aviso entre parênteses só vai quando `nota` vem (a conferência já o diz no modo completo)
+export const fraseDosFeriados = (dias, nota) =>
+  `${dias.length === 1 ? 'Feriado' : 'Feriados'} nesta semana: ${juntar(dias.map(diaPorExtenso))}${nota ? ` (${nota})` : ''}`;
+
+// Erros da semana da tela, por dia (0 a 6) e por pessoa e dia. Achado sem dia (regra da semana) não marca nada: só aparece na lista.
+export function marcasDeErro(achados, semana) {
+  const dias = new Array(7).fill(0), celulas = new Map();
+  for (const a of achados) {
+    if (a.nivel !== 'erro' || a.dia === null || Math.floor(a.dia / 7) !== semana) continue;
+    const chave = `${a.pessoaId}-${a.dia % 7}`;
+    dias[a.dia % 7]++;
+    celulas.set(chave, [...(celulas.get(chave) ?? []), a]);
+  }
+  return { dias, celulas };
+}
+const errosDaCelula = (marcas, pessoaId, dia) => marcas.celulas.get(`${pessoaId}-${dia % 7}`) ?? [];
+const marcaDeErro = () => el('span', { class: 'marca-erro' }, icone('erro'));
 
 function barraDaSemana(ctx, semana, periodo) {
   const ultima = ctx.config.limites.semanas - 1;
@@ -25,7 +43,7 @@ function barraDaSemana(ctx, semana, periodo) {
     seta('semana-seguinte', 'Próxima semana', '›', semana === ultima, () => ir(semana + 1, 'semana-seguinte', 'semana-anterior')));
 }
 
-function abas(ctx, m, abertos, atual) {
+function abas(ctx, m, abertos, atual, marcas) {
   const proximo = (de, passo) => { if (!abertos.some(Boolean)) return de; let i = de; do i = (i + passo + 7) % 7; while (!abertos[i]); return i; };
   // o redesenho recria a barra no começo; quando ela rola de lado (texto grande), a aba escolhida é trazida para a vista
   const escolher = (i) => {
@@ -35,7 +53,8 @@ function abas(ctx, m, abertos, atual) {
     aba?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   return el('div', { class: 'abas', role: 'tablist', 'aria-label': 'Dias da semana' }, m.dias.map((d, i) => {
-    const notas = [d.feriado && 'feriado', !abertos[i] && 'sem expediente'].filter(Boolean);
+    const erros = marcas.dias[i];
+    const notas = [erros > 0 && plural(erros, 'erro', 'erros'), d.feriado && 'feriado', !abertos[i] && 'sem expediente'].filter(Boolean);
     return el('button', {
       id: `aba-${i}`, type: 'button', role: 'tab', 'aria-controls': 'painel-dia',
       'aria-selected': String(i === atual), tabindex: i === atual ? 0 : -1,
@@ -48,17 +67,19 @@ function abas(ctx, m, abertos, atual) {
         e.preventDefault();
         escolher(proximo(i, passo));
       },
-    }, d.curto);
+    }, d.curto, erros > 0 && marcaDeErro());
   }));
 }
 
-// O que a pessoa faz no dia, em palavras: o nome acessível do toque, no cartão e na tabela
-const nomeDoToque = (l, d) => {
+// O que a pessoa faz no dia, em palavras: o nome acessível do toque, no cartão e na tabela.
+// `motivos`: o porquê de cada erro; a tabela os leva no nome (o cartão os mostra em texto, abaixo da linha).
+export const nomeDoToque = (l, d, erros = 0, motivos = []) => {
   const oQueMostra = l.tipo === 'trabalho' && l.horario ? `${l.horario}${l.almoco ? `, ${l.almoco}` : ''}` : ROTULOS[l.tipo] ?? 'Trabalho';
-  return `${l.nome}, ${d.longo} ${d.data}: ${oQueMostra}`;
+  const quem = l.funcao ? `${l.nome}, ${l.funcao}` : l.nome;
+  return `${quem}, ${d.longo} ${d.data}: ${oQueMostra}${l.conta ? `, ${l.conta}` : ''}${erros > 0 ? `, ${plural(erros, 'erro', 'erros')}${motivos.length ? `: ${motivos.join('. ')}` : ''}` : ''}`;
 };
 
-function linhaDoCartao(l, d, aoTocarNoDia) {
+function linhaDoCartao(l, d, aoTocarNoDia, erros) {
   const dia = d.dia;
   const conteudo = [el('span', { class: 'nome' }, l.nome), l.funcao && el('span', { class: 'funcao' }, l.funcao)];
   if (l.tipo === 'trabalho') {
@@ -71,42 +92,50 @@ function linhaDoCartao(l, d, aoTocarNoDia) {
     }
   } else conteudo.push(el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo]));
   return aoTocarNoDia
-    ? el('button', { id: `toque-${l.pessoaId}-${dia}`, type: 'button', class: 'linha', 'aria-label': nomeDoToque(l, d), click: () => aoTocarNoDia(l.pessoaId, dia) }, ...conteudo)
+    ? el('button', {
+      id: `toque-${l.pessoaId}-${dia}`, type: 'button', class: 'linha', 'aria-label': nomeDoToque(l, d, erros), 'aria-describedby': 'ajuste-dica',
+      click: () => aoTocarNoDia(l.pessoaId, dia),
+    }, ...conteudo)
     : el('div', { class: 'linha' }, ...conteudo);
 }
 
-function cartaoDoDia(d, i, aoTocarNoDia) {
-  return el('section', { class: 'cartao-dia', role: 'tabpanel', id: 'painel-dia', 'aria-labelledby': `aba-${i}` },
+function cartaoDoDia(d, i, aoTocarNoDia, marcas, config) {
+  return el('section', { class: marcas.dias[i] > 0 ? 'cartao-dia com-erro' : 'cartao-dia', role: 'tabpanel', id: 'painel-dia', 'aria-labelledby': `aba-${i}` },
     el('h3', {}, diaPorExtenso(d), d.feriado && ' · feriado'),
     el('p', { class: 'resumo' }, `${d.trabalhando} de ${d.linhas.length} ${d.trabalhando === 1 ? 'trabalha' : 'trabalham'}`),
-    el('ul', {}, d.linhas.map((l) => el('li', {}, linhaDoCartao(l, d, aoTocarNoDia)))),
+    el('ul', {}, d.linhas.map((l) => {
+      const achados = errosDaCelula(marcas, l.pessoaId, d.dia);
+      return el('li', { class: achados.length > 0 ? 'com-erro' : false },
+        linhaDoCartao(l, d, aoTocarNoDia, achados.length),
+        achados.map((a) => el('p', { class: 'motivo-erro' }, icone('erro'), corpoDoAchado(a, config))));
+    })),
     d.faltas.length > 0 && el('ul', { class: 'faltas' }, d.faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f)))));
 }
 
-function vistaCelular(ctx, m, entradas, aoTocarNoDia) {
+function vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas) {
   const abertos = entradas.loja.dias.map((d) => d.aberto);
   const atual = abertos[ctx.tela.dia] ? ctx.tela.dia : Math.max(0, abertos.indexOf(true));
-  const feriados = m.dias.filter((d) => d.feriado).map(diaPorExtenso);
   return el('div', { class: 'vista-celular' },
-    feriados.length > 0 && el('p', { class: 'feriados-da-semana' }, `${feriados.length === 1 ? 'Feriado' : 'Feriados'} nesta semana: ${juntar(feriados)} (${ctx.config.textos.feriado})`),
-    abas(ctx, m, abertos, atual),
-    cartaoDoDia(m.dias[atual], atual, aoTocarNoDia));
+    abas(ctx, m, abertos, atual, marcas),
+    cartaoDoDia(m.dias[atual], atual, aoTocarNoDia, marcas, ctx.config));
 }
 
-function celulaDaPessoa(l, d, aoTocarNoDia) {
+function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
+  const erros = achados.length;
   const trabalha = l.tipo === 'trabalho' && l.horario;
   const conteudo = trabalha
     ? [el('span', {}, l.horario), l.almoco && el('small', {}, l.almoco)]
     : l.tipo === 'trabalho' ? [] : [el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo])];
-  const classe = [l.tipo === 'trabalho' && 'trabalho', !d.aberto && 'sem-expediente'].filter(Boolean).join(' ');
+  const classe = [l.tipo === 'trabalho' && 'trabalho', !d.aberto && 'sem-expediente', erros > 0 && 'com-erro'].filter(Boolean).join(' ');
+  if (erros > 0) conteudo.unshift(marcaDeErro());
   if (!aoTocarNoDia || !d.aberto) return el('td', { class: classe || false }, ...conteudo);
   return el('td', { class: classe || false }, el('button', {
     id: `celula-${l.pessoaId}-${d.dia}`, type: 'button', class: 'celula',
-    'aria-label': nomeDoToque(l, d), click: () => aoTocarNoDia(l.pessoaId, d.dia),
+    'aria-label': nomeDoToque(l, d, erros, achados.map((a) => corpoDoAchado(a, config))), 'aria-describedby': 'ajuste-dica', click: () => aoTocarNoDia(l.pessoaId, d.dia),
   }, ...conteudo));
 }
 
-function vistaComputador(m, aoTocarNoDia) {
+function vistaComputador(m, aoTocarNoDia, marcas, config) {
   const total = (rotulo, valor) => el('tr', { class: 'total' }, el('th', { scope: 'row' }, rotulo), m.dias.map(valor), el('td'));
   const nomes = (lista) => el('td', {}, lista.length ? lista.join(', ') : '—');
   const tabela = el('table', { class: 'tabela-semanal' },
@@ -118,7 +147,7 @@ function vistaComputador(m, aoTocarNoDia) {
     el('tbody', {},
       m.pessoas.map((p, n) => el('tr', {},
         el('th', { scope: 'row' }, p.nome, m.dias[0].linhas[n].funcao && el('small', {}, m.dias[0].linhas[n].funcao)),
-        m.dias.map((d) => celulaDaPessoa(d.linhas[n], d, aoTocarNoDia)),
+        m.dias.map((d) => celulaDaPessoa(d.linhas[n], d, aoTocarNoDia, errosDaCelula(marcas, p.pessoaId, d.dia), config)),
         el('td', { class: 'trabalho' }, p.trabalho, el('small', {}, plural(p.folgas, 'folga', 'folgas'))))),
       total('Trabalhando', (d) => el('td', {}, String(d.trabalhando))),
       total('Abre', (d) => nomes(d.abre)),
@@ -146,14 +175,19 @@ function resumos(ctx, m) {
   ];
 }
 
-export function montarVista(ctx, entradas, turnos, { aoTocarNoDia } = {}) {
+// `achados`: o que a conferência achou; a simulação não passa nenhum. `notaDoFeriado`: junta o aviso da convenção à frase do feriado.
+export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, achados = [], notaDoFeriado = false } = {}) {
   const semana = ctx.tela.semana;
+  const marcas = marcasDeErro(achados, semana);
   const m = { ...montarSemana(entradas, turnos, semana, ctx.config), numero: semana + 1 };
   m.dias.forEach((d, i) => { d.aberto = entradas.loja.dias[i].aberto; });
+  const feriados = m.dias.filter((d) => d.feriado);
   return [
     barraDaSemana(ctx, semana, m.periodo),
-    vistaCelular(ctx, m, entradas, aoTocarNoDia),
-    vistaComputador(m, aoTocarNoDia),
+    // acima das duas vistas: na tabela (64rem ou mais) a vista do celular não aparece
+    feriados.length > 0 && el('p', { class: 'feriados-da-semana' }, fraseDosFeriados(feriados, notaDoFeriado && ctx.config.textos.feriado)),
+    vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas),
+    vistaComputador(m, aoTocarNoDia, marcas, ctx.config),
     ...resumos(ctx, m),
-  ];
+  ].filter(Boolean);
 }
