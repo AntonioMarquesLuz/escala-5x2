@@ -21,7 +21,3 @@ export function textoDasSemanas(nomeDaLoja, modelos, config = CONFIG) {
   blocos.push(config.textos.fechoWhatsapp);
   return blocos.join('\n\n');
 }
-
-// Temporário: a Task 5 troca o uso em passo-escala.js e remove isto.
-export const textoDaSemana = (nomeDaLoja, modelo, semana, config = CONFIG) =>
-  textoDasSemanas(nomeDaLoja, [modelo], config).replace('SEMANA 1', `SEMANA ${semana + 1}`);

@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, RODAPE, alturaDaFolha, alturaDaPessoa, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
+import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
 import { folhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { amostra } from './apoio/folha-amostra.js';
+import { conferirRodape, desenharNoFalso } from './apoio/canvas-falso.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias, pessoa, entradas, turno, escalaFeitaAMao } from './apoio/fixtures.js';
 
@@ -76,37 +77,11 @@ test('"Abre" e "Fecha" quebram entre um nome e outro; o nome que não cabe sozin
   assert.deepEqual(linhasDaLista('—', 100, 23, m), ['—']);
 });
 
-/** Canvas falso: mede com `medir` (a medida aproximada, ou outra) e guarda cada texto escrito e cada traço. */
-function canvasFalso(medir = larguraAproximada) {
-  const r = { textos: [], tracos: [], imagens: 0 };
-  let px = 10, peso = 400, ponto = null, fonte = '';
-  const ctx = {
-    get font() { return fonte; },
-    set font(f) { fonte = f; [, peso, px] = /(\d+) (\d+(?:\.\d+)?)px/.exec(f).map(Number); },
-    measureText: (t) => ({ width: medir(t, px, peso) }),
-    fillText(t, x, y) { r.textos.push({ t, x, y, px, alinhar: ctx.textAlign, base: ctx.textBaseline, largura: medir(t, px, peso) }); },
-    beginPath() {}, moveTo(x, y) { ponto = [x, y]; }, lineTo(x, y) { r.tracos.push([...ponto, x, y]); ponto = [x, y]; },
-    stroke() {}, fillRect() {}, strokeRect() {}, setLineDash() {}, drawImage() { r.imagens++; },
-  };
-  return { canvas: { getContext: () => ctx }, r };
-}
 // Caixa ocupada pelo texto: x pelo alinhamento; y pela linha de base (a letra sobe 0,8 e desce 0,2 do tamanho).
 function caixa({ x, y, px, alinhar, base, largura }) {
   const x0 = alinhar === 'center' ? x - largura / 2 : alinhar === 'right' ? x - largura : x;
   const y0 = base === 'middle' ? y - px / 2 : y - 0.8 * px;
   return { x0, x1: x0 + largura, y0, y1: y0 + px };
-}
-function desenharNoFalso(desenhar, folha, medir) {
-  const { canvas, r } = canvasFalso(medir);
-  globalThis.document = { documentElement: {} };
-  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
-  try { desenhar(canvas, folha); } finally { delete globalThis.document; delete globalThis.getComputedStyle; }
-  return r;
-}
-// Só a tabela tem traços verticais: o mais baixo deles é o fim da tabela, que não pode entrar no rodapé.
-function conferirRodape(r) {
-  const fimDaTabela = Math.max(...r.tracos.filter(([xa, , xb]) => xa === xb).map(([, ya, , yb]) => Math.max(ya, yb)));
-  assert.ok(!(fimDaTabela > ALTURA - MARGEM - RODAPE), `a tabela termina em ${fimDaTabela} e entra no rodapé`);
 }
 function conferirDesenho(desenhar, folha) {
   const r = desenharNoFalso(desenhar, folha);

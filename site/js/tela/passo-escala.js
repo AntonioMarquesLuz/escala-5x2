@@ -3,11 +3,9 @@ import { gerar, situacaoDaEscala } from '../dados/situacao.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
 import { hhmm, medirTurno } from '../motor/tempo.js';
-import { folhaDaSemana, partirEmPartes } from '../saidas/folha.js';
-import { folhaDoContador } from '../saidas/folha-contador.js';
-import { abrirParaImprimir, compartilharFolha, compartilharFolhaDoContador, desenharFolhaDoContador } from '../saidas/imagem-escala.js';
+import { envioDaEscala } from '../saidas/envio-imagens.js';
 import { modoDeImpressao, montarImpressao } from '../saidas/impressao.js';
-import { textoDaSemana } from '../saidas/texto-whatsapp.js';
+import { textoDasSemanas } from '../saidas/texto-whatsapp.js';
 import { alerta, limparAvisos } from './avisos.js';
 import { abrirAjuste } from './ajuste.js';
 import { pedirCopia, salvarCopia } from './copia.js';
@@ -137,36 +135,30 @@ function saidas(ctx, s, entradas) {
   const botao = (id, texto, aoTocar, desabilitado = false) => el('button', { id, type: 'button', class: 'botao-secundario', disabled: desabilitado, click: aoTocar }, texto);
   const imagem = modoDeImpressao(ctx.aparelho) === 'imagem';
   const nome = ctx.dados.loja.nome || 'Loja';
-  const modelo = montarSemana(entradas, ctx.dados.escala.turnos, ctx.tela.semana, ctx.config);
-  const partes = imagem ? partirEmPartes(folhaDaSemana(nome, modelo, ctx.tela.semana, ctx.config)) : [];
-  let proxima = 0, reabrir = null; // proxima: a parte que o próximo toque envia; reabrir: o que o último "recusada" deixou
-  const rotulo = () => (partes.length > 1 ? `Imprimir parte ${proxima + 1} de ${partes.length}` : 'Imprimir');
-  const avancar = () => { proxima = (proxima + 1) % partes.length; imprimir.textContent = rotulo(); };
-  const abrir = el('button', { id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true, click: () => reabrir?.() }, ctx.config.textos.abrirParaImprimir);
-  const depois = (resposta, aoAbrir) => {
-    reabrir = resposta === 'recusada' ? aoAbrir : null;
-    abrir.hidden = resposta !== 'recusada';
+  // no atalho, as imagens começam a ser desenhadas já, para o toque compartilhar na hora
+  const [daEscala, doContador] = imagem && s.podeSair ? [false, true].map((c) => envioDaEscala(ctx.dados, c, ctx.config)) : [];
+  let recusado = null; // o envio que o aparelho não compartilhou, e o texto das imagens dele
+  const abrir = el('button', {
+    id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true,
+    click: async () => {
+      // as imagens podem não sair do desenho: sem isso o toque no botão não faria nada
+      if (recusado && !await recusado.envio.abrirParaImprimir(recusado.alt)) ctx.avisar('não foi possível preparar as imagens; tente de novo', 'erro');
+    },
+  }, ctx.config.textos.abrirParaImprimir);
+  const enviar = async (envio, alt) => {
+    const r = await envio.compartilhar();
+    recusado = r === 'recusada' ? { envio, alt } : null;
+    abrir.hidden = !recusado;
     if (abrir.hidden) return;
-    ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver a imagem e imprimir de lá.`, 'aviso');
+    ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver as imagens e imprimir de lá.`, 'aviso');
     abrir.focus();
   };
-  // a imagem pode não sair do desenho: sem isso o toque no botão não faria nada
-  const abrirImagem = async (...args) => {
-    if (await abrirParaImprimir(...args)) return true;
-    ctx.avisar('não foi possível preparar a imagem; tente de novo', 'erro');
-    return false;
+  const imprimir = botao('imprimir', 'Imprimir', () => (imagem ? enviar(daEscala, 'Escala pronta para imprimir') : imprimirNormal(ctx)), !s.podeSair);
+  const contador = botao('folha-contador', 'Folha para o contador', () => enviar(doContador, 'Folha para o contador e escala prontas para imprimir'), !s.podeSair);
+  const whatsapp = () => {
+    const modelos = Array.from({ length: ctx.config.limites.semanas }, (_, i) => montarSemana(entradas, ctx.dados.escala.turnos, i, ctx.config));
+    return enviarTexto(ctx, textoDasSemanas(nome, modelos, ctx.config));
   };
-  const imprimir = botao('imprimir', imagem ? rotulo() : 'Imprimir', async () => {
-    if (!imagem) return imprimirNormal(ctx);
-    const parte = partes[proxima];
-    const r = await compartilharFolha(parte);
-    if (r === 'compartilhada') avancar();
-    depois(r, async () => { if (await abrirImagem(parte) && partes[proxima] === parte) avancar(); });
-  }, !s.podeSair);
-  const contador = botao('folha-contador', 'Folha para o contador', async () => {
-    const c = folhaDoContador(ctx.dados, ctx.config);
-    depois(await compartilharFolhaDoContador(c), () => abrirImagem(c, desenharFolhaDoContador, 'Folha para o contador pronta para imprimir'));
-  }, !s.podeSair);
   return [
     el('h2', { id: 'saidas-titulo' }, 'Salvar e levar'),
     s.lembrarDeSalvarCopia && alerta('Salve uma cópia: a equipe como está agora ainda não foi guardada em arquivo.', 'info'),
@@ -180,7 +172,7 @@ function saidas(ctx, s, entradas) {
       imprimir,
       imagem && contador,
       imagem && abrir,
-      botao('whatsapp', 'WhatsApp', () => enviarTexto(ctx, textoDaSemana(nome, modelo, ctx.tela.semana, ctx.config)), !s.podeSair)),
+      botao('whatsapp', 'WhatsApp', whatsapp, !s.podeSair)),
     !s.podeSair && el('p', { id: 'saida-bloqueada' }, motivoDaSaidaBloqueada(ctx, s)),
   ];
 }

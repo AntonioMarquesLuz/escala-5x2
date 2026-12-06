@@ -24,6 +24,14 @@ export function prepararImagem() {
 const fonte = (ctx, px, peso) => { ctx.font = `${peso} ${px}px ${ctx.familia}`; };
 /** A medida de folha.js, `(texto, px, peso) => largura`, feita no canvas. */
 const medidaDo = (ctx) => (t, px, peso = 400) => { fonte(ctx, px, peso); return ctx.measureText(t).width; };
+const familiaDaFonte = () => getComputedStyle(document.documentElement).getPropertyValue('--fonte-texto').trim() || 'Sora, Arial, sans-serif';
+
+/** A medida do desenho, para partirEmPartes dividir a folha com a mesma régua (a aproximada às vezes mede menos). */
+export function medidaDaImagem() {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.familia = familiaDaFonte();
+  return medidaDo(ctx);
+}
 
 /** Uma linha com o meio das maiúsculas em `y`. Se não couber na largura, a letra encolhe até caber, nunca abaixo de FONTE_MIN_PX; nada é cortado. */
 function escrever(ctx, t, x, y, { px = FONTE_MIN_PX, peso = 400, alinhar = 'center', largura = Infinity } = {}) {
@@ -55,7 +63,7 @@ function prepararFolha(canvas) {
   canvas.width = LARGURA; canvas.height = ALTURA;
   const ctx = canvas.getContext('2d');
   const raiz = getComputedStyle(document.documentElement);
-  ctx.familia = raiz.getPropertyValue('--fonte-texto').trim() || 'Sora, Arial, sans-serif';
+  ctx.familia = familiaDaFonte();
   ctx.cinza = raiz.getPropertyValue('--impressao-cinza').trim() || 'dimgray';
   ctx.tracejado = raiz.getPropertyValue('--impressao-tracejado').trim() || 'darkgray';
   ctx.fillStyle = raiz.getPropertyValue('--cor-neutro-0').trim() || '#fff';
