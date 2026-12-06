@@ -17,9 +17,9 @@ export const ASSINATURA = 'Taina Estenio — Gestão, Comunicação & Vendas';
 // Colunas da tabela, em pixels da imagem: 254 + 7 × 261 + 100 = 2181, a largura entre as margens.
 export const COL = { nome: 254, ciente: 100, dia: 261 };
 // Largura útil do texto dentro de cada tipo de célula (folga lateral de 10 px na pessoa, 4 px em cada lado no dia).
-const LARGURA_NOME = COL.nome - 20, LARGURA_DIA = COL.dia - 8, LARGURA_NOTURNO = 7 * COL.dia - 20;
+export const LARGURA_NOME = COL.nome - 20, LARGURA_DIA = COL.dia - 8, LARGURA_NOTURNO = 7 * COL.dia - 20;
 // O topo é centralizado: deixa espaço dos dois lados para o quadro "parte n de m".
-const LARGURA_TOPO = LARGURA - 2 * MARGEM - 2 * 260;
+export const LARGURA_TOPO = LARGURA - 2 * MARGEM - 2 * 260;
 // Tamanhos de letra em pixels. Nome da loja e nome da pessoa encolhem até FONTE_MIN_PX antes de passar de 2 linhas.
 export const TAM = { loja: 44, subtitulo: 28, nome: 26 };
 const MAX_LINHAS = 2, PESO_TITULO = 600;
@@ -27,12 +27,9 @@ const MAX_LINHAS = 2, PESO_TITULO = 600;
 // Alturas em pixels da imagem. O desenho usa exatamente estas.
 const CABECALHO = 104, // dia, data e a etiqueta FERIADO
   MIN_PESSOA = 68, MAX_PESSOA = 110, // célula de trabalho: horário e almoço
-  RESPIRO_DA_PESSOA = 8, RESPIRO_NOTURNO = 12, RESPIRO_TOTAL = 16,
-  ESPACO_DO_RODAPE = 24, RODAPE = 96;
+  RESPIRO_DA_PESSOA = 8, RESPIRO_NOTURNO = 12, RESPIRO_TOTAL = 16;
+export const ESPACO_DO_RODAPE = 24, RODAPE = 96;
 const DISPONIVEL = ALTURA - 2 * MARGEM;
-
-// Medidas do desenho antigo, que imagem-escala.js ainda usa até passar para as medidas acima.
-export const H = { cabecalho: 100, espaco: 16, cabecalhoTabela: 64, pessoa: 68, noturno: 32, resumo: 44, lista: 64, rodape: 94 };
 
 /** Distância entre duas linhas de base de um texto desse tamanho. */
 export const entrelinha = (px) => Math.round(px * 1.2);
@@ -59,10 +56,13 @@ export function ajustarEmLinhas(texto, largura, medir, { de, ate = FONTE_MIN_PX,
 }
 
 const NBSP = '\u00A0';
-/** "A, B, C" quebrado entre um nome e outro (o nome com sobrenome não se parte), com a vírgula no fim da linha. */
+/** "A, B, C" quebrado entre um nome e outro, com a vírgula no fim da linha; o nome só se parte (entre palavras) se não couber sozinho. */
 export function linhasDaLista(texto, largura, px, medir = larguraAproximada) {
   const unidos = texto.split(', ').map((n) => n.replaceAll(' ', NBSP)).join(', ');
-  return linhasDoTexto(unidos, largura, px, medir).map((l) => l.replaceAll(NBSP, ' '));
+  return linhasDoTexto(unidos, largura, px, medir).flatMap((l) => {
+    const linha = l.replaceAll(NBSP, ' ');
+    return medir(linha, px) > largura ? linhasDoTexto(linha, largura, px, medir) : [linha];
+  });
 }
 
 export const linhasDaLoja = (loja, medir = larguraAproximada) =>
@@ -72,7 +72,8 @@ export const linhasDoNome = (nome, medir = larguraAproximada) =>
 export const linhasDaFuncao = (funcao, medir = larguraAproximada) => linhasDoTexto(funcao, LARGURA_NOME, FONTE_MIN_PX, medir);
 export const linhasDoNoturno = (texto, medir = larguraAproximada) => linhasDoTexto(texto, LARGURA_NOTURNO, FONTE_MIN_PX, medir);
 
-const alturaDoTopo = (loja, medir) => {
+/** Loja em 1 ou 2 linhas, a linha da semana (ou o título) e o respiro antes da tabela. */
+export const alturaDoTopo = (loja, medir = larguraAproximada) => {
   const { tamanho, linhas } = linhasDaLoja(loja, medir);
   return linhas.length * entrelinha(tamanho) + entrelinha(TAM.subtitulo) + 24;
 };

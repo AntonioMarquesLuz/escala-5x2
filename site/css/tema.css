@@ -164,6 +164,8 @@
   /* ---------- 10. IMPRESSÃO ---------- */
   --impressao-tinta: #000000;
   --impressao-papel: #FFFFFF;
+  --impressao-cinza: #6B6B6B;      /* FOLGA e NÃO PODE na folha; no papel, retícula */
+  --impressao-tracejado: #9A9A9A;  /* separa a conta da hora noturna dos horários */
   --impressao-texto: 10pt;
   --impressao-texto-pequeno: 8pt;
   --impressao-titulo: 14pt;

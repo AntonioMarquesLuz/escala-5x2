@@ -1,151 +1,173 @@
 // Desenha a folha num canvas 2D (A4 deitado, 200 pontos por polegada) e a entrega ao aparelho.
-// As medidas vêm de folha.js, as mesmas da conta de quantas pessoas cabem.
-import { LARGURA, ALTURA, MARGEM, FONTE_MIN_PX, H } from './folha.js';
+// Alturas e quebras de linha vêm de folha.js, medidas no próprio canvas: o que a conta diz que cabe é o que se desenha.
+import {
+  LARGURA, ALTURA, MARGEM, FONTE_MIN_PX, COL, TAM, LARGURA_TOPO, LARGURA_NOME, LARGURA_DIA, LARGURA_NOTURNO, RODAPE, ESPACO_DO_RODAPE,
+  entrelinha, alturaDoTopo, alturasFixas, alturasDasLinhas, linhasDaLoja, linhasDoNome, linhasDaFuncao, linhasDoNoturno, linhasDaLista,
+} from './folha.js';
 import { partesDaFolhaDoContador } from './folha-contador.js';
 
-const LOGO = new URL('../../marca/logo-nome-escuro.svg', import.meta.url).href;
-const LOGO_ALTURA = 79; // 10 mm a 200 pontos por polegada (DESIGN §7)
-const COL_NOME = 230, COL_CIENTE = 130, DIAS = 7;
-const COL_DIA = (LARGURA - 2 * MARGEM - COL_NOME - COL_CIENTE) / DIAS;
-const TINTA = '#000', LINHA = 2;
+const TINTA = '#000', LINHA = 2, LINHA_GROSSA = 5;
+// Letra em pixels (8 pt = 23 px), na proporção do mockup aprovado; nome, loja e linha da semana seguem TAM, de folha.js.
+const PX = { rotulo: 25, dia: 30, data: 24, hora: 33, numero: 29, parte: 25, rodape: 25 };
+const NEGRITO = 600, FORTE = 700;
+const TRACO_DO_RESPONSAVEL = 551; // 70 mm
 
-let logo = null; // imagem pronta, ou null se não carregou
 let preparando = null;
 
-/** Carrega a Sora e o logo na partida, para o toque não esperar nada. */
+/** Carrega a Sora na partida, para o toque não esperar nada. */
 export function prepararImagem() {
-  preparando ??= Promise.all([
-    document.fonts.load('600 26px Sora'), document.fonts.load('400 24px Sora'),
-    new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => { logo = img; resolve(); };
-      img.onerror = () => resolve(); // sem logo, o cabeçalho escreve o nome da marca
-      img.src = LOGO;
-    }),
-  ]).then(() => {}).catch(() => {});
+  preparando ??= Promise.all([document.fonts.load('600 26px Sora'), document.fonts.load('400 24px Sora')]).then(() => {}).catch(() => {});
   return preparando;
 }
 
-/** Texto que cabe na largura: encolhe até a letra mínima e, se ainda não couber, corta com reticências. */
-function encaixar(ctx, texto, largura, tamanho, peso) {
-  let t = tamanho;
-  for (; t > FONTE_MIN_PX; t--) { ctx.font = `${peso} ${t}px ${ctx.familia}`; if (ctx.measureText(texto).width <= largura) return texto; }
-  ctx.font = `${peso} ${FONTE_MIN_PX}px ${ctx.familia}`;
-  if (ctx.measureText(texto).width <= largura) return texto;
-  while (texto.length > 1 && ctx.measureText(texto + '…').width > largura) texto = texto.slice(0, -1);
-  return texto + '…';
-}
+const fonte = (ctx, px, peso) => { ctx.font = `${peso} ${px}px ${ctx.familia}`; };
+/** A medida de folha.js, `(texto, px, peso) => largura`, feita no canvas. */
+const medidaDo = (ctx) => (t, px, peso = 400) => { fonte(ctx, px, peso); return ctx.measureText(t).width; };
 
-/** "A, B, C" em até duas linhas, quebrando entre um nome e outro; o que a segunda linha não comportar `texto` termina com "…". */
-export function emDuasLinhas(ctx, t, largura) {
-  ctx.font = `400 ${FONTE_MIN_PX}px ${ctx.familia}`;
-  if (ctx.measureText(t).width <= largura) return [t];
-  const nomes = t.split(', ');
-  let n = 1;
-  while (n < nomes.length - 1 && ctx.measureText(`${nomes.slice(0, n + 1).join(', ')},`).width <= largura) n++;
-  return [`${nomes.slice(0, n).join(', ')},`, nomes.slice(n).join(', ')];
-}
-
-function texto(ctx, t, x, y, { largura, tamanho = FONTE_MIN_PX, peso = 400, alinhar = 'left' }) {
+/** Uma linha com o meio das maiúsculas em `y`. Se não couber na largura, a letra encolhe até caber, nunca abaixo de FONTE_MIN_PX; nada é cortado. */
+function escrever(ctx, t, x, y, { px = FONTE_MIN_PX, peso = 400, alinhar = 'center', largura = Infinity } = {}) {
+  fonte(ctx, px, peso);
+  while (px > FONTE_MIN_PX && ctx.measureText(t).width > largura) fonte(ctx, --px, peso);
   ctx.textAlign = alinhar;
-  ctx.fillText(largura ? encaixar(ctx, t, largura, tamanho, peso) : (ctx.font = `${peso} ${tamanho}px ${ctx.familia}`, t), x, y);
+  ctx.fillText(t, x, y + 0.35 * px);
+  return ctx.measureText(t).width;
 }
 
-/** Prepara o canvas e desenha o cabeçalho: logo (ou o nome da marca), loja, segunda linha e "parte n de m". */
-function prepararFolha(canvas, loja, segundaLinha, parte) {
+/** Linhas `{ t, px, peso }` umas sob as outras, cada uma na entrelinha do seu tamanho, centralizadas em (x, meio). Devolve o meio de cada uma. */
+function empilhar(ctx, x, meio, linhas, largura) {
+  let y = meio - linhas.reduce((s, l) => s + entrelinha(l.px ?? FONTE_MIN_PX), 0) / 2;
+  return linhas.map((l) => {
+    const h = entrelinha(l.px ?? FONTE_MIN_PX), centro = y + h / 2;
+    escrever(ctx, l.t, x, centro, { ...l, largura });
+    y += h;
+    return centro;
+  });
+}
+
+function traco(ctx, x0, y0, x1, y1, largura = LINHA) {
+  ctx.lineWidth = largura;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+}
+
+/** Canvas do tamanho da folha, papel branco e tinta preta. */
+function prepararFolha(canvas) {
   canvas.width = LARGURA; canvas.height = ALTURA;
   const ctx = canvas.getContext('2d');
   const raiz = getComputedStyle(document.documentElement);
   ctx.familia = raiz.getPropertyValue('--fonte-texto').trim() || 'Sora, Arial, sans-serif';
+  ctx.cinza = raiz.getPropertyValue('--impressao-cinza').trim() || 'dimgray';
+  ctx.tracejado = raiz.getPropertyValue('--impressao-tracejado').trim() || 'darkgray';
   ctx.fillStyle = raiz.getPropertyValue('--cor-neutro-0').trim() || '#fff';
   ctx.fillRect(0, 0, LARGURA, ALTURA);
   ctx.fillStyle = ctx.strokeStyle = TINTA; ctx.lineWidth = LINHA; ctx.textBaseline = 'alphabetic';
-
-  const direita = LARGURA - MARGEM;
-  let x = MARGEM;
-  if (logo) {
-    const largura = Math.round(LOGO_ALTURA * logo.naturalWidth / logo.naturalHeight);
-    ctx.drawImage(logo, MARGEM, MARGEM, largura, LOGO_ALTURA);
-    x += largura + 30;
-  } else {
-    texto(ctx, 'taina estenio', MARGEM, MARGEM + 52, { tamanho: 40, peso: 600 });
-    x += 300;
-  }
-  texto(ctx, loja, x, MARGEM + 40, { tamanho: 40, peso: 600, largura: direita - x - 300 });
-  texto(ctx, segundaLinha, x, MARGEM + 84, { tamanho: 28, largura: direita - x - 300 });
-  if (parte) texto(ctx, `parte ${parte.n} de ${parte.de}`, direita, MARGEM + 40, { tamanho: 32, peso: 600, alinhar: 'right' });
   return ctx;
 }
 
-/** As duas últimas linhas do pé: aviso e assinatura, rente à margem de baixo. */
-function avisoEAssinatura(ctx, rodape) {
-  const yr = ALTURA - MARGEM - H.rodape, largura = LARGURA - 2 * MARGEM;
-  texto(ctx, rodape.aviso, MARGEM, yr + 58, { largura });
-  texto(ctx, rodape.assinatura, MARGEM, yr + 90, { largura });
+/** Topo centralizado, sem logo: loja em até 2 linhas; abaixo, o título em negrito e o resto ao lado; "parte n de m" num quadro à direita. */
+function topo(ctx, medir, loja, titulo, resto, parte) {
+  const { tamanho, linhas } = linhasDaLoja(loja, medir);
+  let y = MARGEM;
+  for (const l of linhas) {
+    escrever(ctx, l, LARGURA / 2, y + entrelinha(tamanho) / 2, { px: tamanho, peso: NEGRITO, largura: LARGURA_TOPO });
+    y += entrelinha(tamanho);
+  }
+  const meio = y + entrelinha(TAM.subtitulo) / 2, px = TAM.subtitulo;
+  const wt = medir(titulo, px, NEGRITO), x = (LARGURA - wt - (resto ? medir(resto, px) : 0)) / 2;
+  escrever(ctx, titulo, x, meio, { px, peso: NEGRITO, alinhar: 'left' });
+  if (resto) escrever(ctx, resto, x + wt, meio, { px, alinhar: 'left' });
+  if (!parte) return;
+  const t = `parte ${parte.n} de ${parte.de}`, folga = 12, h = 44, w = medir(t, PX.parte, NEGRITO) + 2 * folga;
+  ctx.lineWidth = LINHA; ctx.strokeRect(LARGURA - MARGEM - w, MARGEM, w, h);
+  escrever(ctx, t, LARGURA - MARGEM - folga, MARGEM + h / 2, { px: PX.parte, peso: NEGRITO, alinhar: 'right' });
+}
+
+/** Pé, rente à margem de baixo: "Responsável" e "Vigência" (só na escala); abaixo, menores, o aviso e o crédito. */
+function rodape(ctx, { responsavel, vigencia, aviso, assinatura }) {
+  const y = ALTURA - MARGEM - RODAPE, metade = (LARGURA - 2 * MARGEM) / 2, direita = LARGURA - MARGEM;
+  if (vigencia) {
+    const xr = MARGEM + escrever(ctx, 'Responsável: ', MARGEM, y + 30, { px: PX.rodape, alinhar: 'left' });
+    if (responsavel) escrever(ctx, responsavel, xr, y + 30, { px: PX.rodape, alinhar: 'left', largura: metade - (xr - MARGEM) - 30 });
+    else traco(ctx, xr, y + 41, xr + TRACO_DO_RESPONSAVEL, y + 41);
+    escrever(ctx, vigencia, direita, y + 30, { px: PX.rodape, alinhar: 'right', largura: metade - 30 });
+  }
+  escrever(ctx, aviso, MARGEM, y + 76, { alinhar: 'left', largura: metade - 30 });
+  escrever(ctx, assinatura, direita, y + 76, { alinhar: 'right', largura: metade - 30 });
 }
 
 /** @param {HTMLCanvasElement} canvas @param {import('./folha.js').Folha} folha */
 export function desenharFolha(canvas, folha) {
-  const ctx = prepararFolha(canvas, folha.loja, `${folha.titulo} · ${folha.periodo}`, folha.parte);
-  const direita = LARGURA - MARGEM;
+  const ctx = prepararFolha(canvas), medir = medidaDo(ctx);
+  const fixas = alturasFixas(folha, medir), alturas = alturasDasLinhas(folha, medir);
+  topo(ctx, medir, folha.loja, folha.titulo, ` · ${folha.periodo}`, folha.parte);
 
-  // tabela: coluna de nomes, 7 dias, "Ciente"
-  const xs = [MARGEM, MARGEM + COL_NOME];
-  for (let d = 1; d <= DIAS; d++) xs.push(xs[1] + d * COL_DIA);
-  xs.push(direita); // xs[8] = início do "Ciente"
-  const largura = direita - MARGEM;
-  let y = MARGEM + H.cabecalho + H.espaco;
-  const linhaH = (yy) => { ctx.beginPath(); ctx.moveTo(MARGEM, yy); ctx.lineTo(direita, yy); ctx.stroke(); };
-  const coluna = (xx, y0, y1) => { ctx.beginPath(); ctx.moveTo(xx, y0); ctx.lineTo(xx, y1); ctx.stroke(); };
-  const meio = (d) => xs[1] + (d + 0.5) * COL_DIA;
-  const emDia = COL_DIA - 8;
+  // colunas: pessoa, 7 dias, "Ciente"; xs[8] é o início do "Ciente"
+  const direita = LARGURA - MARGEM, xs = [MARGEM];
+  for (const w of [COL.nome, ...Array(7).fill(COL.dia), COL.ciente]) xs.push(xs.at(-1) + w);
+  const meio = (d) => xs[1] + (d + 0.5) * COL.dia, xNome = MARGEM + COL.nome / 2, xCiente = xs[8] + COL.ciente / 2;
+  const linhaH = (y, largura) => traco(ctx, MARGEM, y, direita, y, largura);
+  const comGrade = []; // faixas com a grade entre os dias; a sublinha da hora noturna fica sem
 
-  const topoTabela = y;
-  const trechos = []; // trechos da grade vertical; a linha de hora noturna fica sem
+  const topoDaTabela = MARGEM + fixas.topo;
+  let y = topoDaTabela;
   linhaH(y);
-  texto(ctx, 'Pessoa', MARGEM + 10, y + 40, { tamanho: 26, peso: 600, largura: COL_NOME - 20 });
+  const meioDoCabecalho = y + fixas.cabecalho / 2;
+  escrever(ctx, 'Pessoa', xNome, meioDoCabecalho, { px: PX.rotulo, peso: NEGRITO, largura: LARGURA_NOME });
+  escrever(ctx, 'Ciente', xCiente, meioDoCabecalho, { px: PX.rotulo, peso: NEGRITO, largura: COL.ciente - 8 });
   folha.colunas.forEach((c, d) => {
-    texto(ctx, `${c.dia} ${c.data}`, meio(d), y + 28, { tamanho: 26, peso: 600, alinhar: 'center', largura: emDia });
-    if (c.feriado) texto(ctx, 'feriado', meio(d), y + 56, { tamanho: FONTE_MIN_PX, peso: 600, alinhar: 'center' });
+    const pilha = [{ t: c.dia, px: PX.dia, peso: FORTE }, { t: c.data, px: PX.data }];
+    if (c.feriado) pilha.push({ t: 'FERIADO', peso: NEGRITO });
+    const centros = empilhar(ctx, meio(d), meioDoCabecalho, pilha, LARGURA_DIA);
+    if (!c.feriado) return;
+    const w = medir('FERIADO', FONTE_MIN_PX, NEGRITO) + 16, h = entrelinha(FONTE_MIN_PX);
+    ctx.lineWidth = LINHA; ctx.strokeRect(meio(d) - w / 2, centros[2] - h / 2, w, h);
   });
-  texto(ctx, 'Ciente', xs[8] + COL_CIENTE / 2, y + 40, { tamanho: 26, peso: 600, alinhar: 'center' });
-  trechos.push([y, y + H.cabecalhoTabela]); y += H.cabecalhoTabela; linhaH(y);
+  comGrade.push([y, y + fixas.cabecalho]); y += fixas.cabecalho;
 
-  for (const l of folha.linhas) {
-    texto(ctx, l.nome, MARGEM + 10, y + 30, { tamanho: 26, peso: 600, largura: COL_NOME - 20 });
-    texto(ctx, l.funcao, MARGEM + 10, y + 58, { largura: COL_NOME - 20 });
-    l.celulas.forEach((linhas, d) => {
-      const base = linhas.length === 1 ? y + 44 : y + 30;
-      linhas.forEach((t, i) => texto(ctx, t, meio(d), base + i * 28, { alinhar: 'center', largura: emDia, tamanho: i ? FONTE_MIN_PX : 26 }));
+  folha.linhas.forEach((l, i) => {
+    linhaH(y, i ? LINHA : LINHA_GROSSA);
+    const { principal, sub } = alturas[i], meioDaLinha = y + principal / 2;
+    // com a linha baixa (15 pessoas), o horário diminui para deixar 3 px de ar em cima e embaixo da célula
+    const hora = Math.min(PX.hora, Math.floor((principal - entrelinha(FONTE_MIN_PX) - 6) / 1.2));
+    // nome e função no meio da faixa inteira da pessoa (com a sublinha noturna, se houver)
+    const nome = linhasDoNome(l.nome, medir);
+    empilhar(ctx, xNome, y + (principal + sub) / 2, [
+      ...nome.linhas.map((t) => ({ t, px: nome.tamanho, peso: NEGRITO })), ...linhasDaFuncao(l.funcao, medir).map((t) => ({ t })),
+    ], LARGURA_NOME);
+    l.celulas.forEach((celula, d) => {
+      // horário começa com dígito; o resto é rótulo (Folga, Não pode, Sem turno)
+      if (/^\d/.test(celula[0])) {
+        empilhar(ctx, meio(d), meioDaLinha, [{ t: celula[0], px: hora, peso: FORTE }, ...celula.slice(1).map((t) => ({ t }))], LARGURA_DIA);
+        return;
+      }
+      ctx.fillStyle = ctx.cinza; ctx.letterSpacing = '5px';
+      escrever(ctx, celula[0].toUpperCase(), meio(d), meioDaLinha, { peso: NEGRITO, largura: LARGURA_DIA });
+      ctx.fillStyle = TINTA; ctx.letterSpacing = '0px';
     });
-    trechos.push([y, y + H.pessoa]); y += H.pessoa;
-    if (l.noturno) { texto(ctx, l.noturno, MARGEM + 10, y + 23, { largura: largura - 20 }); y += H.noturno; }
-    linhaH(y);
-  }
+    comGrade.push([y, y + principal]); y += principal;
+    if (!l.noturno) return;
+    ctx.strokeStyle = ctx.tracejado; ctx.setLineDash([8, 6]);
+    traco(ctx, xs[1], y, xs[8], y);
+    ctx.strokeStyle = TINTA; ctx.setLineDash([]);
+    empilhar(ctx, (xs[1] + xs[8]) / 2, y + sub / 2, linhasDoNoturno(l.noturno, medir).map((t) => ({ t })), LARGURA_NOTURNO);
+    y += sub;
+  });
 
-  const resumo = [['Trabalhando', folha.trabalhando.map(String), false], ['Abre', folha.abre, true], ['Fecha', folha.fecha, true]];
-  for (const [rotulo, valores, lista] of resumo) {
-    texto(ctx, rotulo, MARGEM + 10, y + (lista ? 41 : 31), { tamanho: 26, peso: 600, largura: COL_NOME - 20 });
-    valores.forEach((v, d) => {
-      if (!lista) return texto(ctx, v, meio(d), y + 31, { alinhar: 'center', largura: emDia, peso: 600 });
-      const linhas = emDuasLinhas(ctx, v, emDia);
-      return linhas.forEach((t, i) => texto(ctx, t, meio(d), linhas.length === 1 ? y + 40 : y + 27 + i * 26, { alinhar: 'center', largura: emDia }));
-    });
-    const altura = lista ? H.lista : H.resumo;
-    trechos.push([y, y + altura]); y += altura; linhaH(y);
-  }
-  for (const [y0, y1] of trechos) xs.forEach((xx) => coluna(xx, y0, y1));
-  coluna(MARGEM, topoTabela, y); coluna(direita, topoTabela, y);
+  const lista = (valores) => valores.map((v) => linhasDaLista(v, LARGURA_DIA, FONTE_MIN_PX, medir).map((t) => ({ t })));
+  const totais = [
+    ['Trabalhando', fixas.trabalhando, folha.trabalhando.map((n) => [{ t: String(n), px: PX.numero, peso: FORTE }])],
+    ['Abre', fixas.abre, lista(folha.abre)], ['Fecha', fixas.fecha, lista(folha.fecha)],
+  ];
+  totais.forEach(([rotulo, altura, pilhas], i) => {
+    linhaH(y, i ? LINHA : LINHA_GROSSA);
+    escrever(ctx, rotulo, xNome, y + altura / 2, { px: PX.rotulo, peso: NEGRITO, largura: LARGURA_NOME });
+    pilhas.forEach((p, d) => empilhar(ctx, meio(d), y + altura / 2, p, LARGURA_DIA));
+    comGrade.push([y, y + altura]); y += altura;
+  });
+  linhaH(y);
+  for (const [y0, y1] of comGrade) xs.slice(2, 8).forEach((x) => traco(ctx, x, y0, x, y1));
+  for (const x of [xs[0], xs[1], xs[8], xs[9]]) traco(ctx, x, topoDaTabela, x, y);
 
-  // pé da folha, rente à margem de baixo
-  const yr = ALTURA - MARGEM - H.rodape;
-  const metade = largura / 2;
-  texto(ctx, 'Responsável:', MARGEM, yr + 26, {});
-  const xr = MARGEM + ctx.measureText('Responsável: ').width;
-  if (folha.rodape.responsavel) texto(ctx, folha.rodape.responsavel, xr, yr + 26, { largura: metade - (xr - MARGEM) - 30 });
-  else { ctx.beginPath(); ctx.moveTo(xr, yr + 28); ctx.lineTo(MARGEM + metade - 30, yr + 28); ctx.stroke(); }
-  texto(ctx, folha.rodape.vigencia, MARGEM + metade, yr + 26, { largura: metade });
-  avisoEAssinatura(ctx, folha.rodape);
+  rodape(ctx, folha.rodape);
 }
 
 const GAP_COLUNAS = 80, ENTRELINHA = 38, ANTES_DO_TITULO = 20, RECUO = 24, PASSO_DA_PAUTA = 56;
@@ -164,15 +186,16 @@ function quebrar(ctx, t, largura) {
 
 /** @param {HTMLCanvasElement} canvas @param {ReturnType<typeof import('./folha-contador.js').folhaDoContador>} folha */
 export function desenharFolhaDoContador(canvas, folha) {
-  const ctx = prepararFolha(canvas, folha.loja, folha.titulo, null);
+  const ctx = prepararFolha(canvas), medir = medidaDo(ctx);
+  topo(ctx, medir, folha.loja, folha.titulo, '', null);
   const largura = (LARGURA - 2 * MARGEM - GAP_COLUNAS) / 2;
-  const topo = MARGEM + H.cabecalho + H.espaco, fundo = ALTURA - MARGEM - H.rodape - H.espaco;
-  let coluna = 0, y = null; // y: linha de base anterior; null no alto da coluna
+  const alto = MARGEM + alturaDoTopo(folha.loja, medir), fundo = ALTURA - MARGEM - RODAPE - ESPACO_DO_RODAPE;
+  let coluna = 0, y = null; // y: meio da linha anterior; null no alto da coluna
   const x = () => MARGEM + coluna * (largura + GAP_COLUNAS);
-  // linha de base da próxima linha, ou null quando as duas colunas acabaram; "reserva" é o espaço pedido para o que vem logo abaixo
+  // meio da próxima linha, ou null quando as duas colunas acabaram; "reserva" é o espaço pedido para o que vem logo abaixo
   const descer = (passo, reserva = 0) => {
-    let b = y === null ? topo + 28 : y + passo;
-    if (b + reserva > fundo && y !== null) { coluna++; y = null; b = topo + 28; }
+    let b = y === null ? alto + ENTRELINHA / 2 : y + passo;
+    if (b + reserva > fundo && y !== null) { coluna++; y = null; b = alto + ENTRELINHA / 2; }
     // shortcut: o que passa das duas colunas não é desenhado (só com dezenas de faixas de pico); a folha impressa mostra tudo
     if (coluna > 1) return null;
     return (y = b);
@@ -181,23 +204,23 @@ export function desenharFolhaDoContador(canvas, folha) {
   for (const parte of partesDaFolhaDoContador(folha)) {
     // o título não fica sozinho no pé da coluna: desce junto com a primeira linha (ou a primeira pauta)
     const b = descer(ENTRELINHA + (y === null ? 0 : ANTES_DO_TITULO), parte.linhas.length > 0 ? ENTRELINHA : PASSO_DA_PAUTA);
-    if (b === null) return avisoEAssinatura(ctx, folha.rodape);
-    texto(ctx, parte.titulo, x(), b, { tamanho: 28, peso: 600, largura });
+    if (b === null) return rodape(ctx, folha.rodape);
+    escrever(ctx, parte.titulo, x(), b, { px: TAM.subtitulo, peso: NEGRITO, alinhar: 'left', largura });
     for (const linha of parte.linhas) {
-      ctx.font = `400 26px ${ctx.familia}`;
+      fonte(ctx, 26, 400);
       for (const [i, pedaco] of quebrar(ctx, linha, largura).entries()) {
         const bl = descer(ENTRELINHA);
-        if (bl === null) return avisoEAssinatura(ctx, folha.rodape);
-        texto(ctx, pedaco, x() + (i ? RECUO : 0), bl, { tamanho: 26, largura: largura - (i ? RECUO : 0) });
+        if (bl === null) return rodape(ctx, folha.rodape);
+        escrever(ctx, pedaco, x() + (i ? RECUO : 0), bl, { px: 26, alinhar: 'left', largura: largura - (i ? RECUO : 0) });
       }
     }
     for (let i = 0; i < parte.emBranco; i++) {
       const bl = descer(PASSO_DA_PAUTA);
-      if (bl === null) return avisoEAssinatura(ctx, folha.rodape);
-      ctx.beginPath(); ctx.moveTo(x(), bl); ctx.lineTo(x() + largura, bl); ctx.stroke();
+      if (bl === null) return rodape(ctx, folha.rodape);
+      traco(ctx, x(), bl, x() + largura, bl);
     }
   }
-  avisoEAssinatura(ctx, folha.rodape);
+  rodape(ctx, folha.rodape);
 }
 
 /** Desenha e entrega o PNG. Deve ser chamado dentro do toque. */
