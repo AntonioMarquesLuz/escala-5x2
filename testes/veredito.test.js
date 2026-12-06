@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fraseDeDecisao } from '../site/js/motor/veredito.js';
+import { contaDaSemana, fraseDeDecisao } from '../site/js/motor/veredito.js';
 
 for (const [min, frase] of [
   [0,    'sua equipe cobre o horário'],
@@ -16,3 +16,9 @@ for (const [min, frase] of [
   [4200, 'faltam 70h por semana: equivale a 1,8 pessoa em tempo integral'],
   [6000, 'faltam 100h por semana: equivale a 2,5 pessoas em tempo integral'],
 ]) test(`${min} min por semana`, () => assert.equal(fraseDeDecisao(min), frase));
+
+test('a conta da semana: pede, cabe e falta', () => {
+  const horas = { pedidoMin: 3240, cobertoMin: 2400, faltaMin: 840 };
+  assert.equal(contaDaSemana(horas, 3), 'A loja pede 54h por semana; com 3 pessoas cabem 40h; faltam 14h.');
+  assert.equal(contaDaSemana(horas, 1), 'A loja pede 54h por semana; com 1 pessoa cabem 40h; faltam 14h.');
+});

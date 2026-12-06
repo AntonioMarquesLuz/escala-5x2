@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { entradas, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
 import { CONFIG } from '../site/js/config.js';
-import { textoDaFalta, textoDoAchado, textoDoErro, textoDoArredondamento } from '../site/js/tela/mensagens.js';
+import { textoDaFalta, textoDaFaltaDoDia, textoDoAchado, textoDoErro, textoDoArredondamento } from '../site/js/tela/mensagens.js';
 
 test('texto da falta de gente', () => {
   assert.equal(textoDaFalta({ inicio: 660, fim: 900, faltam: 1 }), 'Falta 1 pessoa das 11h às 15h');
@@ -102,4 +102,12 @@ test('erro de horário repetido de segunda a sexta sai uma vez só, quando o hor
   l.horarioPorDia = true;
   assert.equal(textoDosErrosDaLoja(l).split('; ').length, 5);
   assert.match(textoDosErrosDaLoja(l), /^Segunda: .*; Terça: /);
+});
+
+test('a falta do dia numa linha só: faixas separadas, encostadas juntas, da 1h', () => {
+  const f = (inicio, fim, faltam = 1) => ({ inicio, fim, faltam });
+  assert.equal(textoDaFaltaDoDia([f(420, 720), f(780, 1260, 2)]), 'Falta gente das 7h às 12h e das 13h às 21h');
+  assert.equal(textoDaFaltaDoDia([f(420, 720), f(720, 1260, 2)]), 'Falta gente das 7h às 21h');
+  assert.equal(textoDaFaltaDoDia([f(420, 480), f(540, 600), f(660, 720)]), 'Falta gente das 7h às 8h, das 9h às 10h e das 11h às 12h');
+  assert.equal(textoDaFaltaDoDia([f(60, 300)]), 'Falta gente da 1h às 5h');
 });

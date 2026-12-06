@@ -84,6 +84,11 @@ main > .alerta:first-child { margin-top: 0; }
   display: flex; align-items: flex-start; gap: var(--espaco-2); min-height: 0; margin-bottom: var(--espaco-2); padding: var(--espaco-2) var(--espaco-3);
   background: var(--cor-aviso-fundo); color: var(--cor-aviso-texto); border: 0; border-left: var(--borda-barra) solid var(--cor-aviso-realce);
 }
+details.faltas { margin: 0 0 var(--espaco-2); background: var(--cor-aviso-fundo); color: var(--cor-aviso-texto); border-left: var(--borda-barra) solid var(--cor-aviso-realce); }
+details.faltas > summary { display: flex; align-items: flex-start; gap: var(--espaco-2); min-height: var(--alvo-toque-min); padding: var(--espaco-2) var(--espaco-3); cursor: pointer; }
+details.faltas .ver-horario { display: block; text-decoration: underline; }
+details.faltas > ul { margin: 0; padding: 0 0 var(--espaco-2) var(--espaco-3); list-style: none; }
+details.faltas > ul > li, .cartao-dia details.faltas > ul > li { margin: 0; padding: var(--espaco-1) 0; background: transparent; border-left: 0; }
 .faltas .icone { flex: none; width: var(--tamanho-icone); height: var(--tamanho-icone); color: var(--cor-aviso-realce); }
 .resumo-semana dl { margin: 0 0 var(--espaco-3); }
 .resumo-semana dl > div { margin-bottom: var(--espaco-2); }

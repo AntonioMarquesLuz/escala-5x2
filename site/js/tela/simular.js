@@ -4,6 +4,7 @@ import { simulacaoDe, simular, validarSimulacao } from '../dados/simulacao.js';
 import { alerta } from './avisos.js';
 import { el, voltarAoInicio } from './dom.js';
 import { campoNumero, lerInteiro, marcarErro, montarFechaAlmoco, montarHorario, textoDoNumero } from './horario.js';
+import { contaDaSemana } from '../motor/veredito.js';
 import { textoDoErro } from './mensagens.js';
 import { montarVista } from './vista-escala.js';
 
@@ -20,13 +21,16 @@ function nosDoResultado(ctx) {
   if (erros.length > 0) return { veredito: [], exemplo: [ajuda('Corrija os campos marcados para ver o resultado.')] };
   const chave = JSON.stringify([ctx.simulacao, segundaPadrao(ctx.hoje())]);
   if (chave !== ultimo.chave) ultimo = { chave, resultado: simular(ctx.simulacao, ctx.hoje(), ctx.config) };
-  const { entradas, turnos, faltaMinPorSemana, frase } = ultimo.resultado;
+  const { entradas, turnos, faltaMinPorSemana, pedidoMinPorSemana, cobertoMinPorSemana, frase } = ultimo.resultado;
   return {
-    veredito: [alerta(frase, faltaMinPorSemana <= 0 ? 'sucesso' : 'aviso')],
+    veredito: [
+      alerta(frase, faltaMinPorSemana <= 0 ? 'sucesso' : 'aviso'),
+      faltaMinPorSemana > 0 && el('p', {}, contaDaSemana({ pedidoMin: pedidoMinPorSemana, cobertoMin: cobertoMinPorSemana, faltaMin: faltaMinPorSemana }, ctx.simulacao.equipe)),
+    ].filter(Boolean),
     exemplo: [
       ajuda(ctx.config.textos.domingoNaSimulacao),
       el('p', {}, 'Escala de exemplo, com “Pessoa 1”, “Pessoa 2”… no lugar dos nomes.'),
-      ...montarVista(ctx, entradas, turnos, { notaDoFeriado: true }),
+      ...montarVista(ctx, entradas, turnos, { notaDoFeriado: true, faltaNumaLinha: true }),
     ],
   };
 }
@@ -62,14 +66,14 @@ export function montar(ctx) {
   const erroPessoas = el('p', { id: 'sim-pessoas-erro', class: 'erro', role: 'alert' });
   const erroEquipe = el('p', { id: 'sim-equipe-erro', class: 'erro', role: 'alert' });
   const pessoas = campoNumero({
-    id: 'sim-pessoas', rotulo: 'Quantas pessoas precisam estar trabalhando ao mesmo tempo', valor: ctx.simulacao.pessoas, max: equipeMax,
+    id: 'sim-pessoas', rotulo: 'Quantas pessoas precisam estar na loja ao mesmo tempo', valor: ctx.simulacao.pessoas, max: equipeMax,
     aoMudar: (input) => {
       const n = lerInteiro(input.value, equipeMax);
       if (n === null) { input.value = ctx.simulacao.pessoas; erroPessoas.textContent = textoDoNumero(equipeMax); return; }
       erroPessoas.textContent = '';
       guardar({ pessoas: n });
     },
-  }, erroPessoas);
+  }, ajuda('em cada hora em que a loja está aberta. Exemplo: 1 vendedor, 1 no balcão e 1 no administrativo são 3'), erroPessoas);
 
   // Acima do limite a equipe é guardada, mas o campo fica marcado e não há resultado
   const marcarEquipe = (input, n) => {
@@ -98,7 +102,7 @@ export function montar(ctx) {
         aoMudar: (dias, horarioPorDia) => guardar({ dias, horarioPorDia }),
         antesDosDias: montarFechaAlmoco({ fechaAlmoco: ctx.simulacao.fechaAlmoco, config: ctx.config, aoMudar: (fechaAlmoco) => guardar({ fechaAlmoco }) }),
       }),
-      pessoas, equipe),
+      equipe, pessoas),
     el('section', { id: 'resultado' }, el('h2', {}, 'Resultado'), veredito, exemplo),
     el('section', { class: 'destaque' },
       el('h2', {}, 'Monte a escala com a sua equipe'),

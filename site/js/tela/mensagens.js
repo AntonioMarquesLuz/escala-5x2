@@ -16,6 +16,18 @@ export function textoDaFalta({ inicio, fim, faltam }) {
   return `${quem} ${antes(inicio, 'das', 'da')} ${hora(inicio)} ${antes(fim, 'às', 'à')} ${hora(fim)}`;
 }
 
+// Os horários em que falta gente num dia, numa linha só; faixas que se encostam viram uma.
+export function textoDaFaltaDoDia(faltas) {
+  const faixas = [];
+  for (const { inicio, fim } of [...faltas].sort((a, b) => a.inicio - b.inicio)) {
+    const ultima = faixas[faixas.length - 1];
+    if (ultima && ultima.fim >= inicio) ultima.fim = Math.max(ultima.fim, fim); else faixas.push({ inicio, fim });
+  }
+  const textos = faixas.map(({ inicio, fim }) => `${antes(inicio, 'das', 'da')} ${hora(inicio)} ${antes(fim, 'às', 'à')} ${hora(fim)}`);
+  const lista = textos.length < 2 ? textos.join('') : `${textos.slice(0, -1).join(', ')} e ${textos[textos.length - 1]}`;
+  return `Falta gente ${lista}`;
+}
+
 export function textoDoErro(erro, config = CONFIG) {
   const { almocoMin, almocoMaxMin, equipeMax } = config.limites;
   return {

@@ -61,7 +61,7 @@ export function instalarDom() {
   const doc = { activeElement: null };
   doc.body = new No('body', doc);
   Object.assign(doc, {
-    createElement: (t) => new No(t, doc),
+    createElement: (t) => new No(t, doc), createElementNS: (_, t) => new No(t, doc),
     getElementById: (id) => { for (const n of doc.body.todos()) if (n.id === id) return n; return null; },
   });
   globalThis.document = doc;

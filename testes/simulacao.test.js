@@ -19,6 +19,11 @@ test('loja com 1 pessoa: falta, com a frase de decisão', () => {
   const r = simular(sim('loja', 1), hoje);
   assert.ok(r.faltaMinPorSemana >= 14 * 60); assert.match(r.frase, /^faltam \S+ por semana: equivale a uma pessoa de meio período$/);
 });
+test('a simulação devolve o que a loja pede e o que cabe, por semana', () => {
+  const r = simular(sim('loja', 1), hoje);
+  assert.ok(r.pedidoMinPorSemana > 0);
+  assert.equal(r.pedidoMinPorSemana - r.cobertoMinPorSemana, r.faltaMinPorSemana);
+});
 test('equipe acima de 30 é recusada', () => assert.deepEqual(validarSimulacao(sim('loja', 31)), ['equipe-acima-do-limite']));
 test('leva o horário para a loja vazia e não toca em loja salva', () => {
   assert.equal(levarParaALoja(dadosVazios(), sim('padaria', 3)).loja.dias[0].abre, 360);

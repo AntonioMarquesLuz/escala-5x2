@@ -3,7 +3,7 @@
 import { montarSemana, ROTULOS } from '../motor/apresentacao.js';
 import { formatarMinutos } from '../motor/tempo.js';
 import { el, icone } from './dom.js';
-import { corpoDoAchado, textoDaFalta } from './mensagens.js';
+import { corpoDoAchado, textoDaFalta, textoDaFaltaDoDia } from './mensagens.js';
 
 const juntar = (lista) => (lista.length < 2 ? lista.join('') : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -99,7 +99,13 @@ function linhaDoCartao(l, d, aoTocarNoDia, erros) {
     : el('div', { class: 'linha' }, ...conteudo);
 }
 
-function cartaoDoDia(d, i, aoTocarNoDia, marcas, config) {
+// A falta do dia numa linha, com a lista por horário atrás do "Ver por horário" (<details> abre por toque e por teclado)
+const faltasEmUmaLinha = (faltas, prefixo = '') => el('details', { class: 'faltas' },
+  el('summary', {}, icone('aviso'),
+    el('span', {}, `${prefixo}${textoDaFaltaDoDia(faltas)}`, el('span', { class: 'ver-horario' }, 'Ver por horário'))),
+  el('ul', {}, faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f)))));
+
+function cartaoDoDia(d, i, aoTocarNoDia, marcas, config, faltaNumaLinha) {
   return el('section', { class: marcas.dias[i] > 0 ? 'cartao-dia com-erro' : 'cartao-dia', role: 'tabpanel', id: 'painel-dia', 'aria-labelledby': `aba-${i}` },
     el('h3', {}, diaPorExtenso(d), d.feriado && ' · feriado'),
     el('p', { class: 'resumo' }, `${d.trabalhando} de ${d.linhas.length} ${d.trabalhando === 1 ? 'trabalha' : 'trabalham'}`),
@@ -109,15 +115,16 @@ function cartaoDoDia(d, i, aoTocarNoDia, marcas, config) {
         linhaDoCartao(l, d, aoTocarNoDia, achados.length),
         achados.map((a) => el('p', { class: 'motivo-erro' }, icone('erro'), corpoDoAchado(a, config))));
     })),
-    d.faltas.length > 0 && el('ul', { class: 'faltas' }, d.faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f)))));
+    d.faltas.length > 0 && (faltaNumaLinha ? faltasEmUmaLinha(d.faltas)
+      : el('ul', { class: 'faltas' }, d.faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f))))));
 }
 
-function vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas) {
+function vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha) {
   const abertos = entradas.loja.dias.map((d) => d.aberto);
   const atual = abertos[ctx.tela.dia] ? ctx.tela.dia : Math.max(0, abertos.indexOf(true));
   return el('div', { class: 'vista-celular' },
     abas(ctx, m, abertos, atual, marcas),
-    cartaoDoDia(m.dias[atual], atual, aoTocarNoDia, marcas, ctx.config));
+    cartaoDoDia(m.dias[atual], atual, aoTocarNoDia, marcas, ctx.config, faltaNumaLinha));
 }
 
 function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
@@ -135,7 +142,7 @@ function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
   }, ...conteudo));
 }
 
-function vistaComputador(m, aoTocarNoDia, marcas, config) {
+function vistaComputador(m, aoTocarNoDia, marcas, config, faltaNumaLinha) {
   const total = (rotulo, valor) => el('tr', { class: 'total' }, el('th', { scope: 'row' }, rotulo), m.dias.map(valor), el('td'));
   const nomes = (lista) => el('td', {}, lista.length ? lista.join(', ') : '—');
   const tabela = el('table', { class: 'tabela-semanal' },
@@ -155,7 +162,8 @@ function vistaComputador(m, aoTocarNoDia, marcas, config) {
   const faltas = m.dias.flatMap((d) => d.faltas.map((f) => ({ d, f })));
   return el('div', { class: 'vista-computador' },
     el('div', { class: 'regiao-tabela', role: 'region', 'aria-label': 'Escala da semana', tabindex: 0 }, tabela),
-    faltas.length > 0 && el('ul', { class: 'faltas' }, faltas.map(({ d, f }) => el('li', {}, icone('aviso'), `${diaPorExtenso(d)}: ${textoDaFalta(f)}`))));
+    faltaNumaLinha ? m.dias.filter((d) => d.faltas.length > 0).map((d) => faltasEmUmaLinha(d.faltas, `${diaPorExtenso(d)}: `))
+      : faltas.length > 0 && el('ul', { class: 'faltas' }, faltas.map(({ d, f }) => el('li', {}, icone('aviso'), `${diaPorExtenso(d)}: ${textoDaFalta(f)}`))));
 }
 
 function resumos(ctx, m) {
@@ -176,7 +184,8 @@ function resumos(ctx, m) {
 }
 
 // `achados`: o que a conferência achou; a simulação não passa nenhum. `notaDoFeriado`: junta o aviso da convenção à frase do feriado.
-export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, achados = [], notaDoFeriado = false } = {}) {
+// `faltaNumaLinha`: a falta de cada dia vira uma linha, com a lista por horário atrás de um botão.
+export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, achados = [], notaDoFeriado = false, faltaNumaLinha = false } = {}) {
   const semana = ctx.tela.semana;
   const marcas = marcasDeErro(achados, semana);
   const m = { ...montarSemana(entradas, turnos, semana, ctx.config), numero: semana + 1 };
@@ -186,8 +195,8 @@ export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, achados = [],
     barraDaSemana(ctx, semana, m.periodo),
     // acima das duas vistas: na tabela (64rem ou mais) a vista do celular não aparece
     feriados.length > 0 && el('p', { class: 'feriados-da-semana' }, fraseDosFeriados(feriados, notaDoFeriado && ctx.config.textos.feriado)),
-    vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas),
-    vistaComputador(m, aoTocarNoDia, marcas, ctx.config),
+    vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha),
+    vistaComputador(m, aoTocarNoDia, marcas, ctx.config, faltaNumaLinha),
     ...resumos(ctx, m),
   ].filter(Boolean);
 }
