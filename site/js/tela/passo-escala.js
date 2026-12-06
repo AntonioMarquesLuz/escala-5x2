@@ -144,12 +144,13 @@ function saidas(ctx, s, entradas) {
   const nome = ctx.dados.loja.nome || 'Loja';
   // no atalho, as imagens são preparadas já, para o toque compartilhar na hora; as do Imprimir primeiro
   if (imagem && s.podeSair) [false, true].forEach((c) => envioDaEscala(ctx.dados, c, ctx.config));
-  let recusado = null; // o envio que o aparelho não compartilhou, e o texto das imagens dele
+  let recusado = null; // qual envio o aparelho não compartilhou (com ou sem contador) e o texto das imagens dele; o envio em si pode ter sido descartado
   const abrir = el('button', {
     id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true,
     click: async () => {
       // as imagens podem não sair do desenho: sem isso o toque no botão não faria nada
-      if (recusado && !await recusado.envio.abrirParaImprimir(recusado.alt)) ctx.avisar('não foi possível preparar as imagens; tente de novo', 'erro');
+      // pedido de novo: se o desenho falhou, o envio guardado já foi descartado e este prepara outro
+      if (recusado && !await envioDaEscala(ctx.dados, recusado.comContador, ctx.config).abrirParaImprimir(recusado.alt)) ctx.avisar('não foi possível preparar as imagens; tente de novo', 'erro');
     },
   }, ctx.config.textos.abrirParaImprimir);
   const enviar = async (tocado, comContador, alt) => {
@@ -161,7 +162,7 @@ function saidas(ctx, s, entradas) {
       // pedido na hora do toque: o envio que falhou foi descartado, e este prepara de novo
       const envio = envioDaEscala(ctx.dados, comContador, ctx.config);
       const r = await envio.compartilhar();
-      recusado = r === 'recusada' ? { envio, alt } : null;
+      recusado = r === 'recusada' ? { comContador, alt } : null;
       abrir.hidden = !recusado;
       if (abrir.hidden) return;
       ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver as imagens e imprimir de lá.`, 'aviso');

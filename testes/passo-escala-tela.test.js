@@ -106,3 +106,20 @@ test('o desenho que falhou não fica guardado: o toque seguinte prepara de novo 
   assert.equal(partilhas[0].files.length, 4);
   assert.equal($('abrir-para-imprimir').hidden, true);
 });
+
+test('depois de uma falha ao desenhar, "Abrir para imprimir" pede o envio de novo e mostra as imagens', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  falharDesenho = true;
+  const quadro = document.createElement('div'); quadro.id = 'tela'; document.body.append(quadro); // onde as imagens entram
+  const $ = tela();
+  const imprimir = $('imprimir');
+  tocar(imprimir);
+  await esperarFim(imprimir);
+  assert.equal($('abrir-para-imprimir').hidden, false, 'o botão aparece');
+  assert.equal(avisos.length, 1, 'a falha é avisada');
+  falharDesenho = false;
+  tocar($('abrir-para-imprimir'));
+  for (let i = 0; i < 200 && !$('imagens-prontas'); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal($('imagens-prontas')?.children.length, 4, 'as imagens aparecem');
+  assert.equal(avisos.length, 1, 'sem novo aviso de erro');
+});

@@ -139,10 +139,21 @@ export function partirEmPartes(folha, medir = larguraAproximada) {
   return grupos.map((linhas, i) => ({ ...folha, parte: { n: i + 1, de: grupos.length }, linhas }));
 }
 
+const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const primeiroNome = (nome) => nome.trim().split(/\s+/)[0];
+
+/** Como `nome` aparece em Abre e Fecha: só o primeiro nome; o nome inteiro se outra pessoa de `todos` tem o mesmo primeiro nome (sem diferença de maiúscula e acento). */
+export function nomeNaLista(nome, todos) {
+  const primeiro = primeiroNome(nome), chave = semAcento(primeiro);
+  return primeiro && todos.filter((n) => semAcento(primeiroNome(n)) === chave).length === 1 ? primeiro : nome;
+}
+
 /** Folha da semana a partir do modelo da tela. @returns {Folha} */
 export function folhaDaSemana(nomeDaLoja, modelo, semana, config = CONFIG) {
   const { periodo, dias } = modelo;
-  const juntar = (nomes) => (nomes.length ? nomes.join(', ') : '—');
+  // Abre e Fecha com o primeiro nome: num bar todos abrem e fecham, e o nome inteiro faria a semana sair em duas partes
+  const todos = modelo.pessoas.map((p) => p.nome);
+  const juntar = (nomes) => (nomes.length ? nomes.map((n) => nomeNaLista(n, todos)).join(', ') : '—');
   return {
     titulo: `Escala da semana ${semana + 1}`, loja: nomeDaLoja, periodo: `${periodo.inicio} a ${periodo.fimCompleto}`, parte: null,
     colunas: dias.map((d) => ({ dia: d.curto.toUpperCase(), data: d.data, feriado: d.feriado })),

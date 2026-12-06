@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, alturasDasLinhas, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
+import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, alturasDasLinhas, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, nomeNaLista, partirEmPartes } from '../site/js/saidas/folha.js';
 import { folhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { amostra } from './apoio/folha-amostra.js';
 import { conferirRodape, desenharNoFalso } from './apoio/canvas-falso.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias, pessoa, entradas, turno, escalaFeitaAMao } from './apoio/fixtures.js';
+import { gerarEscala } from '../site/js/motor/gerador/index.js';
 
 test('folha de 6 pessoas sai numa imagem só', () => {
   const partes = partirEmPartes(amostra(6));
@@ -79,6 +80,39 @@ test('dia fechado vira traço; turno sem almoço tem uma linha só', () => {
   assert.equal(f.abre[2], '—'); assert.equal(f.fecha[2], '—'); assert.deepEqual(f.linhas[0].celulas[0], ['07:00–11:00']);
 });
 
+test('Abre e Fecha: só o primeiro nome, com o nome inteiro quando outra pessoa tem o mesmo primeiro nome', () => {
+  assert.equal(nomeNaLista('Maria Aparecida', ['Maria Aparecida', 'Bruno Lima']), 'Maria');
+  assert.equal(nomeNaLista('  Bruno  Lima ', ['Maria Aparecida', '  Bruno  Lima ']), 'Bruno');
+  const ana = ['Ana Paula', 'Ana Lima', 'Bruno Souza'];
+  assert.deepEqual(ana.map((n) => nomeNaLista(n, ana)), ['Ana Paula', 'Ana Lima', 'Bruno']);
+  const acento = ['Ana', 'ána souza'];
+  assert.deepEqual(acento.map((n) => nomeNaLista(n, acento)), ['Ana', 'ána souza']);
+});
+test('a folha mostra o primeiro nome em Abre e Fecha, e o nome inteiro na coluna Pessoa', () => {
+  const nomes = ['Ana Paula', 'Ana Lima', 'Bruno Souza'];
+  const e = entradas(lojaTodosOsDias('08:00', '12:00', 3), nomes.map((n, i) => pessoa('p' + i, { nome: n })));
+  const f = folhaDaSemana('L', montarSemana(e, gerarEscala(e), 0), 0);
+  assert.deepEqual(f.linhas.map((l) => l.nome), nomes);
+  assert.ok(f.abre.every((a) => a === '—' || a.split(', ').every((n) => ['Ana Paula', 'Ana Lima', 'Bruno'].includes(n))), f.abre.join(' | '));
+  assert.ok(f.abre.some((a) => a.includes('Bruno')));
+});
+// Um bar de verdade: o gerador monta a escala, 7 pessoas com nome e sobrenome, hora noturna ligada, todos os dias.
+test('bar com hora noturna e 7 pessoas: cada semana sai numa imagem só e cabe', async () => {
+  const { desenharFolha } = await import('../site/js/saidas/imagem-escala.js');
+  const nomes = ['Ana Paula Souza', 'Bruno Henrique Lima', 'Camila Ferreira', 'Diego Martins Costa', 'Elisa Barbosa', 'Fábio Rodrigues Alves', 'Gabriela Nogueira'];
+  for (const porDia of [3, 4]) {
+    const e = entradas(lojaTodosOsDias('14:00', '23:30', porDia), nomes.map((n, i) => pessoa('p' + i, { nome: n, funcao: 'Atendente' })));
+    const turnos = gerarEscala(e, COM_NOTURNO);
+    for (let s = 0; s < 4; s++) {
+      const folha = folhaDaSemana('Bar do Zé', montarSemana(e, turnos, s, COM_NOTURNO), s, COM_NOTURNO);
+      assert.ok(folha.abre.some((a) => a.includes(',')), 'mais de uma pessoa abre no mesmo dia');
+      const partes = partirEmPartes(folha);
+      assert.equal(partes.length, 1, `${porDia} por dia, semana ${s + 1}: ${partes.length} partes`);
+      assert.ok(alturaDaFolha(partes[0]) <= ALTURA - 2 * MARGEM);
+      conferirRodape(desenharNoFalso(desenharFolha, partes[0]));
+    }
+  }
+});
 test('"Abre" e "Fecha" quebram entre um nome e outro; o nome que não cabe sozinho quebra entre as palavras dele', () => {
   const m = (t) => t.length * 10; // 10 px por letra
   assert.deepEqual(linhasDaLista('Ana, Bia', 100, 23, m), ['Ana, Bia']);
