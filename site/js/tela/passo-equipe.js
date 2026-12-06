@@ -175,7 +175,7 @@ function montarPessoa(ctx, p) {
   const campos = el('div', { id: `campos-${id}`, class: 'pessoa-campos', hidden: !aberta },
     campo(`nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
     campo(`funcao-${id}`, 'Função (opcional)', funcao, 'campo', el('p', { class: 'ajuda' }, 'aparece ao lado do nome na escala; exemplos: Caixa, Vendedor')),
-    campo(`carga-${id}`, 'Carga horária por semana', carga),
+    campo(`carga-${id}`, 'Carga horária por semana', carga, 'campo', el('p', { class: 'ajuda' }, 'Sem acordo, o máximo é 40h (8h por dia, 5 dias). Se a sua convenção coletiva permite passar de 8h por dia, marque essa opção no passo Escala: o tempo integral vira 42h sozinho.')),
     campo(`folga-${id}`, 'Folga preferida (opcional)', folga),
     el('fieldset', { class: 'dias-nao-pode' },
       el('legend', {}, 'Dias em que não pode trabalhar (opcional)'),
