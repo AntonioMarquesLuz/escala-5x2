@@ -120,7 +120,12 @@ export function abrirAjuste(ctx, pessoaId, dia) {
       return dialogo.close();
     }
     const res = verificar();
-    if (!res.ok) { horas.find((h) => h.input.hasAttribute('aria-invalid'))?.input.focus(); return undefined; }
+    if (!res.ok) {
+      // sem rolar ao focar: a rolagem do foco pode deixar a mensagem fora da vista; a seguinte a traz para o meio
+      horas.find((h) => h.input.hasAttribute('aria-invalid'))?.input.focus({ preventScroll: true });
+      msg.scrollIntoView({ block: 'center' });
+      return undefined;
+    }
     gravar(res.dados.escala);
     return dialogo.close();
   }
