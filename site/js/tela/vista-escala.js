@@ -102,7 +102,7 @@ function linhaDoCartao(l, d, aoTocarNoDia, erros) {
 // A falta do dia numa linha, com a lista por horário atrás do "Ver por horário" (<details> abre por toque e por teclado)
 const faltasEmUmaLinha = (faltas, prefixo = '') => el('details', { class: 'faltas' },
   el('summary', {}, icone('aviso'),
-    el('span', {}, `${prefixo}${textoDaFaltaDoDia(faltas)}`, el('span', { class: 'ver-horario' }, 'Ver por horário'))),
+    el('span', {}, `${prefixo}${textoDaFaltaDoDia(faltas)}`, ' ', el('span', { class: 'ver-horario' }, 'Ver por horário'))),
   el('ul', {}, faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f)))));
 
 function cartaoDoDia(d, i, aoTocarNoDia, marcas, config, faltaNumaLinha) {

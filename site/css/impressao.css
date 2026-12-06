@@ -14,7 +14,7 @@ body:has(#impressao) main { max-width: none; padding: 0; }
 #impressao { color: var(--impressao-tinta); background: var(--impressao-papel); font-variant-numeric: tabular-nums; }
 
 /* Cada folha é uma página; o pé desce até o fim dela. A altura mínima fica um pouco abaixo da útil (190 mm) para não criar página em branco. */
-.folha { display: flex; flex-direction: column; min-height: 186mm; }
+.folha { display: flex; flex-direction: column; min-height: 175mm; }
 .folha + .folha { break-before: page; }
 
 /* Topo: loja e semana centralizadas, sem logo. */

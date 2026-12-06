@@ -23,7 +23,7 @@ test('Simular rápido: equipe antes das pessoas, conta da semana e a falta do di
     assert.equal(conta.textContent, 'A loja pede 54h por semana; com 1 pessoa cabem 40h; faltam 14h.');
     assert.match(document.body.querySelector('#veredito .alerta').textContent, /faltam 14h por semana/);
     const faltas = document.body.querySelector('details.faltas');
-    assert.match(faltas.querySelector('summary').textContent, /Falta gente das .*Ver por horário/);
+    assert.match(faltas.querySelector('summary').textContent, /Falta gente das .*\S Ver por horário$/);
     assert.ok(faltas.querySelector('li'), 'a lista por horário fica dentro do details');
   } finally { desinstalar(); }
 });
