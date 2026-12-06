@@ -25,7 +25,7 @@ function nosDoResultado(ctx) {
   return {
     veredito: [
       alerta(frase, faltaMinPorSemana <= 0 ? 'sucesso' : 'aviso'),
-      faltaMinPorSemana > 0 && el('p', {}, contaDaSemana({ pedidoMin: pedidoMinPorSemana, cobertoMin: cobertoMinPorSemana, faltaMin: faltaMinPorSemana }, ctx.simulacao.equipe)),
+      faltaMinPorSemana > 0 && el('p', {}, contaDaSemana({ pedidoMin: pedidoMinPorSemana, cobertoMin: cobertoMinPorSemana }, ctx.simulacao.equipe)),
     ].filter(Boolean),
     exemplo: [
       ajuda(ctx.config.textos.domingoNaSimulacao),

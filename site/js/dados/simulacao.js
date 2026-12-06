@@ -38,10 +38,12 @@ export function entradasDaSimulacao(sim, hoje, config = CONFIG) {
 export function simular(sim, hoje, config = CONFIG) {
   const entradas = entradasDaSimulacao(sim, hoje, config);
   const turnos = gerarEscala(entradas, config);
-  const { semanas, faltaTotalMin } = calcularCobertura(entradas.loja, turnos, config);
-  const porSemana = (campo) => semanas.reduce((x, s) => x + s[campo], 0) / config.limites.semanas;
-  const faltaMinPorSemana = faltaTotalMin / config.limites.semanas;
-  return { entradas, turnos, faltaMinPorSemana, pedidoMinPorSemana: porSemana('pedidoMin'), cobertoMinPorSemana: porSemana('cobertoMin'), frase: fraseDeDecisao(faltaMinPorSemana, config) };
+  const { semanas } = calcularCobertura(entradas.loja, turnos, config);
+  // Minutos inteiros e a falta pela diferença: a frase e a conta da tela mostram o mesmo número (a média pode dar 7,5)
+  const porSemana = (campo) => Math.round(semanas.reduce((x, s) => x + s[campo], 0) / config.limites.semanas);
+  const pedidoMinPorSemana = porSemana('pedidoMin'), cobertoMinPorSemana = porSemana('cobertoMin');
+  const faltaMinPorSemana = pedidoMinPorSemana - cobertoMinPorSemana;
+  return { entradas, turnos, faltaMinPorSemana, pedidoMinPorSemana, cobertoMinPorSemana, frase: fraseDeDecisao(faltaMinPorSemana, config) };
 }
 
 export function levarParaALoja(dados, sim, config = CONFIG) {

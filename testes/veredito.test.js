@@ -22,3 +22,8 @@ test('a conta da semana: pede, cabe e falta', () => {
   assert.equal(contaDaSemana(horas, 3), 'A loja pede 54h por semana; com 3 pessoas cabem 40h; faltam 14h.');
   assert.equal(contaDaSemana(horas, 1), 'A loja pede 54h por semana; com 1 pessoa cabem 40h; faltam 14h.');
 });
+test('a conta da semana arredonda para minutos inteiros e a falta fecha com os dois números', () => {
+  // 3247,5 -> 3248 (54h08); 2400 (40h); falta = 848 (14h08), nunca "54h7.5"
+  assert.equal(contaDaSemana({ pedidoMin: 3247.5, cobertoMin: 2400, faltaMin: 847.5 }, 2), 'A loja pede 54h08 por semana; com 2 pessoas cabem 40h; faltam 14h08.');
+  assert.doesNotMatch(contaDaSemana({ pedidoMin: 3247.5, cobertoMin: 2392.5 }, 2), /\d\.\d/);
+});

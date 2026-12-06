@@ -12,5 +12,8 @@ export function fraseDeDecisao(faltaMinPorSemana, config = CONFIG) {
   return `faltam ${x} por semana: equivale a ${String(n).replace('.', ',')} ${n >= 2 ? 'pessoas' : 'pessoa'} em tempo integral`;
 }
 
-export const contaDaSemana = ({ pedidoMin, cobertoMin, faltaMin }, equipe) =>
-  `A loja pede ${formatarMinutos(pedidoMin)} por semana; com ${equipe} ${equipe === 1 ? 'pessoa' : 'pessoas'} cabem ${formatarMinutos(cobertoMin)}; faltam ${formatarMinutos(faltaMin)}.`;
+// Minutos inteiros (a média das semanas pode dar 7,5): a falta sai da diferença, então os três números sempre fecham.
+export function contaDaSemana({ pedidoMin, cobertoMin }, equipe) {
+  const pede = Math.round(pedidoMin), cabe = Math.round(cobertoMin);
+  return `A loja pede ${formatarMinutos(pede)} por semana; com ${equipe} ${equipe === 1 ? 'pessoa' : 'pessoas'} cabem ${formatarMinutos(cabe)}; faltam ${formatarMinutos(pede - cabe)}.`;
+}

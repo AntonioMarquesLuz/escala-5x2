@@ -23,6 +23,7 @@ test('a simulação devolve o que a loja pede e o que cabe, por semana', () => {
   const r = simular(sim('loja', 1), hoje);
   assert.ok(r.pedidoMinPorSemana > 0);
   assert.equal(r.pedidoMinPorSemana - r.cobertoMinPorSemana, r.faltaMinPorSemana);
+  for (const x of [r.pedidoMinPorSemana, r.cobertoMinPorSemana, r.faltaMinPorSemana]) assert.ok(Number.isInteger(x));
 });
 test('equipe acima de 30 é recusada', () => assert.deepEqual(validarSimulacao(sim('loja', 31)), ['equipe-acima-do-limite']));
 test('leva o horário para a loja vazia e não toca em loja salva', () => {
