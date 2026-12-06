@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modoDeImpressao, montarImpressao } from '../site/js/saidas/impressao.js';
+import { classeDaFolha, modoDeImpressao, montarImpressao } from '../site/js/saidas/impressao.js';
 import { folhaDoContador, partesDaFolhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
@@ -152,4 +152,15 @@ test('folha impressa sem logo e com o cabeçalho novo', () => {
     // o contador leva o mesmo topo
     assert.match(texto(achar(achar(raiz, classe('contador'))[0], classe('topo'))[0]), /Boteco Teste/);
   });
+});
+
+test('a folha impressa aperta pelo número de linhas: pessoas mais contas da hora noturna', () => {
+  const folha = (pessoas, comConta) => ({ linhas: Array.from({ length: pessoas }, (_, i) => ({ noturno: i < comConta ? 'Hora noturna: x' : null })) });
+  assert.equal(classeDaFolha(folha(3, 3)), 'folha'); // 6 linhas
+  assert.equal(classeDaFolha(folha(6, 0)), 'folha');
+  assert.equal(classeDaFolha(folha(4, 3)), 'folha apertada'); // 7 linhas
+  assert.equal(classeDaFolha(folha(7, 7)), 'folha apertada'); // o bar: 7 pessoas, todas com hora noturna
+  assert.equal(classeDaFolha(folha(7, 0)), 'folha apertada');
+  assert.equal(classeDaFolha(folha(10, 0)), 'folha apertada');
+  assert.equal(classeDaFolha(folha(11, 0)), 'folha apertada muito-apertada');
 });

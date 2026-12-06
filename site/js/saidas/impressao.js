@@ -31,11 +31,17 @@ function linhaDaPessoa(l) {
 const linhaDoTotal = (rotulo, valores, classe) => el('tr', {},
   el('th', { scope: 'row' }, rotulo), ...valores.map((v) => el('td', {}, classe ? el('span', { class: classe }, String(v)) : String(v))), el('td'));
 
-// Mais de 7 pessoas: a linha deixa de ter altura mínima, para a semana não passar de uma página à toa.
-const PESSOAS_COM_LINHA_ALTA = 7;
+// A folha larga (linhas altas) comporta 6 linhas de pessoa ou de conta noturna; acima disso fica "apertada", para a semana,
+// com os totais, caber numa página só (7 pessoas, todas com hora noturna, é o caso do bar). Com mais de 10 pessoas, o horário encolhe mais.
+export const LINHAS_NA_FOLHA_LARGA = 6, PESSOAS_NA_FOLHA_APERTADA = 10;
+export const classeDaFolha = (f) => {
+  const linhas = f.linhas.length + f.linhas.filter((l) => l.noturno !== null).length;
+  if (linhas <= LINHAS_NA_FOLHA_LARGA) return 'folha';
+  return f.linhas.length > PESSOAS_NA_FOLHA_APERTADA ? 'folha apertada muito-apertada' : 'folha apertada';
+};
 
 function folhaDaSemanaImpressa(f) {
-  return el('section', { class: f.linhas.length > PESSOAS_COM_LINHA_ALTA ? 'folha apertada' : 'folha' },
+  return el('section', { class: classeDaFolha(f) },
     topo(f.loja, f.titulo, f.periodo),
     el('table', { class: 'quadro' },
       el('colgroup', {}, el('col', { class: 'col-pessoa' }), ...f.colunas.map(() => el('col')), el('col', { class: 'col-ciente' })),

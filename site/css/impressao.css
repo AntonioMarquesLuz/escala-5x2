@@ -52,7 +52,17 @@ body:has(#impressao) main { max-width: none; padding: 0; }
 
 .quadro tr.principal { height: var(--impressao-altura-linha); }
 .quadro tr.principal td { padding-inline: 0.5mm; }
+/* Folha apertada (muitas linhas): sem altura mínima, folgas menores e o horário em 10 pt; as letras continuam com 8 pt ou mais. */
+.apertada .topo { margin-bottom: 2mm; }
 .apertada .quadro tr.principal { height: auto; }
+.apertada .quadro th, .apertada .quadro td { padding-block: 0.4mm; line-height: 1.1; }
+.apertada .quadro thead th { padding-block: 0.8mm; }
+.apertada .quadro .hora { font-size: var(--impressao-texto); }
+.muito-apertada .quadro .hora, .muito-apertada .quadro .nome { font-size: var(--impressao-texto-medio); }
+.apertada .quadro .almoco, .apertada .quadro .funcao { margin-top: 0; }
+.apertada .quadro tr.conta td { padding-block: 0.3mm; }
+.apertada .pe { padding-top: 2mm; }
+.apertada .pe .linha2 { margin-top: 1.5mm; }
 /* A conta da hora noturna fica na faixa da pessoa, sob os dias, separada por um tracejado. */
 .quadro tr.principal.com-conta > * { border-bottom: 0; }
 .quadro tr.conta td { border-top: var(--impressao-linha) dashed var(--impressao-tracejado); font-size: var(--impressao-texto-pequeno); padding: 0.8mm 2mm 1.2mm; }
