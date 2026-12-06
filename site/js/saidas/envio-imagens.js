@@ -40,7 +40,7 @@ export function prepararEnvio(itens, titulo, depoisDe = null) {
       arquivos.push(new File([blob], arquivo, { type: 'image/png' }));
     }
     return arquivos;
-  })().catch(() => null);
+  })().catch((e) => { console.error(e); return null; });
 
   return {
     pronto,
@@ -96,5 +96,7 @@ export function envioDaEscala(dados, comContador, config = CONFIG) {
   const depoisDe = comContador && escala?.dados === dados ? escala.envio.pronto : null;
   const envio = prepararEnvio(itens, comContador ? 'Folha para o contador' : 'Escala', depoisDe);
   ultimos[comContador] = { dados, envio };
+  // o envio que não saiu do desenho não fica guardado: o próximo pedido prepara de novo
+  envio.pronto.then((arquivos) => { if (!arquivos && ultimos[comContador]?.envio === envio) delete ultimos[comContador]; });
   return envio;
 }

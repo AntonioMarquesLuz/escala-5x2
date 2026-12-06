@@ -118,9 +118,11 @@ test('cancelar no iPhone não é recusa', async () => {
   assert.equal(await prepararEnvio(itensDoEnvio(dadosComEscala(), { comContador: false }), 'Escala').compartilhar(), 'cancelada');
 });
 
-test('o desenho que falha vira recusa, e abrir para imprimir devolve false', async () => {
+test('o desenho que falha vira recusa, e abrir para imprimir devolve false', async (t) => {
+  const erros = t.mock.method(console, 'error', () => {});
   const envio = prepararEnvio([{ desenhar: () => { throw new Error('falhou'); }, folha: {}, arquivo: 'a.png' }], 'Escala');
   assert.equal(await envio.pronto, null);
+  assert.equal(erros.mock.calls[0].arguments[0].message, 'falhou', 'a falha fica no console');
   assert.equal(await envio.compartilhar(), 'recusada');
   assert.equal(await envio.abrirParaImprimir('x'), false);
 });

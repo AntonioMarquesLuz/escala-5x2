@@ -134,13 +134,16 @@ async function enviarTexto(ctx, texto) {
   }
 }
 
+// Um compartilhar por vez: um segundo toque com o primeiro aberto faz o iPhone recusar o primeiro, e viria um aviso falso.
+let enviando = false;
+
 // Salvar e levar. No atalho do iPhone, Imprimir e a folha do contador compartilham imagens; fora dele, imprimem a folha montada.
 function saidas(ctx, s, entradas) {
   const botao = (id, texto, aoTocar, desabilitado = false) => el('button', { id, type: 'button', class: 'botao-secundario', disabled: desabilitado, click: aoTocar }, texto);
   const imagem = modoDeImpressao(ctx.aparelho) === 'imagem';
   const nome = ctx.dados.loja.nome || 'Loja';
   // no atalho, as imagens são preparadas já, para o toque compartilhar na hora; as do Imprimir primeiro
-  const [daEscala, doContador] = imagem && s.podeSair ? [false, true].map((c) => envioDaEscala(ctx.dados, c, ctx.config)) : [];
+  if (imagem && s.podeSair) [false, true].forEach((c) => envioDaEscala(ctx.dados, c, ctx.config));
   let recusado = null; // o envio que o aparelho não compartilhou, e o texto das imagens dele
   const abrir = el('button', {
     id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true,
@@ -149,16 +152,27 @@ function saidas(ctx, s, entradas) {
       if (recusado && !await recusado.envio.abrirParaImprimir(recusado.alt)) ctx.avisar('não foi possível preparar as imagens; tente de novo', 'erro');
     },
   }, ctx.config.textos.abrirParaImprimir);
-  const enviar = async (envio, alt) => {
-    const r = await envio.compartilhar();
-    recusado = r === 'recusada' ? { envio, alt } : null;
-    abrir.hidden = !recusado;
-    if (abrir.hidden) return;
-    ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver as imagens e imprimir de lá.`, 'aviso');
-    abrir.focus();
+  const enviar = async (tocado, comContador, alt) => {
+    if (enviando) return;
+    enviando = true;
+    const texto = tocado.textContent;
+    tocado.textContent = 'Preparando…'; tocado.setAttribute('aria-busy', 'true');
+    try {
+      // pedido na hora do toque: o envio que falhou foi descartado, e este prepara de novo
+      const envio = envioDaEscala(ctx.dados, comContador, ctx.config);
+      const r = await envio.compartilhar();
+      recusado = r === 'recusada' ? { envio, alt } : null;
+      abrir.hidden = !recusado;
+      if (abrir.hidden) return;
+      ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver as imagens e imprimir de lá.`, 'aviso');
+      abrir.focus();
+    } finally {
+      enviando = false;
+      tocado.textContent = texto; tocado.removeAttribute('aria-busy');
+    }
   };
-  const imprimir = botao('imprimir', 'Imprimir', () => (imagem ? enviar(daEscala, 'Escala pronta para imprimir') : imprimirNormal(ctx)), !s.podeSair);
-  const contador = botao('folha-contador', 'Folha para o contador', () => enviar(doContador, 'Folha para o contador e escala prontas para imprimir'), !s.podeSair);
+  const imprimir = botao('imprimir', 'Imprimir', () => (imagem ? enviar(imprimir, false, 'Escala pronta para imprimir') : imprimirNormal(ctx)), !s.podeSair);
+  const contador = botao('folha-contador', 'Folha para o contador', () => enviar(contador, true, 'Folha para o contador e escala prontas para imprimir'), !s.podeSair);
   const whatsapp = () => {
     const modelos = Array.from({ length: ctx.config.limites.semanas }, (_, i) => montarSemana(entradas, ctx.dados.escala.turnos, i, ctx.config));
     return enviarTexto(ctx, textoDasSemanas(nome, modelos, ctx.config));
