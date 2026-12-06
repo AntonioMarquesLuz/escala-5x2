@@ -11,38 +11,65 @@ body:has(#impressao) main { max-width: none; padding: 0; }
 #tela:has(#saidas-titulo):not(:has(#impressao)) > * { display: none; }
 #tela:has(#saidas-titulo):not(:has(#impressao))::before { content: "Para imprimir a escala, use o botão Imprimir."; }
 
+#impressao { color: var(--impressao-tinta); background: var(--impressao-papel); font-variant-numeric: tabular-nums; }
+
+/* Cada folha é uma página; o pé desce até o fim dela. A altura mínima fica um pouco abaixo da útil (190 mm) para não criar página em branco. */
+.folha { display: flex; flex-direction: column; min-height: 186mm; }
 .folha + .folha { break-before: page; }
+
+/* Topo: loja e semana centralizadas, sem logo. */
+.topo { text-align: center; margin-bottom: 4mm; }
+.topo .loja { font-family: var(--fonte-titulo); font-weight: var(--impressao-negrito); font-size: var(--impressao-titulo); line-height: var(--altura-linha-titulo); }
+.topo .semana { font-size: var(--impressao-texto); margin-top: 1mm; }
+.topo .semana b { font-weight: var(--peso-titulo); }
+
 .quadro { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .quadro thead { display: table-header-group; }
 .quadro tbody, .quadro tr, .pe { break-inside: avoid; }
-
-#impressao { color: var(--impressao-tinta); background: var(--impressao-papel); }
-
-.topo { display: flex; align-items: center; gap: 4mm; text-align: left; }
-.topo img { height: var(--impressao-logo-altura); width: auto; }
-.topo .loja { display: block; font-family: var(--fonte-titulo); font-weight: var(--peso-titulo); font-size: var(--impressao-titulo); }
-.topo .periodo { display: block; font-weight: var(--peso-texto); }
-.quadro thead tr:first-child th { border: 0; padding: 0 0 2mm; text-align: left; }
-
+.col-pessoa { width: var(--impressao-coluna-pessoa); }
+.col-ciente { width: var(--impressao-coluna-ciente); }
 .quadro th, .quadro td {
-  border: var(--impressao-linha) solid var(--impressao-tinta); padding: 1mm;
-  text-align: center; vertical-align: middle; overflow-wrap: anywhere;
+  border: var(--impressao-linha) solid var(--impressao-tinta); padding: 1.2mm 1mm;
+  text-align: center; vertical-align: middle; overflow-wrap: anywhere; line-height: 1.2;
 }
+.quadro span { display: block; }
 .quadro th { font-weight: var(--peso-titulo); }
-/* A coluna do dia precisa caber "almoço 13:00–14:00" numa linha só; as proporções acompanham as da imagem. */
-.col-pessoa { width: 12%; }
-.col-ciente { width: 6%; }
-.quadro tbody th[scope="row"] { text-align: left; }
-.quadro tbody:not(.totais) tr:not(.noturna) { height: 9mm; }
-.quadro small { display: block; font-size: var(--impressao-texto-pequeno); font-weight: var(--peso-texto); }
-.quadro tr.noturna td { text-align: left; font-size: var(--impressao-texto-pequeno); height: auto; }
 
-.pe { margin-top: 3mm; }
-.pe p { margin: 0 0 1mm; font-size: var(--impressao-texto-pequeno); }
-.pe .assinar { display: flex; align-items: flex-end; gap: 2mm; font-size: var(--impressao-texto); white-space: nowrap; }
-.pe .traco { width: 45%; border-bottom: var(--impressao-linha) solid var(--impressao-tinta); }
+.quadro thead th { font-size: var(--impressao-texto-medio); padding: 1.5mm 1mm; border-bottom: var(--impressao-linha-grossa) solid var(--impressao-tinta); }
+.quadro thead .dia { font-size: var(--impressao-dia); font-weight: var(--impressao-negrito); letter-spacing: 0.08em; }
+.quadro thead .data { font-weight: var(--peso-texto); }
+.quadro thead .feriado {
+  display: inline-block; margin-top: 0.6mm; font-size: var(--impressao-texto-miudo); letter-spacing: 0.06em;
+  border: var(--impressao-linha) solid var(--impressao-tinta); border-radius: 1mm; padding: 0 1.2mm;
+}
+.quadro thead .rotulo { letter-spacing: 0.04em; }
 
-.contador .colunas { columns: 2; column-gap: 10mm; margin-top: 4mm; }
+.quadro .nome { font-size: var(--impressao-nome); font-weight: var(--impressao-negrito); }
+.quadro .funcao { font-size: var(--impressao-texto-pequeno); font-weight: var(--peso-texto); margin-top: 0.4mm; }
+.quadro .hora { font-size: var(--impressao-hora); font-weight: var(--impressao-negrito); }
+.quadro .almoco { font-size: var(--impressao-texto-pequeno); margin-top: 0.4mm; }
+.quadro .fora { font-size: var(--impressao-texto-pequeno); font-weight: var(--peso-titulo); letter-spacing: 0.22em; color: var(--impressao-cinza); }
+
+.quadro tr.principal { height: var(--impressao-altura-linha); }
+.quadro tr.principal td { padding-inline: 0.5mm; }
+.apertada .quadro tr.principal { height: auto; }
+/* A conta da hora noturna fica na faixa da pessoa, sob os dias, separada por um tracejado. */
+.quadro tr.principal.com-conta > * { border-bottom: 0; }
+.quadro tr.conta td { border-top: var(--impressao-linha) dashed var(--impressao-tracejado); font-size: var(--impressao-texto-pequeno); padding: 0.8mm 2mm 1.2mm; }
+
+/* Os totais se separam das pessoas por uma linha grossa. */
+.quadro tbody.totais tr:first-child > * { border-top: var(--impressao-linha-grossa) solid var(--impressao-tinta); }
+.quadro tbody.totais th { font-size: var(--impressao-texto-medio); letter-spacing: 0.04em; }
+.quadro tbody.totais td { font-size: var(--impressao-texto-pequeno); }
+.quadro tbody.totais .num { font-size: var(--impressao-nome); font-weight: var(--impressao-negrito); }
+
+.pe { margin-top: auto; padding-top: 4mm; font-size: var(--impressao-texto-medio); }
+.pe .linha1 { display: flex; justify-content: space-between; align-items: flex-end; gap: 10mm; }
+.pe .resp { display: flex; align-items: flex-end; gap: 2mm; flex: 1; }
+.pe .traco { flex: 0 0 70mm; border-bottom: var(--impressao-linha) solid var(--impressao-tinta); height: 4mm; }
+.pe .linha2 { display: flex; justify-content: space-between; margin-top: 2.5mm; font-size: var(--impressao-texto-miudo); }
+
+.contador .colunas { columns: 2; column-gap: 10mm; }
 .contador .colunas section { break-inside: avoid; margin-bottom: 4mm; }
 .contador h3 { margin: 0 0 1mm; font-size: var(--impressao-texto); }
 .contador ul { margin-block: 0; }

@@ -8,36 +8,48 @@ import { folhaDoContador, partesDaFolhaDoContador } from './folha-contador.js';
 /** 'imagem' só no atalho do iPhone: lá a impressão é a imagem compartilhada. */
 export const modoDeImpressao = (aparelho) => (aparelho.ios && aparelho.atalho ? 'imagem' : 'normal');
 
-const logo = () => el('img', { src: 'marca/logo-nome-escuro.svg', alt: 'Taina Estenio' });
-const topo = (loja, segunda) => el('div', { class: 'topo' }, logo(), el('div', {},
-  el('span', { class: 'loja' }, loja), el('span', { class: 'periodo' }, segunda)));
+/** Topo centralizado, sem logo: a loja e, embaixo, o título em negrito e o período. */
+const topo = (loja, titulo, periodo) => el('div', { class: 'topo' },
+  el('div', { class: 'loja' }, loja),
+  el('div', { class: 'semana' }, el('b', {}, titulo), periodo && ` · ${periodo}`));
 const pe = (...paragrafos) => el('div', { class: 'pe' }, ...paragrafos);
-const celula = (c) => el('td', {}, c[0], c[1] && el('small', {}, c[1]));
+// Horário começa com dígito; o resto é rótulo (Folga, Não pode, Sem turno). Igual à imagem.
+const celula = (c) => el('td', {}, /^\d/.test(c[0])
+  ? [el('span', { class: 'hora' }, c[0]), c[1] && el('span', { class: 'almoco' }, c[1])]
+  : el('span', { class: 'fora' }, c[0].toUpperCase()));
 
+// Com conta noturna, a pessoa e o Ciente ocupam duas linhas e a conta fica sob os sete dias.
 function linhaDaPessoa(l) {
-  return el('tbody', {},
-    el('tr', {}, el('th', { scope: 'row' }, l.nome, l.funcao && el('small', {}, l.funcao)),
-      ...l.celulas.map(celula), el('td', { class: 'ciente' })),
-    l.noturno !== null && el('tr', { class: 'noturna' }, el('td', { colspan: '9' }, l.noturno)));
+  const alto = l.noturno !== null ? '2' : '1';
+  return el('tbody', { class: 'pessoa' },
+    el('tr', { class: l.noturno !== null ? 'principal com-conta' : 'principal' },
+      el('th', { scope: 'row', rowspan: alto }, el('span', { class: 'nome' }, l.nome), l.funcao && el('span', { class: 'funcao' }, l.funcao)),
+      ...l.celulas.map(celula), el('td', { class: 'ciente', rowspan: alto })),
+    l.noturno !== null && el('tr', { class: 'conta' }, el('td', { colspan: '7' }, l.noturno)));
 }
 
-const linhaDoTotal = (rotulo, valores) => el('tr', {},
-  el('th', { scope: 'row' }, rotulo), ...valores.map((v) => el('td', {}, String(v))), el('td'));
+const linhaDoTotal = (rotulo, valores, classe) => el('tr', {},
+  el('th', { scope: 'row' }, rotulo), ...valores.map((v) => el('td', {}, classe ? el('span', { class: classe }, String(v)) : String(v))), el('td'));
+
+// Mais de 7 pessoas: a linha deixa de ter altura mínima, para a semana não passar de uma página à toa.
+const PESSOAS_COM_LINHA_ALTA = 7;
 
 function folhaDaSemanaImpressa(f) {
-  return el('section', { class: 'folha' },
+  return el('section', { class: f.linhas.length > PESSOAS_COM_LINHA_ALTA ? 'folha apertada' : 'folha' },
+    topo(f.loja, f.titulo, f.periodo),
     el('table', { class: 'quadro' },
       el('colgroup', {}, el('col', { class: 'col-pessoa' }), ...f.colunas.map(() => el('col')), el('col', { class: 'col-ciente' })),
       el('thead', {},
-        el('tr', {}, el('th', { colspan: '9' }, topo(f.loja, `${f.titulo} · ${f.periodo}`))),
-        el('tr', {}, el('th', { scope: 'col' }, 'Pessoa'),
-          ...f.colunas.map((c) => el('th', { scope: 'col' }, `${c.dia} ${c.data}`, c.feriado && el('small', {}, 'feriado'))),
-          el('th', { scope: 'col' }, 'Ciente'))),
+        el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'rotulo' }, 'Pessoa')),
+          ...f.colunas.map((c) => el('th', { scope: 'col' },
+            el('span', { class: 'dia' }, c.dia), el('span', { class: 'data' }, c.data), c.feriado && el('span', { class: 'feriado' }, 'FERIADO'))),
+          el('th', { scope: 'col' }, el('span', { class: 'rotulo' }, 'Ciente')))),
       ...f.linhas.map(linhaDaPessoa),
       el('tbody', { class: 'totais' },
-        linhaDoTotal('Trabalhando', f.trabalhando), linhaDoTotal('Abre', f.abre), linhaDoTotal('Fecha', f.fecha))),
-    pe(el('p', { class: 'assinar' }, el('span', {}, 'Responsável:'), el('span', { class: 'traco' }), el('span', {}, f.rodape.vigencia)),
-      el('p', {}, f.rodape.aviso), el('p', {}, f.rodape.assinatura)));
+        linhaDoTotal('Trabalhando', f.trabalhando, 'num'), linhaDoTotal('Abre', f.abre), linhaDoTotal('Fecha', f.fecha))),
+    pe(el('div', { class: 'linha1' },
+        el('div', { class: 'resp' }, el('span', {}, 'Responsável:'), el('span', { class: 'traco' })), el('div', {}, f.rodape.vigencia)),
+      el('div', { class: 'linha2' }, el('span', {}, f.rodape.aviso), el('span', {}, f.rodape.assinatura))));
 }
 
 function folhaDoContadorImpressa(c) {
@@ -47,7 +59,7 @@ function folhaDoContadorImpressa(c) {
       el('h3', {}, p.titulo),
       p.linhas.length > 0 && el('ul', {}, p.linhas.map((t) => el('li', {}, t))),
       Array.from({ length: p.emBranco }, () => el('div', { class: 'pauta' }))))),
-    pe(el('p', {}, c.rodape.aviso), el('p', {}, c.rodape.assinatura)));
+    pe(el('div', { class: 'linha2' }, el('span', {}, c.rodape.aviso), el('span', {}, c.rodape.assinatura))));
 }
 
 /** Um nó solto com as quatro semanas (e, se pedido, a folha do contador); quem chama o põe na página. */

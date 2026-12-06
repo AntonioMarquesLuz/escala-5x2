@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modoDeImpressao } from '../site/js/saidas/impressao.js';
+import { modoDeImpressao, montarImpressao } from '../site/js/saidas/impressao.js';
 import { folhaDoContador, partesDaFolhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
-import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias } from './apoio/fixtures.js';
+import { COM_NOTURNO, dadosComEscala, entradas, lojaTodosOsDias, pessoa, turno } from './apoio/fixtures.js';
 
 const ap = (x) => ({ ios: false, safari: false, atalho: false, embutido: false, ...x });
 test('imagem só no atalho do iPhone', () => {
@@ -112,4 +112,44 @@ test('as partes da folha do contador, na ordem da folha', () => {
 test('a folha impressa é A4 deitado e só entra na impressão', () => {
   assert.ok(lerTexto('index.html').includes('<link rel="stylesheet" href="css/impressao.css" media="print">'));
   assert.ok(lerTexto('css/impressao.css').includes('@page { size: A4 landscape; margin: 10mm; }'));
+  assert.ok(!lerTexto('css/impressao.css').includes('.topo img'));
+});
+
+/** Roda `f` com um document falso que guarda tag, atributos e filhos; o texto é filho do tipo string. */
+function comDomFalso(f) {
+  const guardado = globalThis.document;
+  const cria = (tag) => ({ tag, atributos: {}, filhos: [],
+    setAttribute(k, v) { this.atributos[k] = String(v); }, addEventListener() {}, append(...fs) { this.filhos.push(...fs); } });
+  globalThis.document = { createElement: cria, createElementNS: (_, tag) => cria(tag) };
+  try { return f(); } finally { globalThis.document = guardado; }
+}
+const achar = (no, teste) => (typeof no === 'string' ? [] : [...(teste(no) ? [no] : []), ...no.filhos.flatMap((n) => achar(n, teste))]);
+const texto = (no) => (typeof no === 'string' ? no : no.filhos.map(texto).join(''));
+const classe = (c) => (n) => (n.atributos.class ?? '').split(' ').includes(c);
+
+test('folha impressa sem logo e com o cabeçalho novo', () => {
+  const noite = entradas(lojaTodosOsDias('00:00', '00:00'), [pessoa('p1', { nome: 'Maria Aparecida dos Santos' })]);
+  noite.loja.nome = 'Boteco Teste';
+  const turnos = [0, 1, 2, 3, 4].map((d) => turno('p1', d, '18:00', '02:00', ['21:00', '22:00']));
+  const dados = { loja: noite.loja, equipe: noite.equipe, opcoes: noite.opcoes, escala: { turnos } };
+  comDomFalso(() => {
+    const raiz = montarImpressao(dados, { comFolhaDoContador: true }, COM_NOTURNO);
+    assert.equal(achar(raiz, (n) => n.tag === 'img').length, 0);
+    const folha = achar(raiz, classe('folha'))[0];
+    const [topo] = achar(folha, classe('topo'));
+    assert.match(texto(topo), /Boteco Teste/); assert.match(texto(topo), /Escala da semana 1/); assert.match(texto(topo), /14\/12 a 20\/12\/2026/);
+    const dias = achar(folha, (n) => n.tag === 'th' && n.atributos.scope === 'col' && achar(n, classe('dia')).length === 1);
+    assert.equal(dias.length, 7);
+    assert.equal(texto(achar(dias[0], classe('dia'))[0]), 'SEG'); assert.equal(texto(achar(dias[0], classe('data'))[0]), '14/12');
+    const [conta] = achar(folha, classe('conta'));
+    const [celula] = conta.filhos;
+    assert.equal(celula.tag, 'td'); assert.equal(celula.atributos.colspan, '7'); assert.ok(texto(celula).startsWith('Hora noturna: '));
+    const horas = achar(folha, classe('hora')), foras = achar(folha, classe('fora'));
+    assert.equal(texto(horas[0]), '18:00–02:00'); assert.equal(achar(folha, classe('almoco')).length, horas.length);
+    assert.equal(horas.length + foras.length, 7); assert.ok(foras.every((f) => texto(f) === texto(f).toUpperCase()));
+    const [pessoaTh] =achar(folha, (n) => n.tag === 'th' && n.atributos.scope === 'row');
+    assert.equal(pessoaTh.atributos.rowspan, '2');
+    // o contador leva o mesmo topo
+    assert.match(texto(achar(achar(raiz, classe('contador'))[0], classe('topo'))[0]), /Boteco Teste/);
+  });
 });

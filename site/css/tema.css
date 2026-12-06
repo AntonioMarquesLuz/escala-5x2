@@ -168,9 +168,18 @@
   --impressao-tracejado: #9A9A9A;  /* separa a conta da hora noturna dos horários */
   --impressao-texto: 10pt;
   --impressao-texto-pequeno: 8pt;
-  --impressao-titulo: 14pt;
+  --impressao-texto-miudo: 7.5pt;
+  --impressao-texto-medio: 9pt;
+  --impressao-nome: 10.5pt;
+  --impressao-dia: 11pt;
+  --impressao-hora: 12pt;
+  --impressao-titulo: 17pt;
+  --impressao-negrito: 700;
   --impressao-linha: 0.5pt;
-  --impressao-logo-altura: 10mm;
+  --impressao-linha-grossa: 1.25pt;
+  --impressao-altura-linha: 13mm;
+  --impressao-coluna-pessoa: 39mm;
+  --impressao-coluna-ciente: 14mm;
 }
 
 @media (prefers-reduced-motion: reduce) {
