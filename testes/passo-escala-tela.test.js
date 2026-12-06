@@ -1,9 +1,10 @@
-import { test, beforeEach, afterEach } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
 import { instalarDom } from './apoio/dom-minimo.js';
 import { canvasFalso } from './apoio/canvas-falso.js';
 import { montar } from '../site/js/tela/passo-escala.js';
+import { envioDaEscala } from '../site/js/saidas/envio-imagens.js';
 
 // O passo Escala no atalho do iPhone: Imprimir e a folha do contador compartilham imagens.
 // O compartilhar falso recusa um segundo pedido com o primeiro ainda aberto, como o iPhone.
@@ -49,7 +50,9 @@ function tela() {
     tela: { semana: 0, dia: 0 }, ir() {}, redesenhar() {}, avisar: (texto, nivel) => avisos.push({ texto, nivel }),
   };
   document.body.append(...montar(ctx));
-  return (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
+  $.ctx = ctx;
+  return $;
 }
 const tocar = (botao) => botao.dispatch('click');
 // Espera o botão sair do "Preparando…": o envio terminou.
@@ -88,6 +91,74 @@ test('Imprimir e logo a folha do contador: o segundo toque é ignorado', async (
   assert.equal(partilhas.length, 2);
   assert.equal(partilhas[1].title, 'Folha para o contador');
   assert.equal(contador.textContent, 'Folha para o contador');
+});
+
+// Tempo-limite do envio: o relógio falso só entra depois das imagens prontas (o desenho usa setTimeout de verdade).
+const soltar = () => new Promise((r) => setImmediate(r));
+async function comRelogioFalso($, corpo) {
+  await envioDaEscala($.ctx.dados, false, $.ctx.config).pronto;
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try { await corpo(); } finally { mock.timers.reset(); }
+}
+
+test('compartilhar que nunca responde: em 15 s o botão volta e um toque novo compartilha de novo', async () => {
+  const $ = tela();
+  const imprimir = $('imprimir');
+  await comRelogioFalso($, async () => {
+    navigator.share = async (dados) => { partilhas.push(dados); await new Promise(() => {}); };
+    tocar(imprimir); await soltar();
+    assert.equal(partilhas.length, 1);
+    mock.timers.tick(14999);
+    assert.equal(imprimir.getAttribute('aria-busy'), 'true', 'antes dos 15 s ainda espera');
+    mock.timers.tick(1);
+    assert.equal(imprimir.textContent, 'Imprimir');
+    assert.equal(imprimir.hasAttribute('aria-busy'), false);
+    assert.deepEqual(avisos, [], 'nenhum aviso novo');
+    tocar(imprimir); await soltar();
+    assert.equal(partilhas.length, 2, 'o toque novo chama o compartilhar');
+    assert.equal(imprimir.getAttribute('aria-busy'), 'true');
+    mock.timers.tick(15000); // solta a trava do segundo envio: ela é do módulo e passaria para o próximo teste
+  });
+});
+
+test('envio velho que termina depois do tempo-limite não mexe no envio novo', async () => {
+  const $ = tela();
+  const imprimir = $('imprimir');
+  await comRelogioFalso($, async () => {
+    const abertos = [];
+    navigator.share = (dados) => { partilhas.push(dados); return new Promise((ok, erro) => abertos.push({ ok, erro })); };
+    tocar(imprimir); await soltar();
+    mock.timers.tick(15000);
+    tocar(imprimir); await soltar();
+    assert.equal(partilhas.length, 2);
+    abertos[0].erro(Object.assign(new Error('recusado'), { name: 'InvalidStateError' })); // o velho termina como "recusada"
+    await soltar();
+    assert.equal(imprimir.textContent, 'Preparando…', 'o botão do envio novo não muda');
+    assert.equal(imprimir.getAttribute('aria-busy'), 'true');
+    assert.deepEqual(avisos, [], 'sem aviso do envio velho');
+    assert.equal($('abrir-para-imprimir').hidden, true);
+    tocar(imprimir); await soltar();
+    assert.equal(partilhas.length, 2, 'a trava do envio novo continua');
+    abertos[1].ok(); await soltar();
+    assert.equal(imprimir.textContent, 'Imprimir');
+    assert.equal(imprimir.hasAttribute('aria-busy'), false);
+  });
+});
+
+test('envio velho que termina depois do tempo-limite, sem envio novo, aplica o resultado', async () => {
+  const $ = tela();
+  const imprimir = $('imprimir');
+  await comRelogioFalso($, async () => {
+    let recusa;
+    navigator.share = (dados) => { partilhas.push(dados); return new Promise((ok, erro) => { recusa = erro; }); };
+    tocar(imprimir); await soltar();
+    mock.timers.tick(15000);
+    recusa(Object.assign(new Error('recusado'), { name: 'InvalidStateError' }));
+    await soltar();
+    assert.equal(avisos.length, 1);
+    assert.equal($('abrir-para-imprimir').hidden, false);
+    assert.equal(imprimir.textContent, 'Imprimir');
+  });
 });
 
 test('o desenho que falhou não fica guardado: o toque seguinte prepara de novo e compartilha', async (t) => {

@@ -134,8 +134,11 @@ async function enviarTexto(ctx, texto) {
   }
 }
 
-// Um compartilhar por vez: um segundo toque com o primeiro aberto faz o iPhone recusar o primeiro, e viria um aviso falso.
+// Um compartilhar por vez: com um aberto, é o segundo pedido que o iPhone recusa, e viria um aviso falso.
+// Se o compartilhar nunca responder, a trava solta sozinha depois deste tempo, contado do toque.
+const TEMPO_LIMITE_ENVIO_MS = 15000;
 let enviando = false;
+let envioAtual = 0; // número do último envio começado: o que termina velho não mexe no novo
 
 // Salvar e levar. No atalho do iPhone, Imprimir e a folha do contador compartilham imagens; fora dele, imprimem a folha montada.
 function saidas(ctx, s, entradas) {
@@ -156,20 +159,30 @@ function saidas(ctx, s, entradas) {
   const enviar = async (tocado, comContador, alt) => {
     if (enviando) return;
     enviando = true;
+    const meu = ++envioAtual;
     const texto = tocado.textContent;
     tocado.textContent = 'Preparando…'; tocado.setAttribute('aria-busy', 'true');
+    let solto = false;
+    const soltar = () => {
+      if (solto) return;
+      solto = true;
+      enviando = false;
+      tocado.textContent = texto; tocado.removeAttribute('aria-busy');
+    };
+    const limite = setTimeout(soltar, TEMPO_LIMITE_ENVIO_MS);
     try {
       // pedido na hora do toque: o envio que falhou foi descartado, e este prepara de novo
       const envio = envioDaEscala(ctx.dados, comContador, ctx.config);
       const r = await envio.compartilhar();
+      if (meu !== envioAtual) return; // já começou outro envio: este resultado é velho
       recusado = r === 'recusada' ? { comContador, alt } : null;
       abrir.hidden = !recusado;
       if (abrir.hidden) return;
       ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver as imagens e imprimir de lá.`, 'aviso');
       abrir.focus();
     } finally {
-      enviando = false;
-      tocado.textContent = texto; tocado.removeAttribute('aria-busy');
+      clearTimeout(limite);
+      soltar();
     }
   };
   const imprimir = botao('imprimir', 'Imprimir', () => (imagem ? enviar(imprimir, false, 'Escala pronta para imprimir') : imprimirNormal(ctx)), !s.podeSair);
