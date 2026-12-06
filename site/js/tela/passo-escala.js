@@ -2,7 +2,8 @@
 import { gerar, situacaoDaEscala } from '../dados/situacao.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
-import { hhmm, medirTurno } from '../motor/tempo.js';
+import { calcularCobertura } from '../motor/cobertura.js';
+import { formatarMinutos, hhmm, medirTurno } from '../motor/tempo.js';
 import { envioDaEscala } from '../saidas/envio-imagens.js';
 import { modoDeImpressao, montarImpressao } from '../saidas/impressao.js';
 import { textoDasSemanas } from '../saidas/texto-whatsapp.js';
@@ -82,6 +83,11 @@ function botaoGerar(ctx, s, primeira) {
   return botao;
 }
 
+export function fraseSemErro(faltaMin) {
+  const base = 'Nenhuma regra da CLT foi quebrada nas quatro semanas.';
+  return faltaMin > 0 ? `${base} Mas ficaram ${formatarMinutos(faltaMin)} sem gente suficiente; veja os avisos amarelos em cada dia. Isso não impede imprimir.` : base;
+}
+
 function conferencia(ctx, s, entradas) {
   const { semana } = ctx.tela;
   const lista = (itens) => el('ul', {}, itens.map((t) => el('li', {}, t)));
@@ -93,7 +99,7 @@ function conferencia(ctx, s, entradas) {
   const { textos: fixos } = ctx.config;
   return [
     el('h2', { id: 'conferencia-titulo' }, 'Conferência'),
-    erros.length > 0 ? alerta(lista(erros), 'erro') : comPapel(alerta('A conferência não encontrou erro nas quatro semanas.', 'sucesso')),
+    erros.length > 0 ? alerta(lista(erros), 'erro') : comPapel(alerta(fraseSemErro(calcularCobertura(entradas.loja, ctx.dados.escala.turnos, ctx.config).faltaTotalMin), 'sucesso')),
     avisos.length > 0 && comPapel(alerta(lista(avisos), 'aviso')),
     comPapel(alerta(lista([...textos('info', true), !ctx.dados.opcoes.convencao && fixos.semAcordo, fixos.virada, arredonda && fixos.arredondamento].filter(Boolean)), 'info')),
   ];
