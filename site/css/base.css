@@ -223,4 +223,4 @@ a { color: inherit; }
 @media print {
   .pular, .cabecalho, .rodape, .abas, .botao-primario, .botao-secundario, .alerta { display: none; }
 }
-#imagem-pronta, #imagens-prontas img { display: block; max-width: 100%; height: auto; margin-top: 1rem; }
+#imagens-prontas img { display: block; max-width: 100%; height: auto; margin-top: 1rem; }

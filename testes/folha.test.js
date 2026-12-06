@@ -130,10 +130,3 @@ test('a folha do contador: mesmo topo, sem logo, nada cortado', async () => {
   assert.ok(textos.some((t) => t.t === 'Folha para o contador' && Math.abs(caixa(t).x0 + t.largura / 2 - LARGURA / 2) < 1));
   assert.ok(!textos.some((t) => /taina estenio$/i.test(t.t)));
 });
-test('abrirParaImprimir devolve false, sem rejeitar, quando o desenho falha', async () => {
-  const { abrirParaImprimir } = await import('../site/js/saidas/imagem-escala.js');
-  globalThis.document = { createElement: () => ({ toBlob: (pronto) => pronto(null) }) };
-  try {
-    assert.equal(await abrirParaImprimir({}, () => { throw new Error('desenho falhou'); }), false);
-  } finally { delete globalThis.document; }
-});

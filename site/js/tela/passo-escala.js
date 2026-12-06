@@ -112,14 +112,12 @@ function motivoDaSaidaBloqueada(ctx, s) {
   return `${bloqueados} enquanto a conferência tiver erro. Corrija os itens marcados como erro na conferência, ou toque em “Gerar de novo”.`;
 }
 
-// Imprimir pela impressora do navegador: monta as folhas dentro da tela e chama a impressão quando o logo está pronto.
+// Imprimir pela impressora do navegador: monta as folhas dentro da tela e chama a impressão.
 function imprimirNormal(ctx) {
   document.getElementById('impressao')?.remove();
   const folhas = montarImpressao(ctx.dados, { comFolhaDoContador: ctx.tela.comFolhaDoContador === true }, ctx.config);
   document.getElementById('tela').append(folhas);
-  const pendentes = [...folhas.querySelectorAll('img')].filter((img) => !img.complete);
-  if (pendentes.length === 0) window.print();
-  else Promise.all(pendentes.map((img) => new Promise((ok) => { img.onload = img.onerror = ok; }))).then(() => window.print());
+  window.print();
 }
 
 async function enviarTexto(ctx, texto) {
