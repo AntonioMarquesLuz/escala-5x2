@@ -23,7 +23,7 @@ class No {
   getAttribute(n) { return this.attrs[n] ?? null; }
   removeAttribute(n) { delete this.attrs[n]; }
   hasAttribute(n) { return n in this.attrs; }
-  get id() { return this.attrs.id ?? ''; }
+  get id() { return this.attrs.id ?? ''; } set id(v) { this.attrs.id = String(v); }
   get classes() { return (this.attrs.class ?? '').split(/\s+/); }
   get value() { return this._value ?? ''; } set value(v) { this._value = String(v); }
   get checked() { return this._checked ?? false; } set checked(v) { this._checked = Boolean(v); }

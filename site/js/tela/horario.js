@@ -65,7 +65,7 @@ export function atalhoApagaAjuste(loja, id, config) {
   return feita && atual !== semana(aplicarAtalho(loja, id, config));
 }
 
-export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebido, comPicos, comPessoasPorDia, config, aoMudar }) {
+export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebido, comPicos, comPessoasPorDia, config, aoMudar, antesDosDias = null }) {
   let dias = structuredClone(diasRecebidos), horarioPorDia = porDiaRecebido;
   const raiz = el('div', { class: 'horario' });
   const { depoisDaMeiaNoite, minimo, maximo, aberta24h } = opcoesDoHorario(config);
@@ -239,7 +239,8 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
         if (!liga) for (let i = 1; i < 5; i++) dias[i] = structuredClone(dias[0]);
       }, 'horario-por-dia');
     });
-    raiz.replaceChildren(atalhos, ...linhas().map(montarLinha), porDia);
+    // `antesDosDias` (um nó ou vários) fica entre "Horário diferente em cada dia" e os dias, a cada redesenho
+    raiz.replaceChildren(atalhos, porDia, ...[antesDosDias].flat().filter(Boolean), ...linhas().map(montarLinha));
     atualizar();
   }
 

@@ -96,8 +96,8 @@ export function montar(ctx) {
       montarHorario({
         dias: ctx.simulacao.dias, horarioPorDia: ctx.simulacao.horarioPorDia, comPicos: false, comPessoasPorDia: false, config: ctx.config,
         aoMudar: (dias, horarioPorDia) => guardar({ dias, horarioPorDia }),
+        antesDosDias: montarFechaAlmoco({ fechaAlmoco: ctx.simulacao.fechaAlmoco, config: ctx.config, aoMudar: (fechaAlmoco) => guardar({ fechaAlmoco }) }),
       }),
-      montarFechaAlmoco({ fechaAlmoco: ctx.simulacao.fechaAlmoco, config: ctx.config, aoMudar: (fechaAlmoco) => guardar({ fechaAlmoco }) }),
       pessoas, equipe),
     el('section', { id: 'resultado' }, el('h2', {}, 'Resultado'), veredito, exemplo),
     el('section', { class: 'destaque' },

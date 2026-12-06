@@ -52,16 +52,18 @@ export function montar(ctx) {
           gravar((d) => { d.loja.dias = dias; d.loja.horarioPorDia = horarioPorDia; });
           mensagem.textContent = lojaVazia(ctx.dados.loja) ? SEM_DIA_ABERTO : '';
         },
+        antesDosDias: [
+          montarFechaAlmoco({
+            fechaAlmoco: loja.fechaAlmoco, config: ctx.config,
+            aoMudar: (fechaAlmoco) => {
+              gravar((d) => { d.loja.fechaAlmoco = fechaAlmoco; });
+              campoRevezamento.hidden = ctx.dados.loja.fechaAlmoco !== null;
+            },
+          }),
+          campoRevezamento,
+        ],
       }),
-      mensagem,
-      montarFechaAlmoco({
-        fechaAlmoco: loja.fechaAlmoco, config: ctx.config,
-        aoMudar: (fechaAlmoco) => {
-          gravar((d) => { d.loja.fechaAlmoco = fechaAlmoco; });
-          campoRevezamento.hidden = ctx.dados.loja.fechaAlmoco !== null;
-        },
-      }),
-      campoRevezamento),
+      mensagem),
     el('div', { class: 'acoes' },
       el('button', { id: 'continuar', type: 'button', class: 'botao-primario', click: () => ctx.ir('#/equipe') }, 'Continuar para a equipe')),
     voltarAoInicio(ctx),
