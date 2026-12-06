@@ -1,5 +1,6 @@
 // Desenha a folha num canvas 2D (A4 deitado, 200 pontos por polegada) e a entrega ao aparelho.
-// Alturas e quebras de linha vêm de folha.js, medidas no próprio canvas: o que a conta diz que cabe é o que se desenha.
+// Alturas e quebras de linha vêm de folha.js, medidas no próprio canvas. A folha só cabe com certeza
+// quando partirEmPartes recebeu a mesma medida do canvas; com a medida aproximada, quase sempre cabe, mas não sempre.
 import {
   LARGURA, ALTURA, MARGEM, FONTE_MIN_PX, COL, TAM, LARGURA_TOPO, LARGURA_NOME, LARGURA_DIA, LARGURA_NOTURNO, RODAPE, ESPACO_DO_RODAPE,
   entrelinha, alturaDoTopo, alturasFixas, alturasDasLinhas, linhasDaLoja, linhasDoNome, linhasDaFuncao, linhasDoNoturno, linhasDaLista,

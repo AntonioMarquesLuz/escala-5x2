@@ -34,7 +34,7 @@ const DISPONIVEL = ALTURA - 2 * MARGEM;
 /** Distância entre duas linhas de base de um texto desse tamanho. */
 export const entrelinha = (px) => Math.round(px * 1.2);
 
-/** Largura de um texto quando não há canvas para medir: conservadora, para nunca ficar maior que a medida real. */
+/** Largura de um texto quando não há canvas para medir: aproximação, quase sempre maior que a medida real na Sora, mas não sempre (maiúsculas largas passam dela). */
 export const larguraAproximada = (texto, px, peso = 400) => texto.length * px * 0.62 * (peso >= 600 ? 1.06 : 1);
 
 /** Quebra entre palavras. Uma palavra maior que a largura fica sozinha na linha: nunca é cortada. */

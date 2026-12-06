@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
+import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, RODAPE, alturaDaFolha, alturaDaPessoa, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
 import { folhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { amostra } from './apoio/folha-amostra.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
@@ -76,15 +76,15 @@ test('"Abre" e "Fecha" quebram entre um nome e outro; o nome que não cabe sozin
   assert.deepEqual(linhasDaLista('—', 100, 23, m), ['—']);
 });
 
-/** Canvas falso: mede com larguraAproximada e guarda cada texto escrito e cada traço. */
-function canvasFalso() {
+/** Canvas falso: mede com `medir` (a medida aproximada, ou outra) e guarda cada texto escrito e cada traço. */
+function canvasFalso(medir = larguraAproximada) {
   const r = { textos: [], tracos: [], imagens: 0 };
   let px = 10, peso = 400, ponto = null, fonte = '';
   const ctx = {
     get font() { return fonte; },
     set font(f) { fonte = f; [, peso, px] = /(\d+) (\d+(?:\.\d+)?)px/.exec(f).map(Number); },
-    measureText: (t) => ({ width: larguraAproximada(t, px, peso) }),
-    fillText(t, x, y) { r.textos.push({ t, x, y, px, alinhar: ctx.textAlign, base: ctx.textBaseline, largura: larguraAproximada(t, px, peso) }); },
+    measureText: (t) => ({ width: medir(t, px, peso) }),
+    fillText(t, x, y) { r.textos.push({ t, x, y, px, alinhar: ctx.textAlign, base: ctx.textBaseline, largura: medir(t, px, peso) }); },
     beginPath() {}, moveTo(x, y) { ponto = [x, y]; }, lineTo(x, y) { r.tracos.push([...ponto, x, y]); ponto = [x, y]; },
     stroke() {}, fillRect() {}, strokeRect() {}, setLineDash() {}, drawImage() { r.imagens++; },
   };
@@ -96,11 +96,20 @@ function caixa({ x, y, px, alinhar, base, largura }) {
   const y0 = base === 'middle' ? y - px / 2 : y - 0.8 * px;
   return { x0, x1: x0 + largura, y0, y1: y0 + px };
 }
-function conferirDesenho(desenhar, folha) {
-  const { canvas, r } = canvasFalso();
+function desenharNoFalso(desenhar, folha, medir) {
+  const { canvas, r } = canvasFalso(medir);
   globalThis.document = { documentElement: {} };
   globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
   try { desenhar(canvas, folha); } finally { delete globalThis.document; delete globalThis.getComputedStyle; }
+  return r;
+}
+// Só a tabela tem traços verticais: o mais baixo deles é o fim da tabela, que não pode entrar no rodapé.
+function conferirRodape(r) {
+  const fimDaTabela = Math.max(...r.tracos.filter(([xa, , xb]) => xa === xb).map(([, ya, , yb]) => Math.max(ya, yb)));
+  assert.ok(!(fimDaTabela > ALTURA - MARGEM - RODAPE), `a tabela termina em ${fimDaTabela} e entra no rodapé`);
+}
+function conferirDesenho(desenhar, folha) {
+  const r = desenharNoFalso(desenhar, folha);
   assert.equal(r.imagens, 0, 'sem logo');
   assert.ok(r.textos.length > 0);
   for (const t of r.textos) {
@@ -125,11 +134,20 @@ test('a imagem não corta nem passa da célula', async () => {
   for (const folha of [amostra(25, { noturno: true, nomesLongos: true, lojaLonga: true }), amostra(6), palavraLonga]) {
     const partes = partirEmPartes(folha);
     for (const p of partes) {
-      const { textos } = conferirDesenho(desenharFolha, p);
+      const r = conferirDesenho(desenharFolha, p), { textos } = r;
+      conferirRodape(r);
       for (const l of p.linhas) assert.ok(textos.some((t) => l.nome.startsWith(t.t) || l.nome.includes(t.t)), l.nome);
       if (p.parte) assert.ok(textos.some((t) => t.t === `parte ${p.parte.n} de ${p.parte.de}`));
     }
   }
+});
+test('com a mesma medida na divisão e no desenho, a tabela não entra no rodapé', async () => {
+  const { desenharFolha } = await import('../site/js/saidas/imagem-escala.js');
+  // 15% mais larga que a aproximada: mais linhas e mais altura. Só a altura é conferida aqui; a essa largura,
+  // o almoço a 23 px (a letra mínima) já não cabe na coluna do dia.
+  const pessimista = (t, px, peso) => 1.15 * larguraAproximada(t, px, peso);
+  for (const folha of [amostra(25, { noturno: true, nomesLongos: true, lojaLonga: true }), amostra(30, { noturno: true }), amostra(30), amostra(6)])
+    for (const p of partirEmPartes(folha, pessimista)) conferirRodape(desenharNoFalso(desenharFolha, p, pessimista));
 });
 test('a folha do contador: mesmo topo, sem logo, nada cortado', async () => {
   const { desenharFolhaDoContador } = await import('../site/js/saidas/imagem-escala.js');
