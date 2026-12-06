@@ -31,7 +31,7 @@ function folhaDaSemanaImpressa(f) {
       el('thead', {},
         el('tr', {}, el('th', { colspan: '9' }, topo(f.loja, `${f.titulo} · ${f.periodo}`))),
         el('tr', {}, el('th', { scope: 'col' }, 'Pessoa'),
-          ...f.colunas.map((c) => el('th', { scope: 'col' }, c.rotulo, c.feriado && el('small', {}, 'feriado'))),
+          ...f.colunas.map((c) => el('th', { scope: 'col' }, `${c.dia} ${c.data}`, c.feriado && el('small', {}, 'feriado'))),
           el('th', { scope: 'col' }, 'Ciente'))),
       ...f.linhas.map(linhaDaPessoa),
       el('tbody', { class: 'totais' },

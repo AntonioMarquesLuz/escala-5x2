@@ -105,7 +105,7 @@ export function desenharFolha(canvas, folha) {
   linhaH(y);
   texto(ctx, 'Pessoa', MARGEM + 10, y + 40, { tamanho: 26, peso: 600, largura: COL_NOME - 20 });
   folha.colunas.forEach((c, d) => {
-    texto(ctx, c.rotulo, meio(d), y + 28, { tamanho: 26, peso: 600, alinhar: 'center', largura: emDia });
+    texto(ctx, `${c.dia} ${c.data}`, meio(d), y + 28, { tamanho: 26, peso: 600, alinhar: 'center', largura: emDia });
     if (c.feriado) texto(ctx, 'feriado', meio(d), y + 56, { tamanho: FONTE_MIN_PX, peso: 600, alinhar: 'center' });
   });
   texto(ctx, 'Ciente', xs[8] + COL_CIENTE / 2, y + 40, { tamanho: 26, peso: 600, alinhar: 'center' });

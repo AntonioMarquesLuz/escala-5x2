@@ -4,7 +4,7 @@ import { ROTULOS } from '../motor/apresentacao.js';
 
 /** @typedef {{ titulo: string, loja: string, periodo: string,
  *    parte: { n: number, de: number } | null,
- *    colunas: { rotulo: string, feriado: boolean }[],
+ *    colunas: { dia: string, data: string, feriado: boolean }[],
  *    linhas: { nome: string, funcao: string, celulas: string[][], noturno: string | null }[],
  *    trabalhando: number[], abre: string[], fecha: string[],
  *    rodape: { responsavel: string, vigencia: string, aviso: string, assinatura: string } }} Folha */
@@ -14,42 +14,122 @@ import { ROTULOS } from '../motor/apresentacao.js';
 export const LARGURA = 2339, ALTURA = 1654, MARGEM = 79, FONTE_MIN_PX = 23;
 export const ASSINATURA = 'Taina Estenio — Gestão, Comunicação & Vendas';
 
-// Alturas em pontos da imagem. O desenho (imagem-escala.js) usa exatamente estas.
-export const H = {
-  cabecalho: 100, // logo (79) ao lado de loja e período
-  espaco: 16,
-  cabecalhoTabela: 64, // dia e data; "feriado" na segunda linha
-  pessoa: 68, // duas linhas de texto por célula
-  noturno: 32, // linha extra de hora noturna
-  resumo: 44, // "Trabalhando"
-  lista: 64, // "Abre" e "Fecha": nomes em até duas linhas
-  rodape: 94, // responsável e vigência, aviso, assinatura
-};
-const FIXO = H.cabecalho + H.espaco + H.cabecalhoTabela + H.resumo + 2 * H.lista + H.espaco + H.rodape;
+// Colunas da tabela, em pixels da imagem: 254 + 7 × 261 + 100 = 2181, a largura entre as margens.
+export const COL = { nome: 254, ciente: 100, dia: 261 };
+// Largura útil do texto dentro de cada tipo de célula (folga lateral de 10 px na pessoa, 4 px em cada lado no dia).
+const LARGURA_NOME = COL.nome - 20, LARGURA_DIA = COL.dia - 8, LARGURA_NOTURNO = 7 * COL.dia - 20;
+// O topo é centralizado: deixa espaço dos dois lados para o quadro "parte n de m".
+const LARGURA_TOPO = LARGURA - 2 * MARGEM - 2 * 260;
+// Tamanhos de letra em pixels. Nome da loja e nome da pessoa encolhem até FONTE_MIN_PX antes de passar de 2 linhas.
+export const TAM = { loja: 44, subtitulo: 28, nome: 26 };
+const MAX_LINHAS = 2, PESO_TITULO = 600;
+
+// Alturas em pixels da imagem. O desenho usa exatamente estas.
+const CABECALHO = 104, // dia, data e a etiqueta FERIADO
+  MIN_PESSOA = 68, MAX_PESSOA = 110, // célula de trabalho: horário e almoço
+  RESPIRO_DA_PESSOA = 8, RESPIRO_NOTURNO = 12, RESPIRO_TOTAL = 16,
+  ESPACO_DO_RODAPE = 24, RODAPE = 96;
 const DISPONIVEL = ALTURA - 2 * MARGEM;
 
-export const alturaDaLinha = (linha) => H.pessoa + (linha.noturno ? H.noturno : 0);
+// Medidas do desenho antigo, que imagem-escala.js ainda usa até passar para as medidas acima.
+export const H = { cabecalho: 100, espaco: 16, cabecalhoTabela: 64, pessoa: 68, noturno: 32, resumo: 44, lista: 64, rodape: 94 };
 
-/** @param {Folha} folha */
-export function alturaDaFolha(folha) {
-  return FIXO + folha.linhas.reduce((soma, l) => soma + alturaDaLinha(l), 0);
+/** Distância entre duas linhas de base de um texto desse tamanho. */
+export const entrelinha = (px) => Math.round(px * 1.2);
+
+/** Largura de um texto quando não há canvas para medir: conservadora, para nunca ficar maior que a medida real. */
+export const larguraAproximada = (texto, px, peso = 400) => texto.length * px * 0.62 * (peso >= 600 ? 1.06 : 1);
+
+/** Quebra entre palavras. Uma palavra maior que a largura fica sozinha na linha: nunca é cortada. */
+export function linhasDoTexto(texto, largura, px, medir = larguraAproximada, peso = 400) {
+  const linhas = [];
+  let atual = '';
+  for (const palavra of texto.split(' ').filter(Boolean)) {
+    const tentativa = atual ? `${atual} ${palavra}` : palavra;
+    if (atual && medir(tentativa, px, peso) > largura) { linhas.push(atual); atual = palavra; } else atual = tentativa;
+  }
+  return atual ? [...linhas, atual] : linhas;
 }
 
-/** Pessoas que cabem numa imagem: com a linha de hora noturna, se alguém a tem. */
-export function linhasPorParte(folha) {
-  const noturna = folha.linhas.some((l) => l.noturno);
-  return Math.floor((DISPONIVEL - FIXO) / (H.pessoa + (noturna ? H.noturno : 0)));
+/** Maior letra, de `de` até `ate`, em que o texto cabe em `max` linhas; no mínimo, as linhas que precisar (nunca corta). */
+export function ajustarEmLinhas(texto, largura, medir, { de, ate = FONTE_MIN_PX, peso = 400, max = MAX_LINHAS }) {
+  let tamanho = de, linhas = linhasDoTexto(texto, largura, tamanho, medir, peso);
+  while (linhas.length > max && tamanho > ate) linhas = linhasDoTexto(texto, largura, --tamanho, medir, peso);
+  return { tamanho, linhas };
+}
+
+const NBSP = '\u00A0';
+/** "A, B, C" quebrado entre um nome e outro (o nome com sobrenome não se parte), com a vírgula no fim da linha. */
+export function linhasDaLista(texto, largura, px, medir = larguraAproximada) {
+  const unidos = texto.split(', ').map((n) => n.replaceAll(' ', NBSP)).join(', ');
+  return linhasDoTexto(unidos, largura, px, medir).map((l) => l.replaceAll(NBSP, ' '));
+}
+
+export const linhasDaLoja = (loja, medir = larguraAproximada) =>
+  ajustarEmLinhas(loja, LARGURA_TOPO, medir, { de: TAM.loja, peso: PESO_TITULO });
+export const linhasDoNome = (nome, medir = larguraAproximada) =>
+  ajustarEmLinhas(nome, LARGURA_NOME, medir, { de: TAM.nome, peso: PESO_TITULO });
+export const linhasDaFuncao = (funcao, medir = larguraAproximada) => linhasDoTexto(funcao, LARGURA_NOME, FONTE_MIN_PX, medir);
+export const linhasDoNoturno = (texto, medir = larguraAproximada) => linhasDoTexto(texto, LARGURA_NOTURNO, FONTE_MIN_PX, medir);
+
+const alturaDoTopo = (loja, medir) => {
+  const { tamanho, linhas } = linhasDaLoja(loja, medir);
+  return linhas.length * entrelinha(tamanho) + entrelinha(TAM.subtitulo) + 24;
+};
+const alturaDoTotal = (linhas) => linhas * entrelinha(FONTE_MIN_PX) + RESPIRO_TOTAL;
+const alturaDaLista = (valores, medir) => alturaDoTotal(Math.max(...valores.map((v) => linhasDaLista(v, LARGURA_DIA, FONTE_MIN_PX, medir).length)));
+
+/** Alturas do que não é pessoa: topo (a loja em 1 ou 2 linhas), cabeçalho, totais (Abre e Fecha crescem com os nomes) e rodapé. */
+export function alturasFixas(folha, medir = larguraAproximada) {
+  const f = {
+    topo: alturaDoTopo(folha.loja, medir), cabecalho: CABECALHO, trabalhando: alturaDoTotal(1),
+    abre: alturaDaLista(folha.abre, medir), fecha: alturaDaLista(folha.fecha, medir), espaco: ESPACO_DO_RODAPE, rodape: RODAPE,
+  };
+  return { ...f, soma: Object.values(f).reduce((a, b) => a + b, 0) };
+}
+
+// O fixo de uma folha comum (loja em 1 linha, nomes de Abre e Fecha em 1 linha): ela fixa quantas pessoas cabem.
+const FIXO_COMUM = alturaDoTopo('Loja', larguraAproximada) + CABECALHO + 3 * alturaDoTotal(1) + ESPACO_DO_RODAPE + RODAPE;
+
+/** Altura da linha de uma pessoa (sem nome em 2 linhas nem hora noturna) numa parte com `n` pessoas: maior com poucas; com 15, a mínima. */
+export function alturaDaPessoa(n) {
+  return Math.min(MAX_PESSOA, Math.max(MIN_PESSOA, Math.floor((DISPONIVEL - FIXO_COMUM) / Math.max(n, 1))));
+}
+
+/** O que a linha de uma pessoa pede no mínimo: o bloco do nome e da função, ou a célula de trabalho, o que for maior; e a sublinha noturna. */
+function medidasDaLinha(linha, medir) {
+  const nome = linhasDoNome(linha.nome, medir);
+  const nomeEFuncao = nome.linhas.length * entrelinha(nome.tamanho) + linhasDaFuncao(linha.funcao, medir).length * entrelinha(FONTE_MIN_PX) + RESPIRO_DA_PESSOA;
+  const sub = linha.noturno ? linhasDoNoturno(linha.noturno, medir).length * entrelinha(FONTE_MIN_PX) + RESPIRO_NOTURNO : 0;
+  return { principal: Math.max(MIN_PESSOA, nomeEFuncao), sub };
+}
+
+export function alturaDaLinha(linha, medir = larguraAproximada) {
+  const { principal, sub } = medidasDaLinha(linha, medir);
+  return principal + sub;
+}
+
+/** Altura final de cada pessoa: esticada até `alturaDaPessoa(n)` quando sobra espaço; senão, o mínimo que ela pede. */
+export function alturasDasLinhas(folha, medir = larguraAproximada) {
+  const minimas = folha.linhas.map((l) => medidasDaLinha(l, medir));
+  const alvo = alturaDaPessoa(minimas.length);
+  const esticadas = minimas.map((m) => ({ ...m, principal: Math.max(m.principal, alvo) }));
+  const soma = (ms) => ms.reduce((s, m) => s + m.principal + m.sub, 0);
+  return alturasFixas(folha, medir).soma + soma(esticadas) <= DISPONIVEL ? esticadas : minimas;
+}
+
+/** @param {Folha} folha */
+export function alturaDaFolha(folha, medir = larguraAproximada) {
+  return alturasFixas(folha, medir).soma + alturasDasLinhas(folha, medir).reduce((s, m) => s + m.principal + m.sub, 0);
 }
 
 /** @param {Folha} folha @returns {Folha[]} */
-export function partirEmPartes(folha) {
+export function partirEmPartes(folha, medir = larguraAproximada) {
   const grupos = [[]];
-  let altura = FIXO;
   for (const linha of folha.linhas) {
-    const h = alturaDaLinha(linha);
-    if (grupos.at(-1).length && altura + h > DISPONIVEL) { grupos.push([]); altura = FIXO; }
+    const grupo = grupos.at(-1);
+    if (grupo.length && alturaDaFolha({ ...folha, linhas: [...grupo, linha] }, medir) > DISPONIVEL) grupos.push([]);
     grupos.at(-1).push(linha);
-    altura += h;
   }
   if (grupos.length === 1) return [{ ...folha, parte: null, linhas: grupos[0] }];
   return grupos.map((linhas, i) => ({ ...folha, parte: { n: i + 1, de: grupos.length }, linhas }));
@@ -60,10 +140,10 @@ export function folhaDaSemana(nomeDaLoja, modelo, semana, config = CONFIG) {
   const { periodo, dias } = modelo;
   const juntar = (nomes) => (nomes.length ? nomes.join(', ') : '—');
   return {
-    titulo: 'Escala semanal', loja: nomeDaLoja, periodo: `Semana ${semana + 1} · ${periodo.inicio} a ${periodo.fim}`, parte: null,
-    colunas: dias.map((d) => ({ rotulo: `${d.curto} ${d.data}`, feriado: d.feriado })),
+    titulo: `Escala da semana ${semana + 1}`, loja: nomeDaLoja, periodo: `${periodo.inicio} a ${periodo.fimCompleto}`, parte: null,
+    colunas: dias.map((d) => ({ dia: d.curto.toUpperCase(), data: d.data, feriado: d.feriado })),
     linhas: modelo.pessoas.map((p, i) => ({
-      nome: p.nome, funcao: dias[0].linhas[i].funcao, noturno: p.linhaNoturna,
+      nome: p.nome, funcao: dias[0].linhas[i].funcao, noturno: p.linhaNoturna && `Hora noturna: ${p.linhaNoturna}`,
       celulas: dias.map((d) => {
         const l = d.linhas[i];
         return l.tipo === 'trabalho' ? (l.almoco ? [l.horario, l.almoco] : [l.horario]) : [ROTULOS[l.tipo]];
