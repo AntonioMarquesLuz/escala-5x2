@@ -134,3 +134,39 @@ test('dados novos, envio novo', async () => {
   assert.equal(envioDaEscala(d1, true), c1, 'o envio com o contador é guardado à parte');
   await Promise.all([e1.pronto, c1.pronto, e2.pronto]);
 });
+
+const desenhados = () => canvases.filter((c) => c.width === 0).length; // o canvas do desenho é liberado; o da medida, não
+
+test('cancelar para o desenho no meio, sem erro depois', async () => {
+  let desenhos = 0;
+  const itens = Array.from({ length: 4 }, (_, i) => ({ desenhar: () => { if (++desenhos === 1) envio.cancelar(); }, folha: {}, arquivo: `${i}.png` }));
+  const envio = prepararEnvio(itens, 'Escala');
+  assert.equal(await envio.pronto, null);
+  assert.equal(desenhos, 1);
+  assert.equal(await envio.compartilhar(), 'recusada');
+  assert.equal(await envio.abrirParaImprimir('x'), false);
+});
+
+test('o envio trocado por dados novos para de desenhar', async () => {
+  const d1 = dadosComEscala(), velho = envioDaEscala(d1, false);
+  const novo = envioDaEscala(structuredClone(d1), false);
+  assert.equal(await velho.pronto, null);
+  assert.equal((await novo.pronto).length, 4);
+  assert.equal(desenhados(), 4, 'só o envio novo desenhou');
+});
+
+test('a folha do contador só começa depois do Imprimir pronto', async () => {
+  const d = dadosComEscala(), escala = envioDaEscala(d, false), contador = envioDaEscala(d, true);
+  assert.equal((await escala.pronto).length, 4);
+  assert.equal(desenhados(), 4, 'o contador ainda não desenhou nada');
+  assert.equal((await contador.pronto).length, 5);
+  assert.equal(desenhados(), 9);
+});
+
+test('pedido antes da hora, o envio que espera começa já', async () => {
+  const envio = prepararEnvio(itensDoEnvio(dadosComEscala(), { comContador: true }), 'Folha para o contador', new Promise(() => {}));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(canvases.length, 0, 'sem pedido, espera');
+  assert.equal(await envio.compartilhar(), 'compartilhada');
+  assert.equal(partilhas[0].files.length, 5);
+});

@@ -135,7 +135,7 @@ function saidas(ctx, s, entradas) {
   const botao = (id, texto, aoTocar, desabilitado = false) => el('button', { id, type: 'button', class: 'botao-secundario', disabled: desabilitado, click: aoTocar }, texto);
   const imagem = modoDeImpressao(ctx.aparelho) === 'imagem';
   const nome = ctx.dados.loja.nome || 'Loja';
-  // no atalho, as imagens começam a ser desenhadas já, para o toque compartilhar na hora
+  // no atalho, as imagens são preparadas já, para o toque compartilhar na hora; as do Imprimir primeiro
   const [daEscala, doContador] = imagem && s.podeSair ? [false, true].map((c) => envioDaEscala(ctx.dados, c, ctx.config)) : [];
   let recusado = null; // o envio que o aparelho não compartilhou, e o texto das imagens dele
   const abrir = el('button', {

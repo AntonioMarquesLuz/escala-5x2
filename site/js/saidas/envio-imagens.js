@@ -20,12 +20,18 @@ export function itensDoEnvio(dados, { comContador }, config = CONFIG, medir = la
 
 const pausa = () => new Promise((pronto) => setTimeout(pronto));
 
-/** Começa a desenhar na hora, um canvas por vez. `itens` pode ser uma Promise dos itens. */
-export function prepararEnvio(itens, titulo) {
+/** Começa a desenhar na hora, um canvas por vez. `itens` pode ser uma Promise dos itens.
+ * Com `depoisDe`, só começa quando ela termina, ou antes, se a pessoa pedir o envio. */
+export function prepararEnvio(itens, titulo, depoisDe = null) {
+  let cancelado = false, pedir;
+  const pedido = new Promise((r) => { pedir = r; });
   const pronto = (async () => {
+    if (depoisDe) await Promise.race([depoisDe, pedido]);
     const arquivos = [];
     for (const { desenhar, folha, arquivo } of await itens) {
+      if (cancelado) return null;
       await pausa(); // entre um desenho e outro, a página responde ao toque
+      if (cancelado) return null;
       const canvas = document.createElement('canvas');
       desenhar(canvas, folha);
       const blob = await new Promise((pronto) => canvas.toBlob(pronto, 'image/png'));
@@ -38,8 +44,11 @@ export function prepararEnvio(itens, titulo) {
 
   return {
     pronto,
+    /** Para de desenhar; `pronto` dá null. Para o envio que ficou velho. */
+    cancelar() { cancelado = true; },
     /** @returns {Promise<'compartilhada' | 'cancelada' | 'recusada'>} */
     async compartilhar() {
+      pedir();
       const files = await pronto;
       try {
         if (!files || !navigator.canShare?.({ files })) return 'recusada';
@@ -51,6 +60,7 @@ export function prepararEnvio(itens, titulo) {
     },
     /** Mostra as imagens do envio uma abaixo da outra, para imprimir de lá. Devolve false quando elas não saíram. */
     async abrirParaImprimir(alt) {
+      pedir();
       const files = await pronto;
       if (!files) return false;
       let caixa = document.getElementById('imagens-prontas');
@@ -78,9 +88,13 @@ const ultimos = {}; // por comContador: { dados, envio }
 export function envioDaEscala(dados, comContador, config = CONFIG) {
   const u = ultimos[comContador];
   if (u?.dados === dados) return u.envio;
+  u?.envio.cancelar(); // o envio velho não disputa o aparelho com o novo
   // a divisão mede no canvas, com a Sora carregada: a mesma régua do desenho
   const itens = prepararImagem().then(() => itensDoEnvio(dados, { comContador }, config, medidaDaImagem()));
-  const envio = prepararEnvio(itens, comContador ? 'Folha para o contador' : 'Escala');
+  // a folha do contador redesenha as 4 semanas: espera o Imprimir ficar pronto, para não atrasá-lo
+  const escala = ultimos[false];
+  const depoisDe = comContador && escala?.dados === dados ? escala.envio.pronto : null;
+  const envio = prepararEnvio(itens, comContador ? 'Folha para o contador' : 'Escala', depoisDe);
   ultimos[comContador] = { dados, envio };
   return envio;
 }
