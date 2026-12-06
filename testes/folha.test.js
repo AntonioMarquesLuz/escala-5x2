@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
+import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, alturasDasLinhas, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, partirEmPartes } from '../site/js/saidas/folha.js';
 import { folhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { amostra } from './apoio/folha-amostra.js';
 import { conferirRodape, desenharNoFalso } from './apoio/canvas-falso.js';
@@ -39,6 +39,17 @@ test('sem hora noturna e com nomes curtos, cabem 15 pessoas', () => {
 });
 test('poucas pessoas ganham linhas mais altas; muitas, a altura de hoje', () => {
   assert.ok(alturaDaPessoa(6) > alturaDaPessoa(15)); assert.equal(alturaDaPessoa(15), 68);
+});
+test('7 pessoas com hora noturna: a linha baixa só o que precisa, acima do mínimo, e a folha cabe', async () => {
+  const { desenharFolha } = await import('../site/js/saidas/imagem-escala.js');
+  const folha = amostra(7, { noturno: true });
+  assert.equal(partirEmPartes(folha).length, 1);
+  const principais = alturasDasLinhas(folha).map((m) => m.principal);
+  assert.ok(principais.every((h) => h > alturaDaPessoa(15)), `linhas de ${principais}`); // 68, a mínima
+  assert.ok(alturaDaFolha(folha) <= ALTURA - 2 * MARGEM);
+  // a maior que cabe: um pixel a mais em cada linha já passaria da página
+  assert.ok(alturaDaFolha(folha) + folha.linhas.length > ALTURA - 2 * MARGEM);
+  conferirRodape(desenharNoFalso(desenharFolha, folha));
 });
 test('linhasDoTexto nunca corta', () => {
   const m = (t) => t.length * 10; // 10 px por letra

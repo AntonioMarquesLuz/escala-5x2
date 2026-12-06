@@ -110,13 +110,16 @@ export function alturaDaLinha(linha, medir = larguraAproximada) {
   return principal + sub;
 }
 
-/** Altura final de cada pessoa: esticada até `alturaDaPessoa(n)` quando sobra espaço; senão, o mínimo que ela pede. */
+/** Altura final de cada pessoa: esticada até `alturaDaPessoa(n)`; se não couber, até a maior altura que cabe; senão, o mínimo que ela pede. */
 export function alturasDasLinhas(folha, medir = larguraAproximada) {
   const minimas = folha.linhas.map((l) => medidasDaLinha(l, medir));
-  const alvo = alturaDaPessoa(minimas.length);
-  const esticadas = minimas.map((m) => ({ ...m, principal: Math.max(m.principal, alvo) }));
+  const livre = DISPONIVEL - alturasFixas(folha, medir).soma;
   const soma = (ms) => ms.reduce((s, m) => s + m.principal + m.sub, 0);
-  return alturasFixas(folha, medir).soma + soma(esticadas) <= DISPONIVEL ? esticadas : minimas;
+  for (let alvo = alturaDaPessoa(minimas.length); alvo > MIN_PESSOA; alvo--) {
+    const esticadas = minimas.map((m) => ({ ...m, principal: Math.max(m.principal, alvo) }));
+    if (soma(esticadas) <= livre) return esticadas;
+  }
+  return minimas;
 }
 
 /** @param {Folha} folha */
