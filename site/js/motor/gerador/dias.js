@@ -100,7 +100,7 @@ export function planejarSemana(ctx, semana, ordem) {
   const { config, opcoes } = ctx;
   const { domingosSeguidosMax } = config.limites;
   const maxSeq = config.leituras.maxDiasSeguidos, d0 = semana * 7;
-  const pedido = Array.from({ length: 7 }, (_, wd) => (ctx.dias[d0 + wd].aberto ? ctx.dias[d0 + wd].pedidoMin : 0));
+  const pedido = Array.from({ length: 7 }, (_, wd) => (ctx.dias[d0 + wd].aberto ? ctx.dias[d0 + wd].pedidoMin - ctx.cobertoPronto[d0 + wd] : 0));
   // Quem tem mais capacidade escolhe primeiro, para a estimativa de quem vem depois ser fiel;
   // entre capacidades iguais, vale a ordem girada (prioridade 8).
   const perfis = ordem.map((i) => perfil(ctx, i, semana)).sort((a, b) => b.capacidade - a.capacidade);

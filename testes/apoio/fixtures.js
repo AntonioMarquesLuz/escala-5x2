@@ -41,6 +41,11 @@ export function jornadasDe(equipe) {
     : { id, nome: `5x2 (${id.slice(1)}h)`, tipo: '5x2', semanalH: Number(id.slice(1)), ...sem }));
 }
 
+// Jornada 5x2 com ciclo de folgas e o mesmo horário fixo nos 7 dias.
+export function jornadaDeCiclo(id, ciclo, { inicio = 480, fim = 1020, semanalH = 40 } = {}) {
+  return { id, nome: id, tipo: '5x2', semanalH, ciclo, horario: Array.from({ length: 7 }, () => ({ inicio, fim })), horarioPorDia: false };
+}
+
 export function entradas(loja, equipe, opcoes = {}) {
   return { loja, equipe, opcoes: { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false, ...opcoes },
            jornadas: jornadasDe(equipe) };

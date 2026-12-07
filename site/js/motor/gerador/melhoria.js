@@ -5,6 +5,7 @@
 import { CONFIG } from '../../config.js';
 import { medirTurno } from '../tempo.js';
 import { cargaEfetivaMin } from '../limites.js';
+import { semanaPronta } from '../fixos.js';
 import { novoContexto, novoEstado, limitesDoDia, turnoAceito, registrar } from './valida.js';
 import { melhorTurno } from './turnos.js';
 
@@ -18,6 +19,8 @@ export function melhorar(entradas, turnos, config = CONFIG) {
   const nDias = semanas * 7, semanaDe = (dia) => Math.floor(dia / 7);
   const setimos = (t) => medirTurno(t, config).setimos;
   const posicao = new Map(pessoas.map((p, i) => [p.id, i]));
+  // Semana pronta (motor/fixos.js): os turnos ficam como estão e entram sem passar pelas regras.
+  const prontas = pessoas.map((p) => Array.from({ length: semanas }, (_, s) => semanaPronta(entradas, p, s)));
   const deles = pessoas.map(() => []);   // turnos de cada pessoa, em ordem de dia
   for (const { pessoaId, dia, inicio, fim, intervalo } of turnos) deles[posicao.get(pessoaId)].push({ dia, inicio, fim, intervalo });
   for (const lista of deles) lista.sort((x, y) => x.dia - y.dia);
@@ -54,8 +57,10 @@ export function melhorar(entradas, turnos, config = CONFIG) {
     const dias = new Set(lista.map((t) => t.dia));
     for (const t of lista) {
       if (t.dia >= ate) break;
-      const lim = limites(c, i, t.dia, dias);
-      if (!lim || !turnoAceito(c, i, t.dia, t, lim)) return null;
+      if (!prontas[i][semanaDe(t.dia)]) {
+        const lim = limites(c, i, t.dia, dias);
+        if (!lim || !turnoAceito(c, i, t.dia, t, lim)) return null;
+      }
       registrar(c, i, t.dia, t, setimos(t));
     }
     return c;
@@ -115,6 +120,7 @@ export function melhorar(entradas, turnos, config = CONFIG) {
     mudou = false;
     busca: for (let i = 0; i < pessoas.length; i++) {
       for (let dia = 0; dia < nDias; dia++) {
+        if (prontas[i][semanaDe(dia)]) continue;
         const k = deles[i].findIndex((t) => t.dia === dia);
         if (k >= 0 ? tentarPonta(i, k) : tentarNovo(i, dia)) { mudou = true; break busca; }
       }

@@ -40,6 +40,7 @@ export function novoContexto(entradas, config) {
     estados: pessoas.map(() => novoEstado(config)),
     demanda: new Int16Array((nDias + 2) * 1440),
     presenca: new Int16Array((nDias + 2) * 1440),
+    cobertoPronto: new Int32Array(nDias),   // minutos de pessoa do pedido do dia que os turnos prontos cobrem
     medidas: new Map(),   // medida de um candidato com hora noturna (turnos.js)
     turnos: [],
   };

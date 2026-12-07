@@ -4,6 +4,7 @@ import { calcularCobertura } from './cobertura.js';
 import { limiteSemanalMin, cargaEfetivaMin, tetoDiarioMin } from './limites.js';
 import { feriadosDoPeriodo, dataDoDia } from './calendario.js';
 import { folgasDaPessoa } from './folgas.js';
+import { folgasDoCicloNaSemana } from './fixos.js';
 
 // Escrita a partir da tabela da §7.2, sem nada do gerador. A ordem das chaves desempata a lista final.
 const NIVEIS = {
@@ -108,7 +109,8 @@ function conferirPessoa(p, turnos, entradas, config, achar) {
   if (p.folgaPreferida !== null) {
     for (let s = 0; s < semanas; s++) {
       const d = 7 * s + p.folgaPreferida;
-      if (!folgas.conta[d]) noDia('folga-preferida', d);
+      // Na semana de ciclo as folgas são as do ciclo: a preferida não vale.
+      if (!folgas.conta[d] && folgasDoCicloNaSemana(entradas, p, s) === null) noDia('folga-preferida', d);
     }
   }
   for (const { dia, horasLivresMin, faltouMin } of folgas.semDescanso) noDia('sem-turno-sem-descanso', dia, { horasLivresMin, faltouMin });
