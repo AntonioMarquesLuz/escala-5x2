@@ -25,99 +25,102 @@ function comTela(conferir, preparar) {
     conferir(ctx, (id) => document.getElementById(id));
   } finally { desinstalar(); }
 }
+const porSemana = (l) => { l.horarioPorDia = false; };
 const mudar = (el, props) => { Object.assign(el, props); el.dispatch('change'); };
 
-test('"Mesmo almoço todos os dias" vem marcado e mostra a linha única', () => {
+test('cada dia aberto tem o seu almoço dentro do bloco do dia', () => {
   comTela((_, $) => {
-    assert.equal($('mesmo-almoco').checked, true);
-    assert.ok($('fecha-almoco') && $('almoco-revezamento'));
-    assert.equal($('fecha-almoco-0'), null);
-  });
+    assert.ok($('fecha-almoco-0') && $('fecha-almoco-5'));
+    assert.equal($('fecha-almoco-6'), null);
+    assert.equal($('mesmo-almoco'), null);
+    assert.equal($('bloco-almoco'), null);
+    const legendas = [...document.body.querySelectorAll('legend')].map((l) => l.textContent);
+    assert.ok(legendas.every((t) => !t.startsWith('Almoço de')));
+    const pai = $('fecha-almoco-0').closest('fieldset');
+    assert.ok(pai.querySelector('[id="abre-0"]'), 'mesmo fieldset do horário');
+  }, porSemana);
 });
 
-test('desmarcada: uma linha por dia aberto, e cada dia grava o seu', () => {
+test('Segunda a sexta grava o mesmo almoço nos 5 dias', () => {
   comTela((ctx, $) => {
-    mudar($('mesmo-almoco'), { checked: false });
+    const sabado = structuredClone(ctx.dados.loja.almocos[5]);
+    mudar($('fecha-almoco-0'), { checked: true });
+    for (let i = 0; i < 5; i++) assert.deepEqual(ctx.dados.loja.almocos[i].fechaAlmoco, { inicio: 720, fim: 780 });
+    assert.deepEqual(ctx.dados.loja.almocos[5], sabado);
     assert.equal(ctx.dados.loja.almocoPorDia, true);
-    for (let i = 0; i < 6; i++) assert.ok($(`fecha-almoco-${i}`), `linha do dia ${i}`);
-    assert.equal($('fecha-almoco-6'), null);
-    mudar($('fecha-almoco-2'), { checked: true });
-    assert.deepEqual(ctx.dados.loja.almocos[2].fechaAlmoco, { inicio: 720, fim: 780 });
-    assert.equal(ctx.dados.loja.almocos[1].fechaAlmoco, null);
-    assert.equal($('campo-revezamento-2').hidden, true);
-    mudar($('almoco-revezamento-4'), { value: '120' });
-    assert.equal(ctx.dados.loja.almocos[4].almocoRevezamento, 120);
-    assert.equal(ctx.dados.loja.almocos[3].almocoRevezamento, 60);
-  });
+  }, porSemana);
 });
 
-test('abrir o domingo acrescenta a linha do domingo', () => {
-  comTela((_, $) => {
-    mudar($('mesmo-almoco'), { checked: false });
-    assert.equal($('fecha-almoco-6'), null);
-    mudar($('fechado-6'), { checked: false });
-    assert.ok($('fecha-almoco-6'));
-  });
+test('revezamento de sábado grava só o sábado', () => {
+  comTela((ctx, $) => {
+    mudar($('almoco-revezamento-5'), { value: '120' });
+    assert.equal(ctx.dados.loja.almocos[5].almocoRevezamento, 120);
+    assert.equal(ctx.dados.loja.almocos[0].almocoRevezamento, 60);
+  }, porSemana);
+});
+
+test('com todos os almoços iguais, almocoPorDia grava false', () => {
+  comTela((ctx, $) => {
+    mudar($('almoco-revezamento-5'), { value: '120' });
+    assert.equal(ctx.dados.loja.almocoPorDia, true);
+    mudar($('almoco-revezamento-5'), { value: '60' });
+    assert.equal(ctx.dados.loja.almocoPorDia, false);
+  }, porSemana);
+});
+
+test('dado salvo com almoços diferentes entre segunda e sexta abre por dia e não regrava', () => {
+  const desinstalar = instalarDom();
+  try {
+    const ctx = ctxDe((l) => { l.almocoPorDia = true; l.almocos[1].almocoRevezamento = 120; });
+    let gravou = 0;
+    const mudarOriginal = ctx.mudar;
+    ctx.mudar = (...a) => { gravou++; return mudarOriginal(...a); };
+    document.body.append(...montarLoja(ctx));
+    assert.equal(document.getElementById('horario-por-dia').checked, true);
+    const marcada = document.getElementById('almoco-revezamento-1').children.find((o) => o.hasAttribute('selected'));
+    assert.equal(marcada.value, '120');
+    assert.equal(gravou, 0);
+  } finally { desinstalar(); }
 });
 
 const volta = () => new Promise((r) => setImmediate(r));
 const botoesDoDialogo = () => document.body.querySelectorAll('dialog button'); // [Cancelar, ação]
-const diferentes = (l) => {
-  l.almocoPorDia = true;
-  l.almocos[0] = { fechaAlmoco: { inicio: 720, fim: 780 }, almocoRevezamento: 90 };
-  l.almocos[3].almocoRevezamento = 120;
-};
+const soAlmocoDifere = (l) => { l.almocoPorDia = true; l.almocos[1].almocoRevezamento = 120; l.almocos[3].fechaAlmoco = { inicio: 720, fim: 780 }; };
 
-test('marcar de novo com almoços diferentes: pergunta e, aceito, todos recebem o do primeiro dia aberto', async () => {
+test('desmarcar Horário diferente quando só o almoço difere: pergunta e, aceito, copia o almoço da segunda', async () => {
   const desinstalar = instalarDom();
   try {
-    const ctx = ctxDe(diferentes);
+    const ctx = ctxDe(soAlmocoDifere);
     document.body.append(...montarLoja(ctx));
-    mudar(document.getElementById('mesmo-almoco'), { checked: true });
+    mudar(document.getElementById('horario-por-dia'), { checked: false });
     assert.equal(botoesDoDialogo().length, 2, 'a pergunta aparece');
-    assert.equal(ctx.dados.loja.almocoPorDia, true, 'nada muda antes da resposta');
     botoesDoDialogo()[1].dispatch('click'); await volta();
-    assert.equal(ctx.dados.loja.almocoPorDia, false);
-    assert.deepEqual(ctx.dados.loja.almocos, almocosIguais({ inicio: 720, fim: 780 }, 90));
-    assert.ok(document.getElementById('fecha-almoco'));
-    assert.equal(document.getElementById('fecha-almoco-0'), null);
+    for (let i = 1; i < 5; i++) assert.deepEqual(ctx.dados.loja.almocos[i], ctx.dados.loja.almocos[0]);
+    assert.equal(ctx.dados.loja.horarioPorDia, false);
   } finally { desinstalar(); }
 });
 
-test('marcar de novo e recusar: os almoços ficam e a caixa volta a desmarcada', async () => {
+test('desmarcar Horário diferente e recusar: nada muda e a caixa volta marcada', async () => {
   const desinstalar = instalarDom();
   try {
-    const ctx = ctxDe(diferentes);
+    const ctx = ctxDe(soAlmocoDifere);
     const antes = structuredClone(ctx.dados.loja.almocos);
     document.body.append(...montarLoja(ctx));
-    const caixa = document.getElementById('mesmo-almoco');
-    mudar(caixa, { checked: true });
+    const caixa = document.getElementById('horario-por-dia');
+    mudar(caixa, { checked: false });
     botoesDoDialogo()[0].dispatch('click'); await volta();
-    assert.equal(caixa.checked, false);
-    assert.equal(ctx.dados.loja.almocoPorDia, true);
+    assert.equal(caixa.checked, true);
     assert.deepEqual(ctx.dados.loja.almocos, antes);
-    assert.ok(document.getElementById('fecha-almoco-0'), 'continua uma linha por dia');
   } finally { desinstalar(); }
 });
 
-test('marcar de novo com os dias abertos iguais: não pergunta', async () => {
-  const desinstalar = instalarDom();
-  try {
-    const ctx = ctxDe((l) => { l.almocoPorDia = true; l.almocos[6].almocoRevezamento = 120; }); // só o domingo (fechado) difere
-    ctx.dados.loja.dias[6].aberto = false;
-    document.body.append(...montarLoja(ctx));
-    mudar(document.getElementById('mesmo-almoco'), { checked: true }); await volta();
-    assert.equal(botoesDoDialogo().length, 0);
-    assert.equal(ctx.dados.loja.almocoPorDia, false);
-    assert.deepEqual(ctx.dados.loja.almocos, almocosIguais(null, 60));
-  } finally { desinstalar(); }
-});
-
-test('almoço por dia: o título de cada dia diz que é o almoço, para não parecer a lista de horários', () => {
+test('fechar e reabrir um dia mantém o almoço dele', () => {
   comTela((ctx, $) => {
-    mudar($('mesmo-almoco'), { checked: false });
-    const titulos = [...document.getElementById('bloco-almoco').querySelectorAll('legend')].map((l) => l.textContent);
-    assert.equal(titulos[0], 'Almoço de segunda');
-    assert.ok(titulos.every((t) => t.startsWith('Almoço de ')));
-  });
+    const antes = structuredClone(ctx.dados.loja.almocos[2].fechaAlmoco);
+    assert.deepEqual(antes, { inicio: 720, fim: 780 });
+    mudar($('fechado-2'), { checked: true });
+    mudar($('fechado-2'), { checked: false });
+    assert.deepEqual(ctx.dados.loja.almocos[2].fechaAlmoco, antes);
+    assert.ok($('fecha-almoco-2').checked);
+  }, (l) => { l.horarioPorDia = true; l.almocos[2].fechaAlmoco = { inicio: 720, fim: 780 }; l.almocoPorDia = true; });
 });

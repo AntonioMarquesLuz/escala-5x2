@@ -53,8 +53,11 @@ export function campoNumero({ id, rotulo, valor, max, aoMudar }, ...extra) {
   return campo(id, rotulo, input, 'campo', ...extra);
 }
 
-/** Terça a sexta têm algo (horas ou picos) que a cópia da segunda apagaria? */
-export const diasDiferemDaSegunda = (dias) => dias.slice(1, 5).some((d) => JSON.stringify(d) !== JSON.stringify(dias[0]));
+const REVEZAMENTOS = [[60, '1 hora'], [90, '1 hora e 30 minutos'], [120, '2 horas']];
+
+/** Terça a sexta têm algo (horas, picos ou, com `almocos`, o almoço) que a cópia da segunda apagaria? */
+export const diasDiferemDaSegunda = (dias, almocos = null) => [dias, almocos].some((lista) => lista
+  && lista.slice(1, 5).some((d) => JSON.stringify(d) !== JSON.stringify(lista[0])));
 
 /** Tocar no tipo de negócio `id` apagaria horas ajustadas à mão? Só a semana (aberto, abre, fecha) conta; dia fechado não mostra horas. */
 export function atalhoApagaAjuste(loja, id, config) {
@@ -65,14 +68,15 @@ export function atalhoApagaAjuste(loja, id, config) {
   return feita && atual !== semana(aplicarAtalho(loja, id, config));
 }
 
-export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebido, comPicos, comPessoasPorDia, config, aoMudar, antesDosDias = null }) {
+export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebido, comPicos, comPessoasPorDia, config, aoMudar, antesDosDias = null, almocos: almocosRecebidos = null }) {
   let dias = structuredClone(diasRecebidos), horarioPorDia = porDiaRecebido;
+  const almocos = almocosRecebidos && structuredClone(almocosRecebidos);
   const raiz = el('div', { class: 'horario' });
   const { depoisDaMeiaNoite, minimo, maximo, aberta24h } = opcoesDoHorario(config);
   const { gradeMin, equipeMax } = config.limites;
   let atualizadores = [];
 
-  const avisar = () => aoMudar(structuredClone(dias), horarioPorDia);
+  const avisar = () => aoMudar(structuredClone(dias), horarioPorDia, almocos && structuredClone(almocos));
   const linhas = () => (horarioPorDia
     ? LONGOS.map((nome, i) => ({ k: i, dias: [i], nome }))
     : [{ k: 0, dias: [0, 1, 2, 3, 4], nome: 'Segunda a sexta' }, { k: 5, dias: [5], nome: 'Sábado' }, { k: 6, dias: [6], nome: 'Domingo' }]);
@@ -183,6 +187,23 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
     ];
   }
 
+  // O almoço da linha: fecha-e-reabre ou revezamento; a mudança vale para todos os dias da linha.
+  function montarAlmoco(l) {
+    const k = l.k, { fechaAlmoco, almocoRevezamento } = almocos[k];
+    const select = el('select', {
+      id: `almoco-revezamento-${k}`,
+      change: () => valor(() => l.dias.forEach((i) => { almocos[i].almocoRevezamento = Number(select.value); })),
+    }, REVEZAMENTOS.map(([min, texto]) => el('option', { value: min, selected: min === almocoRevezamento }, texto)));
+    const revezamento = campo(`almoco-revezamento-${k}`, 'Duração do almoço em revezamento', select, 'campo',
+      el('p', { class: 'ajuda' }, 'cada pessoa almoça num horário, e a loja segue aberta'));
+    revezamento.id = `campo-revezamento-${k}`;
+    revezamento.hidden = fechaAlmoco !== null;
+    return [montarFechaAlmoco({
+      fechaAlmoco, config, sufixo: `-${k}`,
+      aoMudar: (fa) => { valor(() => l.dias.forEach((i) => { almocos[i].fechaAlmoco = structuredClone(fa); })); revezamento.hidden = fa !== null; },
+    }), revezamento];
+  }
+
   function montarLinha(l) {
     const d = dias[l.k], k = l.k, em24h = d.abre === 0 && d.fecha === 1440;
     const partes = [el('legend', {}, l.nome),
@@ -199,6 +220,7 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
           campoHora(`fecha-${k}`, 'Fecha', d.fecha, (i, t) => mudarHora(l, 'fecha', i, t), gradeMin,
             el('p', { id: `fecha-${k}-ajuda`, class: 'ajuda' }))));
       }
+      if (almocos) partes.push(...montarAlmoco(l));
       if (comPessoasPorDia) {
         partes.push(campoNumero({ id: `pessoas-${k}`, rotulo: 'Pessoas ao mesmo tempo', valor: d.pessoas, max: equipeMax, aoMudar: (i) => mudarPessoas(l, i, 'pessoas') }));
       }
@@ -229,14 +251,16 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
         },
       }, a.nome)));
     const porDia = marcar('horario-por-dia', 'Horário diferente em cada dia', horarioPorDia, async (liga) => {
-      if (!liga && diasDiferemDaSegunda(dias) && !await confirmar({
+      if (!liga && diasDiferemDaSegunda(dias, almocos) && !await confirmar({
         titulo: 'Usar o horário da segunda em todos os dias?',
-        texto: 'De terça a sexta, as horas e as faixas de pico passam a ser as da segunda-feira. O que foi ajustado nesses dias se perde. Não dá para desfazer.',
+        texto: 'De terça a sexta, as horas, o almoço e as faixas de pico passam a ser as da segunda-feira. O que foi ajustado nesses dias se perde. Não dá para desfazer.',
         acao: 'Usar o da segunda', destrutiva: true,
       })) { noCampo('horario-por-dia').checked = true; return; }
       estrutura(() => {
         horarioPorDia = liga;
-        if (!liga) for (let i = 1; i < 5; i++) dias[i] = structuredClone(dias[0]);
+        if (!liga) {
+          for (let i = 1; i < 5; i++) { dias[i] = structuredClone(dias[0]); if (almocos) almocos[i] = structuredClone(almocos[0]); }
+        }
       }, 'horario-por-dia');
     });
     // `antesDosDias` (um nó ou vários) fica entre "Horário diferente em cada dia" e os dias, a cada redesenho
