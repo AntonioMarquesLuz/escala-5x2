@@ -44,6 +44,13 @@ export function validarJornada(j, config = CONFIG) {
 }
 
 // ---- ciclo de folgas: cada semana lista os dias de folga (0 = segunda … 6 = domingo), em ordem crescente
+/** Erro do almoço fixo de um dia do horário fixo, ou null. */
+export function erroDoAlmocoFixo({ inicio, fim, almoco }, config = CONFIG) {
+  if (!almoco) return null;
+  const { almocoMin, almocoMaxMin } = config.limites, dur = almoco.fim - almoco.inicio;
+  if (!(inicio < almoco.inicio && almoco.inicio < almoco.fim && almoco.fim < fim)) return 'almoco-fora';
+  return dur < almocoMin ? 'almoco-curto' : dur > almocoMaxMin ? 'almoco-longo' : null;
+}
 export const horarioPadrao = () => Array.from({ length: 7 }, () => ({ inicio: 480, fim: 1020 }));
 
 export const usaInicioDoCiclo = (jornadas) => jornadas.some((j) => j.ciclo || j.tipo === '12x36');

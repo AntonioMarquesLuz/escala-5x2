@@ -1,15 +1,15 @@
 // Passo 2 do modo completo: as jornadas. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
 import {
-  alternarFolga, avisosDaJornada, avisosDoCiclo, comCiclo, comDomingo, duplicarJornada, excluirJornada, horasDoCiclo, lerHoras, mudarSemanasDoCiclo,
+  alternarFolga, avisosDaJornada, avisosDoCiclo, comCiclo, comDomingo, duplicarJornada, erroDoAlmocoFixo, excluirJornada, horasDoCiclo, lerHoras, mudarSemanasDoCiclo,
   mudarTipo, novaJornada, pessoasNaJornada, podeExcluirJornada, podeIncluirJornada, regrasDaJornada, semCiclo, usaInicioDoCiclo, validarJornada,
 } from '../dados/jornadas.js';
 import { opcoesDoHorario, textoDoDiaDaLoja, textoDoHorarioDaLoja } from '../dados/loja.js';
 import { CURTOS, LONGOS, ehSegunda } from '../motor/calendario.js';
-import { turnoDoPlantao } from '../motor/fixos.js';
+import { turnoDoHorario, turnoDoPlantao } from '../motor/fixos.js';
 import { formatarTrabalho, hhmm } from '../motor/tempo.js';
 import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, campoHora, lerHora, marcar, marcarErro } from './horario.js';
-import { textoDoArredondamento } from './mensagens.js';
+import { textoDoArredondamento, textoDoErro } from './mensagens.js';
 
 // Jornadas com os campos abertos; vale enquanto a página estiver aberta.
 const abertas = new Set();
@@ -184,18 +184,35 @@ function montarJornada(ctx, j) {
       msg);
   }
 
-  // Horário fixo: o mesmo nos 7 dias ou um por dia; o almoço é o da loja.
+  // Horário fixo: o mesmo nos 7 dias ou um por dia; o almoço é o da loja, ou um horário fixo, se marcado.
   function blocoDoHorario() {
     const { depoisDaMeiaNoite, minimo, maximo } = opcoesDoHorario(ctx.config);
     const { gradeMin } = ctx.config.limites;
     const raiz = el('div', { class: 'horario-fixo' });
     const msg = el('p', { id: `jornada-horario-${id}-msg`, class: 'erro', role: 'alert' });
-    const refs = [];
+    const refs = [], refsAlmoco = [];
     const sincronizar = () => {
       const g = guardada();
       if (!g?.horario) return;
       for (const { input, dia, parte } of refs) { const v = hhmm(g.horario[dia][parte]); if (input.value !== v) input.value = v; }
+      for (const { input, dia, parte } of refsAlmoco) { const a = g.horario[dia].almoco; if (a && input.value !== hhmm(a[parte])) input.value = hhmm(a[parte]); }
     };
+    const textoDoAlmoco = (e) => {
+      if (e === 'almoco-fora') return 'O almoço precisa ficar entre a entrada e a saída';
+      const t = textoDoErro(e, ctx.config);
+      return t[0].toUpperCase() + t.slice(1);
+    };
+    // Entrada ou saída que deixam o almoço fixo inválido: mostra o erro e mantém o almoço.
+    function erroDosAlmocos(dias) {
+      for (const d of dias) {
+        const e = erroDoAlmocoFixo(guardada().horario[d], ctx.config);
+        if (!e) continue;
+        msg.textContent = textoDoAlmoco(e);
+        for (const r of refsAlmoco) marcarErro(r.input, r.dia === d, msg.id);
+        return;
+      }
+      for (const r of refsAlmoco) marcarErro(r.input, false, msg.id);
+    }
     function mudar(dias, parte, input, terminou) {
       const g = guardada();
       if (!g?.horario) return;
@@ -222,6 +239,7 @@ function montarJornada(ctx, j) {
       msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
       for (const ref of refs) marcarErro(ref.input, false, msg.id);
       sincronizar();
+      erroDosAlmocos(dias);
       atualizarCiclo();
     }
     const hora = (dias, parte, idDoCampo, rotulo, idAjuda) => {
@@ -231,29 +249,69 @@ function montarJornada(ctx, j) {
       refs.push({ input, dia: dias[0], parte });
       return no;
     };
+    function mudarAlmoco(dias, parte, input, terminou) {
+      const g = guardada(), h = g?.horario?.[dias[0]];
+      if (!h?.almoco) return;
+      const r = lerHora(input, h.almoco[parte], terminou, ctx.config);
+      if (!r) return;
+      let v = r.valor; // depois da meia-noite, como a saída
+      if (parte === 'inicio' ? v < h.inicio : v <= h.almoco.inicio) v += 1440;
+      const erro = erroDoAlmocoFixo({ ...h, almoco: { ...h.almoco, [parte]: v } }, ctx.config);
+      if (erro) {
+        msg.textContent = textoDoAlmoco(erro);
+        marcarErro(input, true, msg.id);
+        return;
+      }
+      if (!alterar((q) => { for (const i of dias) q.horario[i].almoco[parte] = v; })) return;
+      msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
+      for (const ref of refsAlmoco) marcarErro(ref.input, false, msg.id);
+      sincronizar();
+      atualizarCiclo();
+    }
+    const horaDoAlmoco = (dias, parte, idDoCampo, rotulo) => {
+      const no = campoHora(idDoCampo, rotulo, guardada().horario[dias[0]].almoco[parte], (input, terminou) => mudarAlmoco(dias, parte, input, terminou));
+      refsAlmoco.push({ input: no.querySelector('input'), dia: dias[0], parte });
+      return no;
+    };
     function desenhar() {
       const mesmo = !guardada().horarioPorDia, todos = [0, 1, 2, 3, 4, 5, 6];
-      refs.length = 0;
+      refs.length = 0; refsAlmoco.length = 0;
+      const fixo = guardada().horario.some((h) => h.almoco);
+      const almoco = (dias, sufixo) => (fixo ? [el('div', { class: 'horas' },
+        horaDoAlmoco(dias, 'inicio', `jornada-almoco-inicio-${id}${sufixo}`, 'Almoço das'), horaDoAlmoco(dias, 'fim', `jornada-almoco-fim-${id}${sufixo}`, 'até'))] : []);
       raiz.replaceChildren(
-        el('p', { class: 'ajuda' }, 'Horário fixo: a pessoa entra e sai nestas horas; o almoço é o da loja em cada dia'),
+        el('p', { class: 'ajuda' }, 'Horário fixo: a pessoa entra e sai nestas horas; o almoço é o da loja em cada dia, ou um horário fixo, se marcado abaixo'),
         el('p', { id: `jornada-horario-loja-${id}`, class: 'ajuda' }, textoDoHorarioDaLoja(ctx.dados.loja)),
         marcar(`jornada-mesmo-horario-${id}`, 'Mesmo horário todos os dias', mesmo, (liga) => {
           alterar((q) => {
             q.horarioPorDia = !liga;
-            if (liga) q.horario = q.horario.map(() => ({ ...q.horario[0] }));
+            if (liga) q.horario = q.horario.map(() => structuredClone(q.horario[0]));
           });
           desenhar();
           msg.textContent = '';
           document.getElementById(`jornada-mesmo-horario-${id}`)?.focus({ preventScroll: true });
           atualizarCiclo();
         }),
+        marcar(`jornada-almoco-fixo-${id}`, 'Almoço em horário fixo', fixo, (liga) => {
+          alterar((q) => {
+            const inicial = (d) => turnoDoHorario(ctx.dados.loja, d, { inicio: q.horario[d].inicio, fim: q.horario[d].fim }, ctx.config).intervalo ?? { inicio: 720, fim: 780 };
+            const base = inicial(0);
+            q.horario.forEach((h, d) => { h.almoco = liga ? { ...(q.horarioPorDia ? inicial(d) : base) } : null; });
+          });
+          desenhar();
+          msg.textContent = '';
+          erroDosAlmocos(todos);
+          document.getElementById(`jornada-almoco-fixo-${id}`)?.focus({ preventScroll: true });
+          atualizarCiclo();
+        }),
         ...(mesmo
-          ? [el('div', { class: 'horas' }, hora(todos, 'inicio', `jornada-entrada-${id}`, 'Entra às'), hora(todos, 'fim', `jornada-saida-${id}`, 'Sai às'))]
+          ? [el('div', { class: 'horas' }, hora(todos, 'inicio', `jornada-entrada-${id}`, 'Entra às'), hora(todos, 'fim', `jornada-saida-${id}`, 'Sai às')), ...almoco(todos, '')]
           : LONGOS.map((nome, d) => el('fieldset', { class: 'dia-horario' },
             el('legend', {}, nome),
             el('div', { class: 'horas' },
               hora([d], 'inicio', `jornada-entrada-${id}-${d}`, 'Entra às', `jornada-loja-${id}-${d}`),
               hora([d], 'fim', `jornada-saida-${id}-${d}`, 'Sai às', `jornada-loja-${id}-${d}`)),
+            ...almoco([d], `-${d}`),
             el('p', { id: `jornada-loja-${id}-${d}`, class: 'ajuda' }, textoDoDiaDaLoja(ctx.dados.loja, d))))),
         msg);
     }

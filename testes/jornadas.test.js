@@ -6,7 +6,7 @@ import { diasEntre, ehSegunda } from '../site/js/motor/calendario.js';
 import { jornadaNaSemana, periodoEm, segundaDaSemana } from '../site/js/motor/jornadas.js';
 import { validarDados } from '../site/js/dados/formato.js';
 import {
-  alternarFolga, avisosDaJornada, avisosDoCiclo, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, horasDoCiclo, jornadaPadrao,
+  alternarFolga, avisosDaJornada, avisosDoCiclo, cicloCompleto, comCiclo, comDomingo, duplicarJornada, erroDoAlmocoFixo, excluirJornada, horarioPadrao, horasDoCiclo, jornadaPadrao,
   lerHoras, letraDoRodizio, mudarSemanasDoCiclo, mudarTipo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
   regrasDaJornada, removerTroca, rodizioSugerido, rodizios, rotulosDosRodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
 } from '../site/js/dados/jornadas.js';
@@ -272,4 +272,14 @@ test('12x36: regras, avisos da loja e rótulos dos rodízios', () => {
     'A · 1 pessoa · plantões na semana de 14/12: Seg, Qua, Sex e Dom',
     'B · ninguém · plantões na semana de 14/12: Ter, Qui e Sáb (sugerido)']);
   assert.ok(rotulosDosRodizios(d, 'j9', 'p1', '2026-12-21')[0].endsWith('plantões na semana de 21/12: Ter, Qui e Sáb'));
+});
+
+test('erroDoAlmocoFixo: dentro do turno, de 1h a 2h', () => {
+  const e = (a, b) => erroDoAlmocoFixo({ inicio: 480, fim: 1020, almoco: { inicio: a, fim: b } });
+  assert.equal(e(720, 780), null);
+  assert.equal(e(720, 750), 'almoco-curto');
+  assert.equal(e(660, 810), 'almoco-longo');
+  assert.equal(e(420, 480), 'almoco-fora');
+  assert.equal(erroDoAlmocoFixo({ inicio: 480, fim: 1020, almoco: null }), null);
+  assert.equal(erroDoAlmocoFixo({ inicio: 480, fim: 1020 }), null);
 });

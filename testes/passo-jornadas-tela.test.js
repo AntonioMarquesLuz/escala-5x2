@@ -234,6 +234,49 @@ test('horário fixo mostra o horário da loja', () => {
   }
 });
 
+test('almoço fixo: desmarcado por padrão; marcar grava o intervalo da loja nos 7 dias e desmarcar grava null', () => {
+  comCicloGravado();
+  assert.equal($('jornada-almoco-fixo-j1').checked, false);
+  assert.equal($('jornada-almoco-inicio-j1'), null);
+  assert.match($('jornada-horario-loja-j1').parent.children[0].textContent, /ou um horário fixo, se marcado abaixo$/);
+  marcar('jornada-almoco-fixo-j1', true);
+  assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco?.fim - h.almoco?.inicio >= 60));
+  assert.equal($('jornada-almoco-inicio-j1').value, '12:00');
+  digitar('jornada-almoco-fim-j1', '13:30');
+  digitar('jornada-almoco-inicio-j1', '12:30');
+  assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco.inicio === 750 && h.almoco.fim === 810));
+  marcar('jornada-almoco-fixo-j1', false);
+  assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco === null));
+  assert.equal($('jornada-almoco-inicio-j1'), null);
+});
+
+test('almoço fixo inválido: erro no bloco, campo marcado e nada salvo', () => {
+  comCicloGravado();
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-almoco-inicio-j1', '07:00');
+  assert.match($('jornada-horario-j1-msg').textContent, /entre a entrada e a saída/);
+  assert.equal($('jornada-almoco-inicio-j1').getAttribute('aria-invalid'), 'true');
+  assert.equal(ctx.dados.jornadas[0].horario[0].almoco.inicio, 720);
+  digitar('jornada-almoco-fim-j1', '12:30');
+  assert.ok($('jornada-horario-j1-msg').textContent.length > 0);
+  assert.equal(ctx.dados.jornadas[0].horario[0].almoco.fim, 780);
+});
+
+test('almoço fixo por dia: grava só no dia; a saída que o deixa fora mostra o erro e mantém o almoço', () => {
+  comCicloGravado();
+  marcar('jornada-mesmo-horario-j1', false);
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-almoco-fim-j1-2', '14:00');
+  digitar('jornada-almoco-inicio-j1-2', '13:00');
+  const h = () => ctx.dados.jornadas[0].horario;
+  assert.deepEqual([h()[2].almoco, h()[3].almoco], [{ inicio: 780, fim: 840 }, { inicio: 720, fim: 780 }]);
+  digitar('jornada-saida-j1-2', '12:30');
+  assert.equal(h()[2].fim, 750);
+  assert.deepEqual(h()[2].almoco, { inicio: 780, fim: 840 });
+  assert.match($('jornada-horario-j1-msg').textContent, /entre a entrada e a saída/);
+  assert.equal($('jornada-almoco-inicio-j1-2').getAttribute('aria-invalid'), 'true');
+});
+
 test('Duplicar e Excluir ficam na mesma linha e a ajuda vem depois', () => {
   const dup = $('duplicar-jornada-j1'), exc = $('excluir-jornada-j1'), ajuda = $('excluir-jornada-j1-ajuda');
   assert.equal(dup.parent, exc.parent);

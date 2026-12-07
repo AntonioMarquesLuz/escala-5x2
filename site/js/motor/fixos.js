@@ -37,12 +37,13 @@ export function turnoDoPlantao({ entrada, indenizado }, config = CONFIG) {
     intervalo: indenizado ? null : { inicio: entrada + antes, fim: entrada + antes + intervalo12x36Min } };
 }
 
-// Almoço: o fechamento da loja, se o turno o atravessa; senão, acima de 6h, o revezamento no meio do turno, na grade.
-export function turnoDoHorario(loja, diaSemana, { inicio, fim }, config = CONFIG) {
+// Almoço: o fixo da jornada, se houver; senão o fechamento da loja, se o turno o atravessa; senão, acima de 6h, o revezamento no meio do turno, na grade.
+export function turnoDoHorario(loja, diaSemana, { inicio, fim, almoco }, config = CONFIG) {
   const { fechaAlmoco: f, almocoRevezamento: duracao } = loja.almocos[diaSemana];
   const { gradeMin, seguidasMaxMin } = config.limites;
   let intervalo = null;
-  if (f && inicio < f.inicio && fim > f.fim) intervalo = { inicio: f.inicio, fim: f.fim };
+  if (almoco) intervalo = { inicio: almoco.inicio, fim: almoco.fim };
+  else if (f && inicio < f.inicio && fim > f.fim) intervalo = { inicio: f.inicio, fim: f.fim };
   else if (fim - inicio > seguidasMaxMin) {
     const antes = Math.floor((fim - inicio - duracao) / 2 / gradeMin) * gradeMin;
     intervalo = { inicio: inicio + antes, fim: inicio + antes + duracao };

@@ -226,6 +226,32 @@ test('ciclo válido: 8 semanas, horário livre (ciclo sem horário) e fim depois
   ok((d) => { d.jornadas[0].horario = null; });
   ok((d) => { d.jornadas[0].horario[0].fim = 1860; });
 });
+test('almoço fixo no horário: aceita com valor ou null, recusa fim <= início, e vale na assinatura', () => {
+  const d = dadosVazios(); comCiclo(d);
+  const antes = assinaturaDasEntradas(d);
+  d.jornadas[0].horario[0].almoco = null;
+  assert.deepEqual(validarDados(d), { ok: true, dados: d });
+  d.jornadas[0].horario[0].almoco = { inicio: 720, fim: 780 };
+  assert.deepEqual(validarDados(d), { ok: true, dados: d });
+  d.jornadas[0].horario[0].almoco = { inicio: 780, fim: 780 };
+  assert.equal(validarDados(d).ok, false);
+  delete d.jornadas[0].horario[0].almoco;
+  assert.equal(assinaturaDasEntradas(d), antes);
+  d.jornadas[0].horario[0].almoco = null;
+  assert.equal(assinaturaDasEntradas(d), antes);
+});
+test('cópia do formato 5 abre em dia; mexer no almoço fixo desatualiza', () => {
+  const env = JSON.parse(readFileSync(new URL('./apoio/copia-formato-4.json', import.meta.url), 'utf8'));
+  env.formato = env.dados.formato = 5;
+  const texto = JSON.stringify(env), r = abrirCopia(texto, texto.length);
+  assert.equal(r.ok, true); assert.equal(r.dados.formato, 6);
+  assert.equal(escalaDesatualizada(r.dados), false);
+  assert.equal(r.dados.escala.entradas, env.dados.escala.entradas);
+  const d = structuredClone(r.dados); comCicloUsado(d); d.escala.entradas = assinaturaDasEntradas(d);
+  assert.equal(escalaDesatualizada(d), false);
+  d.jornadas[0].horario[2].almoco = { inicio: 720, fim: 780 };
+  assert.equal(escalaDesatualizada(d), true);
+});
 const TURNO_RUIM = {
   'dia 28': (t) => { t.dia = 28; },
   'fim igual ao início': (t) => { t.fim = t.inicio; },
@@ -286,9 +312,9 @@ test('converter: entradas inválidas, passo sem função, função que falha, n�
   const r = converter(original, { formatoAtual: 4, conversores: { 1: (d) => ({ ...d }), 2: (d) => ({ ...d }), 3: (d) => ({ ...d }) } });
   assert.equal(r.dados.formato, 4); assert.equal(original.formato, 1);
 });
-test('formato 5: os conversores do 1, do 2, do 3 e do 4', () => {
-  assert.equal(FORMATO, 5);
-  assert.deepEqual(Object.keys(CONVERSORES), ['1', '2', '3', '4']);
+test('formato 6: os conversores do 1 ao 5', () => {
+  assert.equal(FORMATO, 6);
+  assert.deepEqual(Object.keys(CONVERSORES), ['1', '2', '3', '4', '5']);
 });
 const formato1 = (d, fechaAlmoco, almocoRevezamento) => {
   const { almocos, almocoPorDia, ...loja } = d.loja;
@@ -297,7 +323,7 @@ const formato1 = (d, fechaAlmoco, almocoRevezamento) => {
 };
 test('conversor 1 → 2: o almoço único vira o mesmo nos 7 dias', () => {
   const r = converter(formato1(dadosVazios(), { inicio: 720, fim: 780 }, 90));
-  assert.equal(r.ok, true); assert.equal(r.dados.formato, 5);
+  assert.equal(r.ok, true); assert.equal(r.dados.formato, 6);
   assert.deepEqual(r.dados.loja.almocos, almocosIguais({ inicio: 720, fim: 780 }, 90));
   assert.equal(r.dados.loja.almocoPorDia, false);
   assert.equal('fechaAlmoco' in r.dados.loja, false); assert.equal('almocoRevezamento' in r.dados.loja, false);
@@ -309,7 +335,7 @@ const copiaFormato3 = () => readFileSync(new URL('./apoio/copia-formato-3.json',
 test('cópia do formato 3 abre em dia, com o ajuste manual, e gera a mesma escala', () => {
   const texto = copiaFormato3(), r = abrirCopia(texto, texto.length);
   assert.equal(r.ok, true);
-  assert.equal(r.dados.formato, 5);
+  assert.equal(r.dados.formato, 6);
   assert.equal(r.dados.loja.inicioDoCiclo, null);
   for (const j of r.dados.jornadas) assert.deepEqual([j.ciclo, j.horario, j.horarioPorDia], [null, null, false]);
   assert.equal(escalaDesatualizada(r.dados), false);
