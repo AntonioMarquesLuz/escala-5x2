@@ -84,7 +84,8 @@ export function montar(ctx) {
       const rev = duracao(sufixo, almocoRevezamento, fechaAlmoco === null, (min) => {
         gravar((d) => { d.loja.almocos[i].almocoRevezamento = min; });
       });
-      return el('fieldset', { class: 'dia-horario' }, el('legend', {}, LONGOS[i]),
+      // "Almoço de segunda": sem isso, a lista do almoço parece a lista de horários que vem logo abaixo.
+      return el('fieldset', { class: 'dia-horario' }, el('legend', {}, `Almoço de ${LONGOS[i].toLowerCase()}`),
         montarFechaAlmoco({
           fechaAlmoco, config: ctx.config, sufixo,
           aoMudar: (fa) => { gravar((d) => { d.loja.almocos[i].fechaAlmoco = fa; }); rev.hidden = fa !== null; },

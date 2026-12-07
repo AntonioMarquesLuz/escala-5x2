@@ -112,3 +112,12 @@ test('marcar de novo com os dias abertos iguais: não pergunta', async () => {
     assert.deepEqual(ctx.dados.loja.almocos, almocosIguais(null, 60));
   } finally { desinstalar(); }
 });
+
+test('almoço por dia: o título de cada dia diz que é o almoço, para não parecer a lista de horários', () => {
+  comTela((ctx, $) => {
+    mudar($('mesmo-almoco'), { checked: false });
+    const titulos = [...document.getElementById('bloco-almoco').querySelectorAll('legend')].map((l) => l.textContent);
+    assert.equal(titulos[0], 'Almoço de segunda');
+    assert.ok(titulos.every((t) => t.startsWith('Almoço de ')));
+  });
+});
