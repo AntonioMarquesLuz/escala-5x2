@@ -9,7 +9,7 @@ import { turnoDoHorario, turnoDoPlantao } from '../motor/fixos.js';
 import { formatarTrabalho, hhmm } from '../motor/tempo.js';
 import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, campoHora, lerHora, marcar, marcarErro } from './horario.js';
-import { textoDoArredondamento, textoDoErro } from './mensagens.js';
+import { textoDoAlmocoFixo, textoDoArredondamento } from './mensagens.js';
 
 // Jornadas com os campos abertos; vale enquanto a página estiver aberta.
 const abertas = new Set();
@@ -197,11 +197,7 @@ function montarJornada(ctx, j) {
       for (const { input, dia, parte } of refs) { const v = hhmm(g.horario[dia][parte]); if (input.value !== v) input.value = v; }
       for (const { input, dia, parte } of refsAlmoco) { const a = g.horario[dia].almoco; if (a && input.value !== hhmm(a[parte])) input.value = hhmm(a[parte]); }
     };
-    const textoDoAlmoco = (e) => {
-      if (e === 'almoco-fora') return 'O almoço precisa ficar entre a entrada e a saída';
-      const t = textoDoErro(e, ctx.config);
-      return t[0].toUpperCase() + t.slice(1);
-    };
+    const textoDoAlmoco = (e) => textoDoAlmocoFixo(e, ctx.config);
     // Entrada ou saída que deixam o almoço fixo inválido: mostra o erro e mantém o almoço.
     function erroDosAlmocos(dias) {
       for (const d of dias) {
@@ -256,13 +252,15 @@ function montarJornada(ctx, j) {
       if (!r) return;
       let v = r.valor; // depois da meia-noite, como a saída
       if (parte === 'inicio' ? v < h.inicio : v <= h.almoco.inicio) v += 1440;
-      const erro = erroDoAlmocoFixo({ ...h, almoco: { ...h.almoco, [parte]: v } }, ctx.config);
+      // "Almoço das" move o almoço inteiro: a duração fica
+      const novo = parte === 'inicio' ? { inicio: v, fim: v + h.almoco.fim - h.almoco.inicio } : { ...h.almoco, fim: v };
+      const erro = erroDoAlmocoFixo({ ...h, almoco: novo }, ctx.config);
       if (erro) {
         msg.textContent = textoDoAlmoco(erro);
         marcarErro(input, true, msg.id);
         return;
       }
-      if (!alterar((q) => { for (const i of dias) q.horario[i].almoco[parte] = v; })) return;
+      if (!alterar((q) => { for (const i of dias) q.horario[i].almoco = { ...novo }; })) return;
       msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
       for (const ref of refsAlmoco) marcarErro(ref.input, false, msg.id);
       sincronizar();
@@ -289,6 +287,7 @@ function montarJornada(ctx, j) {
           });
           desenhar();
           msg.textContent = '';
+          erroDosAlmocos([0, 1, 2, 3, 4, 5, 6]);
           document.getElementById(`jornada-mesmo-horario-${id}`)?.focus({ preventScroll: true });
           atualizarCiclo();
         }),
@@ -314,6 +313,7 @@ function montarJornada(ctx, j) {
             ...almoco([d], `-${d}`),
             el('p', { id: `jornada-loja-${id}-${d}`, class: 'ajuda' }, textoDoDiaDaLoja(ctx.dados.loja, d))))),
         msg);
+      erroDosAlmocos(todos);
     }
     desenhar();
     return raiz;

@@ -283,3 +283,11 @@ test('erroDoAlmocoFixo: dentro do turno, de 1h a 2h', () => {
   assert.equal(erroDoAlmocoFixo({ inicio: 480, fim: 1020, almoco: null }), null);
   assert.equal(erroDoAlmocoFixo({ inicio: 480, fim: 1020 }), null);
 });
+
+test('validarJornada: almoço fixo fora do turno, curto ou longo', () => {
+  const com = (almoco) => { const horario = horarioPadrao(); horario[2].almoco = almoco; return validarJornada({ ...j1, ciclo: [[5, 6]], horario }); };
+  assert.deepEqual(com({ inicio: 720, fim: 780 }), []);
+  assert.deepEqual(com({ inicio: 420, fim: 480 }), ['almoco-fora']);
+  assert.deepEqual(com({ inicio: 720, fim: 750 }), ['almoco-curto']);
+  assert.deepEqual(com({ inicio: 600, fim: 780 }), ['almoco-longo']);
+});

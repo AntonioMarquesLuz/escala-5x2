@@ -28,6 +28,16 @@ export function textoDaFaltaDoDia(faltas) {
   return `Falta gente ${lista}`;
 }
 
+/** Erro do almoço fixo da jornada de horário fixo. */
+export function textoDoAlmocoFixo(erro, config = CONFIG) {
+  const { almocoMin, almocoMaxMin } = config.limites;
+  return {
+    'almoco-fora': 'O almoço precisa ficar entre a entrada e a saída',
+    'almoco-curto': `O almoço precisa ter pelo menos ${formatarMinutos(almocoMin)}`,
+    'almoco-longo': `Almoço de mais de ${formatarMinutos(almocoMaxMin)} não é aceito`,
+  }[erro];
+}
+
 export function textoDoErro(erro, config = CONFIG) {
   const { almocoMin, almocoMaxMin, equipeMax } = config.limites;
   return {

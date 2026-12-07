@@ -39,6 +39,8 @@ export function validarJornada(j, config = CONFIG) {
   if (j.ciclo) {
     if (!cicloCompleto(j.ciclo, config)) erros.push('ciclo-incompleto');
     if (!j.horario) erros.push('ciclo-sem-horario');
+    const almoco = j.horario?.map((h) => erroDoAlmocoFixo(h, config)).find(Boolean);
+    if (almoco) erros.push(almoco);
   }
   return erros;
 }

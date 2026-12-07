@@ -242,12 +242,39 @@ test('almoço fixo: desmarcado por padrão; marcar grava o intervalo da loja nos
   marcar('jornada-almoco-fixo-j1', true);
   assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco?.fim - h.almoco?.inicio >= 60));
   assert.equal($('jornada-almoco-inicio-j1').value, '12:00');
-  digitar('jornada-almoco-fim-j1', '13:30');
   digitar('jornada-almoco-inicio-j1', '12:30');
+  assert.equal($('jornada-horario-j1-msg').textContent, '');
   assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco.inicio === 750 && h.almoco.fim === 810));
   marcar('jornada-almoco-fixo-j1', false);
   assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco === null));
   assert.equal($('jornada-almoco-inicio-j1'), null);
+});
+
+test('almoço fixo: "Almoço das" move o almoço inteiro; "até" muda só o fim', () => {
+  comCicloGravado();
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-almoco-inicio-j1', '12:30');
+  assert.deepEqual(ctx.dados.jornadas[0].horario[0].almoco, { inicio: 750, fim: 810 });
+  digitar('jornada-almoco-inicio-j1', '11:30');
+  assert.deepEqual(ctx.dados.jornadas[0].horario[0].almoco, { inicio: 690, fim: 750 });
+  digitar('jornada-almoco-fim-j1', '13:00');
+  assert.deepEqual(ctx.dados.jornadas[0].horario[6].almoco, { inicio: 690, fim: 780 });
+});
+
+test('almoço fixo fora do turno: o erro continua depois de redesenhar, com texto próprio', () => {
+  comCicloGravado();
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-entrada-j1', '13:00');
+  assert.equal($('jornada-horario-j1-msg').textContent, 'O almoço precisa ficar entre a entrada e a saída');
+  assert.deepEqual(ctx.dados.jornadas[0].horario[0].almoco, { inicio: 720, fim: 780 });
+  montarDe(ctx);
+  assert.equal($('jornada-horario-j1-msg').textContent, 'O almoço precisa ficar entre a entrada e a saída');
+  assert.equal($('jornada-almoco-inicio-j1').getAttribute('aria-invalid'), 'true');
+  digitar('jornada-entrada-j1', '08:00');
+  digitar('jornada-almoco-fim-j1', '15:30');
+  assert.equal($('jornada-horario-j1-msg').textContent, 'Almoço de mais de 2h não é aceito');
+  digitar('jornada-almoco-fim-j1', '12:30');
+  assert.equal($('jornada-horario-j1-msg').textContent, 'O almoço precisa ter pelo menos 1h');
 });
 
 test('almoço fixo inválido: erro no bloco, campo marcado e nada salvo', () => {
@@ -266,7 +293,6 @@ test('almoço fixo por dia: grava só no dia; a saída que o deixa fora mostra o
   comCicloGravado();
   marcar('jornada-mesmo-horario-j1', false);
   marcar('jornada-almoco-fixo-j1', true);
-  digitar('jornada-almoco-fim-j1-2', '14:00');
   digitar('jornada-almoco-inicio-j1-2', '13:00');
   const h = () => ctx.dados.jornadas[0].horario;
   assert.deepEqual([h()[2].almoco, h()[3].almoco], [{ inicio: 780, fim: 840 }, { inicio: 720, fim: 780 }]);
