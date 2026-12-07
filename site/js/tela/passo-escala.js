@@ -223,7 +223,7 @@ function resultado(ctx, s, entradas) {
   return [
     el('h2', { id: 'resultado-titulo', tabindex: '-1' },
       `Escala de ${periodoDaSemana(opcoes.primeiraSemana, 0).inicioCompleto} a ${periodoDaSemana(opcoes.primeiraSemana, ctx.config.limites.semanas - 1).fimCompleto}`),
-    s.podeAjustar && el('p', { id: 'ajuste-dica', class: 'ajuda' }, 'Toque no dia de uma pessoa para trocar folga e trabalho ou mudar o horário.'),
+    s.podeAjustar && el('p', { id: 'ajuste-dica', class: 'ajuda' }, 'Toque no dia de uma pessoa para ver a entrada, o almoço e a saída, trocar folga e trabalho ou mudar o horário.'),
     ...montarVista(ctx, entradas, escala.turnos, { aoTocarNoDia: s.podeAjustar ? (pessoaId, dia) => abrirAjuste(ctx, pessoaId, dia) : undefined, achados: s.podeAjustar ? s.achados : [] }),
     ...(s.podeAjustar ? conferencia(ctx, s, entradas) : []),
     ...saidas(ctx, s, entradas),

@@ -31,8 +31,9 @@ test('validações do horário', () => {
   assert.deepEqual(erros((l) => l.dias.forEach((d) => { d.aberto = false; })), ['nenhum-dia-aberto']);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 480; }), ['fecha-antes-de-abrir']);
   assert.deepEqual(erros((l) => { l.dias[0].picos = [{ inicio: 420, fim: 540, pessoas: 2 }]; }), ['pico-fora-do-horario']);
-  assert.deepEqual(erros((l) => { l.almocos = almocosIguais({ inicio: 720, fim: 750 }, 60); }), ['almoco-curto']);
-  assert.deepEqual(erros((l) => { l.almocos = almocosIguais({ inicio: 720, fim: 870 }, 60); }), ['almoco-longo']);
+  // o almoço é conferido em cada dia aberto: o mesmo almoço ruim nos 7 dias dá um erro por dia
+  assert.deepEqual(erros((l) => { l.almocos = almocosIguais({ inicio: 720, fim: 750 }, 60); }), Array(7).fill('almoco-curto'));
+  assert.deepEqual(erros((l) => { l.almocos = almocosIguais({ inicio: 720, fim: 870 }, 60); }), Array(7).fill('almoco-longo'));
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 1380; }), ['noturno-em-breve']);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 1380; }, COM_NOTURNO), []);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 1440 + 510; }, COM_NOTURNO), ['invade-o-dia-seguinte']);   // fecha 08:30, a terça abre 08:00
@@ -113,4 +114,10 @@ test('texto do dia da loja', () => {
   assert.equal(textoDoDiaDaLoja(loja, 0), 'loja: 08:00–18:00');
   assert.equal(textoDoDiaDaLoja(loja, 6), 'loja fechada');
   assert.equal(textoDoDiaDaLoja(lojaTodosOsDias('00:00', '24:00', 1), 2), 'loja: 24 horas');
+});
+
+test('mesmo com "almoço por dia" desligado, um almoço ruim escondido num dia aberto aparece', () => {
+  const l = lojaDoAtalho('loja'); l.almocoPorDia = false;
+  l.almocos[3].fechaAlmoco = { inicio: 720, fim: 750 };
+  assert.deepEqual(validarLoja(l), [{ dia: 3, erro: 'almoco-curto' }]);
 });

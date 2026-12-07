@@ -8,7 +8,9 @@ main > .alerta:first-child { margin-top: 0; }
 /* Botões em coluna no celular, lado a lado a partir de 40rem */
 .acoes { display: flex; flex-direction: column; gap: var(--espaco-3); margin-bottom: var(--espaco-5); }
 .acoes > * { width: 100%; }
-.jornada .acoes { margin-bottom: var(--espaco-3); }
+/* Na jornada, Duplicar e Excluir ficam lado a lado também no celular (a mesma altura); quebram só se não couberem. */
+.jornada .acoes { flex-direction: row; flex-wrap: wrap; margin-bottom: var(--espaco-3); }
+.jornada .acoes > * { width: auto; }
 @media (min-width: 40rem) {
   .acoes { flex-direction: row; flex-wrap: wrap; }
   .acoes > * { width: auto; }

@@ -224,9 +224,11 @@ function montarJornada(ctx, j) {
       sincronizar();
       atualizarCiclo();
     }
-    const hora = (dias, parte, idDoCampo, rotulo) => {
+    const hora = (dias, parte, idDoCampo, rotulo, idAjuda) => {
       const no = campoHora(idDoCampo, rotulo, guardada().horario[dias[0]][parte], (input, terminou) => mudar(dias, parte, input, terminou));
-      refs.push({ input: no.querySelector('input'), dia: dias[0], parte });
+      const input = no.querySelector('input');
+      if (idAjuda) { input.setAttribute('data-ajuda', idAjuda); input.setAttribute('aria-describedby', idAjuda); }
+      refs.push({ input, dia: dias[0], parte });
       return no;
     };
     function desenhar() {
@@ -249,8 +251,10 @@ function montarJornada(ctx, j) {
           ? [el('div', { class: 'horas' }, hora(todos, 'inicio', `jornada-entrada-${id}`, 'Entra às'), hora(todos, 'fim', `jornada-saida-${id}`, 'Sai às'))]
           : LONGOS.map((nome, d) => el('fieldset', { class: 'dia-horario' },
             el('legend', {}, nome),
-            el('div', { class: 'horas' }, hora([d], 'inicio', `jornada-entrada-${id}-${d}`, 'Entra às'), hora([d], 'fim', `jornada-saida-${id}-${d}`, 'Sai às')),
-            el('p', { class: 'ajuda' }, textoDoDiaDaLoja(ctx.dados.loja, d))))),
+            el('div', { class: 'horas' },
+              hora([d], 'inicio', `jornada-entrada-${id}-${d}`, 'Entra às', `jornada-loja-${id}-${d}`),
+              hora([d], 'fim', `jornada-saida-${id}-${d}`, 'Sai às', `jornada-loja-${id}-${d}`)),
+            el('p', { id: `jornada-loja-${id}-${d}`, class: 'ajuda' }, textoDoDiaDaLoja(ctx.dados.loja, d))))),
         msg);
     }
     desenhar();
