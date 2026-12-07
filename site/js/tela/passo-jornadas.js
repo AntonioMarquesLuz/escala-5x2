@@ -49,14 +49,16 @@ function montarJornada(ctx, j) {
   const acao = el('span', { class: 'acao' }, aberta ? 'Fechar' : 'Editar');
   const cabecalho = el('button', {
     id: `cabecalho-jornada-${id}`, type: 'button', class: 'pessoa-cabecalho', 'aria-controls': `campos-jornada-${id}`, 'aria-expanded': aberta ? 'true' : 'false',
-    click: () => {
-      const abrir = cabecalho.getAttribute('aria-expanded') !== 'true';
-      cabecalho.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-      campos.hidden = !abrir;
-      acao.textContent = abrir ? 'Fechar' : 'Editar';
-      if (abrir) abertas.add(id); else abertas.delete(id);
-    },
+    click: () => alternar(cabecalho.getAttribute('aria-expanded') !== 'true'),
   }, el('span', { class: 'pessoa-texto' }, nomeNoCabecalho, detalhe), acao);
+
+  const alternar = (abrir) => {
+    cabecalho.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    campos.hidden = !abrir;
+    acao.textContent = abrir ? 'Fechar' : 'Editar';
+    if (abrir) abertas.add(id); else abertas.delete(id);
+    salvo.textContent = '';
+  };
 
   // Nome
   const erroDoNome = el('p', { id: `jornada-nome-${id}-erro`, class: 'erro', role: 'alert' });
@@ -279,7 +281,6 @@ function montarJornada(ctx, j) {
         horaDoAlmoco(dias, 'inicio', `jornada-almoco-inicio-${id}${sufixo}`, 'Almoço das'), horaDoAlmoco(dias, 'fim', `jornada-almoco-fim-${id}${sufixo}`, 'até'))] : []);
       raiz.replaceChildren(
         el('p', { class: 'ajuda' }, 'Horário fixo: a pessoa entra e sai nestas horas; o almoço é o da loja em cada dia, ou um horário fixo, se marcado abaixo'),
-        el('p', { id: `jornada-horario-loja-${id}`, class: 'ajuda' }, textoDoHorarioDaLoja(ctx.dados.loja)),
         marcar(`jornada-mesmo-horario-${id}`, 'Mesmo horário todos os dias', mesmo, (liga) => {
           alterar((q) => {
             q.horarioPorDia = !liga;
@@ -426,12 +427,29 @@ function montarJornada(ctx, j) {
     id: `duplicar-jornada-${id}`, type: 'button', class: 'botao-secundario',
     click: () => {
       if (!podeIncluirJornada(ctx.dados.jornadas, ctx.config)) return;
+      const copia = duplicarJornada(ctx.dados.jornadas, id);
+      abertas.delete(id);
+      abertas.add(copia.id);
       ctx.mudar((d) => {
-        d.jornadas.push(duplicarJornada(d.jornadas, id));
+        d.jornadas.push(copia);
         d.equipeAlteradaEm = ctx.hoje().toISOString();
       });
+      document.getElementById(`jornada-nome-${copia.id}`)?.focus();
     },
   }, 'Duplicar jornada');
+
+  // Tudo já é gravado ao editar; Salvar só fecha, anuncia e devolve o foco, ou aponta o campo inválido.
+  const salvo = el('p', { class: 'ajuda', role: 'status' });
+  const salvar = el('button', {
+    id: `salvar-jornada-${id}`, type: 'button', class: 'botao-secundario',
+    click: () => {
+      const invalido = campos.querySelector('[aria-invalid="true"]');
+      if (invalido) { invalido.focus(); return; }
+      alternar(false);
+      salvo.textContent = 'Jornada salva';
+      cabecalho.focus();
+    },
+  }, 'Salvar jornada');
 
   const campos = el('div', { id: `campos-jornada-${id}`, class: 'pessoa-campos', hidden: !aberta },
     campo(`jornada-nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
@@ -439,16 +457,18 @@ function montarJornada(ctx, j) {
     ...(j.tipo === '12x36' ? [blocoDoPlantao()] : [
       campo(`jornada-horas-${id}`, 'Horas por semana (no máximo)', horas, 'campo', erroDasHoras),
       campo(`jornada-folgas-${id}`, 'Folgas', folgas),
+      j.ciclo && j.horario && el('p', { id: `jornada-horario-loja-${id}`, class: 'ajuda' }, textoDoHorarioDaLoja(ctx.dados.loja)),
       j.ciclo && blocoDoCiclo(),
       j.ciclo && j.horario && blocoDoHorario(),
       j.ciclo && efetiva,
     ]),
     avisos,
     el('div', { class: 'acoes' }, duplicar, excluir),
-    ajudaExcluir);
+    ajudaExcluir,
+    el('div', { class: 'acoes' }, salvar));
 
   atualizarCiclo();
-  return el('li', { class: 'pessoa jornada' }, cabecalho, campos);
+  return el('li', { class: 'pessoa jornada' }, cabecalho, campos, salvo);
 }
 
 function inicioDoCiclo(ctx) {

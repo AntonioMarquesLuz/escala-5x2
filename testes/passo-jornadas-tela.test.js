@@ -224,9 +224,7 @@ test('horário fixo mostra o horário da loja', () => {
   comCicloGravado();
   const p = $('jornada-horario-loja-j1');
   assert.equal(p.textContent, textoDoHorarioDaLoja(ctx.dados.loja));
-  const filhos = p.parent.children, i = filhos.indexOf(p);
-  assert.match(filhos[i - 1].textContent, /^Horário fixo:/);
-  assert.ok(filhos.indexOf($('jornada-mesmo-horario-j1').closest('label') ?? $('jornada-mesmo-horario-j1')) > i);
+  assert.equal(p.closest('.horario-fixo'), null);
   marcar('jornada-mesmo-horario-j1', false);
   for (let d = 0; d < 7; d++) {
     const grupo = $(`jornada-entrada-j1-${d}`).closest('fieldset');
@@ -238,7 +236,7 @@ test('almoço fixo: desmarcado por padrão; marcar grava o intervalo da loja nos
   comCicloGravado();
   assert.equal($('jornada-almoco-fixo-j1').checked, false);
   assert.equal($('jornada-almoco-inicio-j1'), null);
-  assert.match($('jornada-horario-loja-j1').parent.children[0].textContent, /ou um horário fixo, se marcado abaixo$/);
+  assert.match($('jornada-mesmo-horario-j1').closest('.horario-fixo').children[0].textContent, /ou um horário fixo, se marcado abaixo$/);
   marcar('jornada-almoco-fixo-j1', true);
   assert.ok(ctx.dados.jornadas[0].horario.every((h) => h.almoco?.fim - h.almoco?.inicio >= 60));
   assert.equal($('jornada-almoco-inicio-j1').value, '12:00');
@@ -396,4 +394,41 @@ test('Duplicar e Excluir lado a lado no celular: a regra é só da jornada', asy
   assert.match(css, /\.jornada \.acoes \{[^}]*flex-direction: row;[^}]*flex-wrap: wrap;/);
   assert.match(css, /\.jornada \.acoes > \* \{ width: auto; \}/);
   assert.match(css, /^\.acoes \{ display: flex; flex-direction: column;/m);
+});
+
+test('horário da loja vem antes da folga fixa aos domingos, fora do bloco do horário fixo', () => {
+  comCicloGravado();
+  assert.equal($('jornada-horario-loja-j1').compareDocumentPosition($('jornada-domingo-j1')), 4);
+  assert.equal($('jornada-horario-loja-j1').closest('.horario-fixo'), null);
+});
+
+test('Duplicar abre a cópia com foco no nome e fecha a original', () => {
+  ctx.mudar = (fn) => { const c = structuredClone(ctx.dados); fn(c); ctx.dados = c; montarDe(ctx); return true; };
+  clicar('cabecalho-jornada-j1');
+  clicar('duplicar-jornada-j1');
+  assert.equal($('cabecalho-jornada-j2').getAttribute('aria-expanded'), 'true');
+  assert.equal($('campos-jornada-j2').hidden, false);
+  assert.equal(document.activeElement, $('jornada-nome-j2'));
+  assert.equal($('cabecalho-jornada-j1').getAttribute('aria-expanded'), 'false');
+});
+
+test('Salvar jornada fecha, devolve o foco ao Editar e anuncia; com campo inválido, foca nele', () => {
+  clicar('cabecalho-jornada-j1');
+  const botao = $('salvar-jornada-j1');
+  assert.ok($('campos-jornada-j1').contains(botao));
+  $('jornada-horas-j1').setAttribute('aria-invalid', 'true');
+  botao.dispatch('click');
+  assert.equal(document.activeElement, $('jornada-horas-j1'));
+  assert.equal($('campos-jornada-j1').hidden, false);
+  $('jornada-horas-j1').removeAttribute('aria-invalid');
+  botao.dispatch('click');
+  assert.equal($('campos-jornada-j1').hidden, true);
+  assert.equal(document.activeElement, $('cabecalho-jornada-j1'));
+  assert.ok(document.body.querySelectorAll('[role="status"]').some((n) => n.textContent === 'Jornada salva'));
+});
+
+test('Início do ciclo fica na largura da coluna do passo', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../site/css/telas.css', import.meta.url), 'utf8');
+  assert.match(css, /#tela > \.campo \{ max-width: var\(--largura-leitura-max\); \}/);
 });

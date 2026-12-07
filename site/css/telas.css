@@ -44,6 +44,8 @@ main > .alerta:first-child { margin-top: 0; }
 
 /* Texto corrido até 40rem e formulários até 40rem (o conteúdo todo fica em 72rem) */
 #tela > :is(p, ol, ul, form, nav, .alerta, .destaque), #avisos > .alerta { max-width: var(--largura-leitura-max); }
+/* Início do ciclo: na largura da lista de jornadas */
+#tela > .campo { max-width: var(--largura-leitura-max); }
 
 /* Horário da loja e "a loja fecha para o almoço" */
 .atalhos { display: flex; flex-wrap: wrap; gap: var(--espaco-2); margin-bottom: var(--espaco-4); }
