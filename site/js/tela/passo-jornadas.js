@@ -1,10 +1,11 @@
 // Passo 2 do modo completo: as jornadas. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
 import {
   alternarFolga, avisosDaJornada, avisosDoCiclo, comCiclo, comDomingo, duplicarJornada, excluirJornada, horasDoCiclo, lerHoras, mudarSemanasDoCiclo,
-  novaJornada, pessoasNaJornada, podeExcluirJornada, podeIncluirJornada, regrasDaJornada, semCiclo, usaInicioDoCiclo, validarJornada,
+  mudarTipo, novaJornada, pessoasNaJornada, podeExcluirJornada, podeIncluirJornada, regrasDaJornada, semCiclo, usaInicioDoCiclo, validarJornada,
 } from '../dados/jornadas.js';
 import { opcoesDoHorario, textoDoDiaDaLoja, textoDoHorarioDaLoja } from '../dados/loja.js';
 import { CURTOS, LONGOS, ehSegunda } from '../motor/calendario.js';
+import { turnoDoPlantao } from '../motor/fixos.js';
 import { formatarTrabalho, hhmm } from '../motor/tempo.js';
 import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, campoHora, lerHora, marcar, marcarErro } from './horario.js';
@@ -36,7 +37,11 @@ function montarJornada(ctx, j) {
     const g = guardada();
     if (!g) return;
     nomeNoCabecalho.textContent = g.nome || 'Jornada sem nome';
-    detalhe.textContent = `${g.tipo} · ${virgula(g.semanalH)}h por semana · ${quantas(pessoasNaJornada(ctx.dados.equipe, id))}`;
+    const pessoas = quantas(pessoasNaJornada(ctx.dados.equipe, id));
+    if (g.tipo === '12x36') {
+      const { inicio, fim } = turnoDoPlantao(g, ctx.config);
+      detalhe.textContent = `12x36 · plantão das ${hhmm(inicio)} às ${hhmm(fim)} · ${pessoas}`;
+    } else detalhe.textContent = `${g.tipo} · ${virgula(g.semanalH)}h por semana · ${pessoas}`;
   };
   atualizarCabecalho();
 
@@ -252,6 +257,65 @@ function montarJornada(ctx, j) {
     return raiz;
   }
 
+  // 12x36: a entrada do plantão e o intervalo; o plantão tem sempre a mesma duração.
+  function blocoDoPlantao() {
+    const { gradeMin, plantaoMin } = ctx.config.limites;
+    const erro = el('p', { id: `jornada-plantao-entrada-${id}-erro`, class: 'erro', role: 'alert' });
+    const plantao = el('p', { id: `jornada-plantao-${id}`, class: 'ajuda' });
+    const desenharPlantao = () => {
+      const { inicio, fim } = turnoDoPlantao(guardada(), ctx.config);
+      plantao.textContent = `Plantão das ${hhmm(inicio)} às ${hhmm(fim)}, dia sim, dia não`;
+    };
+    desenharPlantao();
+    const entrada = campoHora(`jornada-plantao-entrada-${id}`, 'Entrada do plantão', j.entrada, (input, terminou) => {
+      const g = guardada();
+      if (!g) return;
+      const r = lerHora(input, g.entrada, terminou, ctx.config);
+      if (!r) return;
+      const { depoisDaMeiaNoite, minimo, maximo } = opcoesDoHorario(ctx.config);
+      if (!depoisDaMeiaNoite && (r.valor < minimo || r.valor + plantaoMin > maximo)) {
+        if (!terminou) return;
+        input.value = hhmm(g.entrada);
+        erro.textContent = ctx.config.textos.noturnoEmBreve;
+        marcarErro(input, true, erro.id);
+        return;
+      }
+      const nova = alterar((q) => { q.entrada = Math.min(r.valor, 1440 - gradeMin); });
+      if (!nova) return;
+      input.value = hhmm(nova.entrada);
+      erro.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
+      marcarErro(input, false, erro.id);
+      atualizarCabecalho();
+      desenharPlantao();
+      desenharAvisos();
+    }, 30, erro);
+    return el('div', { class: 'plantao-12x36' }, entrada, plantao,
+      marcar(`jornada-indenizado-${id}`, 'Intervalo indenizado (sem intervalo no plantão)', j.indenizado, (v) => { alterar((q) => { q.indenizado = v; }); }));
+  }
+
+  // Trocar de tipo recomeça a jornada com os valores do novo tipo; do 5x2 com ciclo ou horário para o 12x36, pergunta antes.
+  const tipo = el('select', {
+    id: `jornada-tipo-${id}`,
+    change: async () => {
+      const g = guardada();
+      if (!g) return;
+      if (tipo.value === '12x36' && (g.ciclo || g.horario)) {
+        const ok = await confirmar({
+          titulo: 'Trocar para 12x36?',
+          texto: 'O ciclo de folgas e o horário fixo desta jornada se perdem. Não dá para desfazer.',
+          acao: 'Trocar', destrutiva: true,
+        });
+        if (!ok) { tipo.value = g.tipo; return; }
+      }
+      abertas.add(id);
+      ctx.mudar((d) => {
+        mudarTipo(d, id, tipo.value, ctx.hoje(), ctx.config);
+        d.equipeAlteradaEm = ctx.hoje().toISOString();
+      });
+    },
+  }, el('option', { value: '5x2' }, '5x2'), el('option', { value: '12x36' }, '12x36'));
+  tipo.value = j.tipo;
+
   const folgas = el('select', {
     id: `jornada-folgas-${id}`,
     change: async () => {
@@ -309,12 +373,14 @@ function montarJornada(ctx, j) {
 
   const campos = el('div', { id: `campos-jornada-${id}`, class: 'pessoa-campos', hidden: !aberta },
     campo(`jornada-nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
-    el('p', { class: 'ajuda' }, `Tipo: ${j.tipo}`),
-    campo(`jornada-horas-${id}`, 'Horas por semana (no máximo)', horas, 'campo', erroDasHoras),
-    campo(`jornada-folgas-${id}`, 'Folgas', folgas),
-    j.ciclo && blocoDoCiclo(),
-    j.ciclo && j.horario && blocoDoHorario(),
-    j.ciclo && efetiva,
+    campo(`jornada-tipo-${id}`, 'Tipo', tipo),
+    ...(j.tipo === '12x36' ? [blocoDoPlantao()] : [
+      campo(`jornada-horas-${id}`, 'Horas por semana (no máximo)', horas, 'campo', erroDasHoras),
+      campo(`jornada-folgas-${id}`, 'Folgas', folgas),
+      j.ciclo && blocoDoCiclo(),
+      j.ciclo && j.horario && blocoDoHorario(),
+      j.ciclo && efetiva,
+    ]),
     avisos,
     el('div', { class: 'acoes' }, duplicar, excluir),
     ajudaExcluir);

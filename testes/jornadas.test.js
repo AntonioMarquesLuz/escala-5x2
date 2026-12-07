@@ -1,4 +1,4 @@
-import { dadosComEscala, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
+import { dadosComEscala, jornada12x36, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
@@ -240,4 +240,26 @@ test('mudarTipo: 12x36 e de volta', () => {
   mudarTipo(d, 'j1', '5x2', new Date(2026, 11, 9));
   assert.deepEqual(d.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
   assert.equal(validarDados(d).ok, true);
+});
+
+test('12x36: regras, avisos da loja e rótulos dos rodízios', () => {
+  assert.deepEqual(regrasDaJornada(jornada12x36('j9')), [
+    'Plantão de 12h de relógio, dia sim, dia não, nos rodízios A e B',
+    '36h de descanso entre um plantão e o seguinte',
+    'Intervalo de 1h dentro do plantão, salvo se o intervalo for indenizado',
+    'Hora noturna conta nas horas mostradas, não no limite de 12h',
+    'Não valem para o 12x36: o limite por dia e por semana, as 2 folgas por semana, o domingo do comércio e o limite de dias seguidos',
+  ]);
+  assert.deepEqual(avisosDoCiclo(jornada12x36('j9'), lojaDoAtalho('loja')), [
+    'o ciclo manda trabalhar em dia em que a loja fecha (Domingo); nesse dia não há plantão',
+    'plantão fora do horário da loja (Segunda, Terça, Quarta, Quinta, Sexta e Sábado); o plantão entra como está']);
+  assert.deepEqual(avisosDoCiclo(jornada12x36('j9'), lojaTodosOsDias('07:00', '19:00')), []);
+  const d = dadosComEscala();
+  d.jornadas.push(jornada12x36('j9'));
+  d.loja.inicioDoCiclo = '2026-12-14';
+  d.equipe[1].jornadas[0].jornadaId = 'j9';
+  assert.deepEqual(rotulosDosRodizios(d, 'j9', 'p1', '2026-12-14'), [
+    'A · 1 pessoa · plantões na semana de 14/12: Seg, Qua, Sex e Dom',
+    'B · ninguém · plantões na semana de 14/12: Ter, Qui e Sáb (sugerido)']);
+  assert.ok(rotulosDosRodizios(d, 'j9', 'p1', '2026-12-21')[0].endsWith('plantões na semana de 21/12: Ter, Qui e Sáb'));
 });

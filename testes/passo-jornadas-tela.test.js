@@ -5,6 +5,7 @@ import { instalarDom } from './apoio/dom-minimo.js';
 import { CONFIG } from '../site/js/config.js';
 import { horarioPadrao } from '../site/js/dados/jornadas.js';
 import { textoDoDiaDaLoja, textoDoHorarioDaLoja } from '../site/js/dados/loja.js';
+import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { montar } from '../site/js/tela/passo-jornadas.js';
 
 let desinstalar, ctx;
@@ -241,4 +242,65 @@ test('Duplicar e Excluir ficam na mesma linha e a ajuda vem depois', () => {
   const irmaos = dup.parent.parent.children;
   assert.ok(irmaos.indexOf(ajuda) > irmaos.indexOf(dup.parent));
   assert.equal(exc.getAttribute('aria-describedby'), 'excluir-jornada-j1-ajuda');
+});
+
+test('tipo 12x36: entrada, plantão e intervalo indenizado no lugar das horas', () => {
+  ctx.dados.equipe[0].jornadas[0].rodizio = 2;
+  montarDe(ctx);
+  digitar('jornada-tipo-j1', '12x36');
+  assert.deepEqual(ctx.dados.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '12x36', entrada: 420, indenizado: false });
+  assert.equal(ctx.dados.loja.inicioDoCiclo, '2026-12-14');
+  montarDe(ctx);
+  assert.equal($('jornada-horas-j1'), null);
+  assert.equal($('jornada-folgas-j1'), null);
+  assert.ok($('inicio-do-ciclo'));
+  assert.match($('cabecalho-jornada-j1').textContent, /12x36 · plantão das 07:00 às 19:00 · 2 pessoas/);
+  assert.equal($('jornada-tipo-j1').value, '12x36');
+
+  digitar('jornada-plantao-entrada-j1', '08:00');
+  assert.equal(ctx.dados.jornadas[0].entrada, 480);
+  assert.ok($('jornada-plantao-j1').textContent.includes('08:00 às 20:00'));
+  assert.match($('cabecalho-jornada-j1').textContent, /plantão das 08:00 às 20:00/);
+
+  ctx.config = CONFIG;   // noturno desligado: o plantão não pode tocar a noite
+  digitar('jornada-plantao-entrada-j1', '19:00');
+  assert.equal(ctx.dados.jornadas[0].entrada, 480);
+  assert.equal($('jornada-plantao-entrada-j1').value, '08:00');
+  assert.equal($('jornada-plantao-entrada-j1-erro').textContent, CONFIG.textos.noturnoEmBreve);
+
+  marcar('jornada-indenizado-j1', true);
+  assert.equal(ctx.dados.jornadas[0].indenizado, true);
+  assert.match($('avisos-jornada-j1').textContent, /Plantão de 12h de relógio, dia sim, dia não, nos rodízios A e B/);
+  assert.match($('avisos-jornada-j1').textContent, /plantão fora do horário da loja/);
+
+  const turnos = gerarEscala(ctx.dados).filter((t) => t.pessoaId === 'p1');
+  assert.deepEqual(turnos.map((t) => t.dia), Array.from({ length: 14 }, (_, i) => i * 2).filter((d) => d % 7 !== 6));
+
+  digitar('jornada-tipo-j1', '5x2');
+  assert.deepEqual(ctx.dados.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
+  montarDe(ctx);
+  assert.ok($('jornada-horas-j1'));
+  assert.equal($('jornada-plantao-j1'), null);
+});
+
+test('trocar para 12x36 com ciclo e horário pergunta antes; cancelar não muda nada', async () => {
+  comCicloGravado([[0, 6]]);
+  digitar('jornada-tipo-j1', '12x36');
+  const t = document.body.querySelector('dialog.confirmacao').textContent;
+  assert.match(t, /Trocar para 12x36\?/);
+  assert.match(t, /O ciclo de folgas e o horário fixo desta jornada se perdem\. Não dá para desfazer\./);
+  await responder('button');
+  assert.equal(ctx.dados.jornadas[0].tipo, '5x2');
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[0, 6]]);
+  assert.equal($('jornada-tipo-j1').value, '5x2');
+  digitar('jornada-tipo-j1', '12x36');
+  await responder('button.destrutivo');
+  assert.deepEqual(ctx.dados.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '12x36', entrada: 420, indenizado: false });
+});
+
+test('12x36 avisa do dia em que a loja fecha', () => {
+  ctx.dados.jornadas[0] = { id: 'j1', nome: 'Plantão', tipo: '12x36', entrada: 420, indenizado: false };
+  ctx.dados.loja.inicioDoCiclo = '2026-12-14';
+  montarDe(ctx);
+  assert.match($('avisos-jornada-j1').textContent, /nesse dia não há plantão/);
 });
