@@ -12,7 +12,7 @@ import { abrirAjuste } from './ajuste.js';
 import { pedirCopia, salvarCopia } from './copia.js';
 import { confirmar, el, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, marcar } from './horario.js';
-import { textoDoAchado, textoDosErrosDaLoja } from './mensagens.js';
+import { textoDoAchado, textoDosErrosDaLoja, textosDaConferencia } from './mensagens.js';
 import { montarVista } from './vista-escala.js';
 
 const ligacao = (ctx, id, rota, texto) => el('a', { id, href: rota, click: (e) => { e.preventDefault(); ctx.ir(rota); } }, texto);
@@ -109,13 +109,13 @@ function motivoDaSaidaBloqueada(ctx, s) {
   const bloqueados = 'Imprimir, WhatsApp e a folha para o contador ficam bloqueados';
   if (s.bloqueios.includes('noturno-suspenso')) return `${bloqueados}: ${ctx.config.textos.noturnoSuspenso}.`;
   if (s.bloqueios.includes('desatualizada')) return `${bloqueados} enquanto a escala estiver desatualizada. Toque em “Gerar de novo”.`;
-  return `${bloqueados} enquanto a conferência tiver erro. Corrija os itens marcados como erro na conferência, ou toque em “Gerar de novo”.`;
+  return `${bloqueados} enquanto a conferência tiver erro. Corrija os itens marcados como erro na conferência, ou toque em “Gerar de novo”. O “Rascunho para o contador” sai mesmo assim.`;
 }
 
 // Imprimir pela impressora do navegador: monta as folhas dentro da tela e chama a impressão.
-function imprimirNormal(ctx) {
+function imprimirNormal(ctx, rascunho = null) {
   document.getElementById('impressao')?.remove();
-  const folhas = montarImpressao(ctx.dados, { comFolhaDoContador: ctx.tela.comFolhaDoContador === true }, ctx.config);
+  const folhas = montarImpressao(ctx.dados, { comFolhaDoContador: ctx.tela.comFolhaDoContador === true, rascunho }, ctx.config);
   document.getElementById('tela').append(folhas);
   window.print();
 }
@@ -145,18 +145,21 @@ function saidas(ctx, s, entradas) {
   const botao = (id, texto, aoTocar, desabilitado = false) => el('button', { id, type: 'button', class: 'botao-secundario', disabled: desabilitado, click: aoTocar }, texto);
   const imagem = modoDeImpressao(ctx.aparelho) === 'imagem';
   const nome = ctx.dados.loja.nome || 'Loja';
+  // o rascunho vem sempre da conferência destes mesmos dados: o envio é guardado por `dados`
+  const textos = s.podeRascunho ? textosDaConferencia(s.achados, entradas, ctx.config) : null;
   // no atalho, as imagens são preparadas já, para o toque compartilhar na hora; as do Imprimir primeiro
   if (imagem && s.podeSair) [false, true].forEach((c) => envioDaEscala(ctx.dados, c, ctx.config));
-  let recusado = null; // qual envio o aparelho não compartilhou (com ou sem contador) e o texto das imagens dele; o envio em si pode ter sido descartado
+  if (imagem && textos && !s.podeSair) envioDaEscala(ctx.dados, true, ctx.config, textos);
+  let recusado = null; // qual envio o aparelho não compartilhou (com ou sem contador, ou o rascunho) e o texto das imagens dele; o envio em si pode ter sido descartado
   const abrir = el('button', {
     id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true,
     click: async () => {
       // as imagens podem não sair do desenho: sem isso o toque no botão não faria nada
       // pedido de novo: se o desenho falhou, o envio guardado já foi descartado e este prepara outro
-      if (recusado && !await envioDaEscala(ctx.dados, recusado.comContador, ctx.config).abrirParaImprimir(recusado.alt)) ctx.avisar('não foi possível preparar as imagens; tente de novo', 'erro');
+      if (recusado && !await envioDaEscala(ctx.dados, recusado.comContador, ctx.config, recusado.rascunho).abrirParaImprimir(recusado.alt)) ctx.avisar('não foi possível preparar as imagens; tente de novo', 'erro');
     },
   }, ctx.config.textos.abrirParaImprimir);
-  const enviar = async (tocado, comContador, alt) => {
+  const enviar = async (tocado, comContador, alt, rascunho = null) => {
     if (enviando) return;
     enviando = true;
     const meu = ++envioAtual;
@@ -172,10 +175,10 @@ function saidas(ctx, s, entradas) {
     const limite = setTimeout(soltar, TEMPO_LIMITE_ENVIO_MS);
     try {
       // pedido na hora do toque: o envio que falhou foi descartado, e este prepara de novo
-      const envio = envioDaEscala(ctx.dados, comContador, ctx.config);
+      const envio = envioDaEscala(ctx.dados, comContador, ctx.config, rascunho);
       const r = await envio.compartilhar();
       if (meu !== envioAtual) return; // já começou outro envio: este resultado é velho
-      recusado = r === 'recusada' ? { comContador, alt } : null;
+      recusado = r === 'recusada' ? { comContador, alt, rascunho } : null;
       abrir.hidden = !recusado;
       if (abrir.hidden) return;
       ctx.avisar(`Este aparelho não abriu o compartilhamento. Toque em “${ctx.config.textos.abrirParaImprimir}” para ver as imagens e imprimir de lá.`, 'aviso');
@@ -187,6 +190,10 @@ function saidas(ctx, s, entradas) {
   };
   const imprimir = botao('imprimir', 'Imprimir', () => (imagem ? enviar(imprimir, false, 'Escala pronta para imprimir') : imprimirNormal(ctx)), !s.podeSair);
   const contador = botao('folha-contador', 'Folha para o contador', () => enviar(contador, true, 'Folha para o contador e escala prontas para imprimir'), !s.podeSair);
+  const rascunhoBotao = el('button', {
+    id: 'rascunho', type: 'button', class: 'botao-secundario', 'aria-describedby': 'rascunho-ajuda', disabled: !s.podeRascunho,
+    click: () => (imagem ? enviar(rascunhoBotao, true, 'Rascunho para o contador e escala prontos para imprimir', textos) : imprimirNormal(ctx, textos)),
+  }, 'Rascunho para o contador');
   const whatsapp = () => {
     const modelos = Array.from({ length: ctx.config.limites.semanas }, (_, i) => montarSemana(entradas, ctx.dados.escala.turnos, i, ctx.config));
     return enviarTexto(ctx, textoDasSemanas(nome, modelos, ctx.config));
@@ -203,8 +210,10 @@ function saidas(ctx, s, entradas) {
       }),
       imprimir,
       imagem && contador,
+      rascunhoBotao,
       imagem && abrir,
       botao('whatsapp', 'WhatsApp', whatsapp, !s.podeSair)),
+    el('p', { id: 'rascunho-ajuda', class: 'ajuda' }, 'Sai mesmo com erro, marcado como rascunho e com a lista da conferência. Para montar junto à distância, mande ao contador o arquivo de “Salvar cópia”: ele abre no navegador.'),
     !s.podeSair && el('p', { id: 'saida-bloqueada' }, motivoDaSaidaBloqueada(ctx, s)),
   ];
 }

@@ -35,6 +35,15 @@ test('erro bloqueia a saída; falta de gente não', () => {
   const s2 = situacaoDaEscala(d, dia14);
   assert.equal(s2.podeSair, false); assert.deepEqual(s2.bloqueios, ['erro']);
 });
+test('rascunho: sai com erro; não sai desatualizado nem sem escala', () => {
+  const d = dadosComEscala();
+  const t = d.escala.turnos.find((x) => x.intervalo); t.fim = t.inicio + 630;
+  const s = situacaoDaEscala(d, dia14);
+  assert.deepEqual([s.podeSair, s.podeRascunho], [false, true]);
+  const des = dadosComEscala(); des.opcoes.domingoComercio = false;
+  assert.equal(situacaoDaEscala(des, dia14).podeRascunho, false);
+  assert.equal(situacaoDaEscala({ ...dadosComEscala(), escala: null }, dia14).podeRascunho, false);
+});
 test('quem volta semanas depois: a escala continua valendo e a semana sugerida é a de hoje', () => {
   const s = situacaoDaEscala(dadosComEscala(), new Date(2027, 0, 20, 21));   // quarta, 20/01/2027, à noite
   assert.deepEqual([s.temEscala, s.podeSair, s.primeiraSemanaNoPassado], [true, true, true]);

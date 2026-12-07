@@ -43,12 +43,13 @@ afterEach(() => {
   Object.defineProperty(globalThis, 'navigator', navegadorDoNode);
 });
 
-function tela() {
+function tela(mudar = () => {}) {
   const hoje = new Date('2026-12-10T12:00');
   const ctx = {
     dados: dadosComEscala(), config: COM_NOTURNO, hoje: () => hoje, aparelho: { ios: true, atalho: true },
     tela: { semana: 0, dia: 0 }, ir() {}, redesenhar() {}, avisar: (texto, nivel) => avisos.push({ texto, nivel }),
   };
+  mudar(ctx.dados);
   document.body.append(...montar(ctx));
   const $ = (id) => document.getElementById(id);
   $.ctx = ctx;
@@ -193,4 +194,24 @@ test('depois de uma falha ao desenhar, "Abrir para imprimir" pede o envio de nov
   for (let i = 0; i < 200 && !$('imagens-prontas'); i++) await new Promise((r) => setTimeout(r, 10));
   assert.equal($('imagens-prontas')?.children.length, 4, 'as imagens aparecem');
   assert.equal(avisos.length, 1, 'sem novo aviso de erro');
+});
+
+test('com erro na conferência, só o rascunho sai, e em imagens marcadas', async () => {
+  const $ = tela((d) => { const t = d.escala.turnos.find((x) => x.intervalo); t.fim = t.inicio + 630; });
+  assert.equal($('imprimir').hasAttribute('disabled'), true);
+  assert.equal($('folha-contador').hasAttribute('disabled'), true);
+  assert.equal($('rascunho').hasAttribute('disabled'), false);
+  tocar($('rascunho'));
+  await esperarFim($('rascunho'));
+  assert.equal(partilhas.length, 1);
+  assert.equal(partilhas[0].title, 'Rascunho para o contador');
+  assert.equal(partilhas[0].files[0].name, 'rascunho-folha-contador.png');
+  assert.ok(partilhas[0].files.some((f) => f.name === 'rascunho-conferencia-1.png'));
+  assert.ok($('rascunho-ajuda').textContent.includes('Salvar cópia'));
+  assert.ok($('saida-bloqueada').textContent.includes('Rascunho para o contador'));
+});
+
+test('sem erro, o rascunho também sai', () => {
+  const $ = tela();
+  assert.equal($('rascunho').hasAttribute('disabled'), false);
 });
