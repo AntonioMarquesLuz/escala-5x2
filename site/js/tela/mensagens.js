@@ -71,6 +71,8 @@ const CORPO = {
   'dias-seguidos': (d, { leituras }) => `${leituras.maxDiasSeguidos + 1}º dia seguido de trabalho, numa sequência de ${d.seguidos}; o máximo é ${leituras.maxDiasSeguidos} dias seguidos`,
   'dia-indisponivel': (d) => (d.passaPara === undefined ? 'trabalha num dia marcado como “não pode trabalhar”'
     : `o turno passa para ${LONGOS[d.passaPara].toLowerCase()}, dia marcado como “não pode trabalhar”`),
+  'plantao-12h': (d, { limites }) => `plantão de ${min(d.relogioMin)} de relógio; no 12x36 o máximo é ${min(limites.plantaoMin)}`,
+  'descanso-36h': (d, { limites }) => `só ${min(d.livreMin)} de descanso desde o plantão anterior; no 12x36 o mínimo é ${min(limites.descanso12x36Min)}`,
   'acima-da-carga': (d) => `${trab(d.trabalhoSetimos)} nesta semana, acima da carga de ${min(d.cargaEfetivaMin)}`,
   feriado: (_, { textos }) => textos.feriado,
   'falta-cobertura': textoDaFalta,

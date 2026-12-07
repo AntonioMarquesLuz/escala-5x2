@@ -242,3 +242,14 @@ test('só a folha da conferência impressa leva a classe "conferencia"; a do con
   assert.match(css, /\.conferencia \.colunas section \{ break-inside: auto/);
   assert.match(css, /\.conferencia li \{ break-inside: avoid/);
 });
+test('folha do contador: a jornada 12x36 diz o plantão e o intervalo', () => {
+  const d = dadosComEscala();
+  const plantao = { id: 'j2', nome: 'Plantão', tipo: '12x36', entrada: 420, indenizado: false };
+  d.jornadas.push(plantao);
+  d.loja.inicioDoCiclo = '2026-12-14';
+  d.equipe[1].jornadas[0].jornadaId = 'j2';
+  assert.deepEqual(folhaDoContador(d).jornadas,
+    ['Jornada padrão (5x2, até 40h por semana): 1 pessoa', 'Plantão (12x36, das 07:00 às 19:00, intervalo de 1h): 1 pessoa']);
+  Object.assign(plantao, { indenizado: true, entrada: 1140 });
+  assert.equal(folhaDoContador(d).jornadas[1], 'Plantão (12x36, das 19:00 às 07:00, intervalo indenizado): 1 pessoa');
+});

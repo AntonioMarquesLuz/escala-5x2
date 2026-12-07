@@ -56,7 +56,13 @@ function jornadasEmUso(dados, config) {
   return dados.jornadas.flatMap((j) => {
     const cargas = na.map((p) => semanas.filter((s) => jornadaNaSemana(dados, p, s).jornada.id === j.id)
       .map((s) => cargaEfetivaMin(p, dados, s, config))).filter((c) => c.length);
-    return cargas.length ? [`${j.nome} (${j.tipo}, até ${h(Math.max(...cargas.flat()))} por semana): ${pessoas(cargas.length)}`] : [];
+    if (!cargas.length) return [];
+    if (j.tipo === '12x36') {
+      const { plantaoMin, intervalo12x36Min } = config.limites;
+      const intervalo = j.indenizado ? 'intervalo indenizado' : `intervalo de ${h(intervalo12x36Min)}`;
+      return [`${j.nome} (12x36, das ${hhmm(j.entrada)} às ${hhmm(j.entrada + plantaoMin)}, ${intervalo}): ${pessoas(cargas.length)}`];
+    }
+    return [`${j.nome} (${j.tipo}, até ${h(Math.max(...cargas.flat()))} por semana): ${pessoas(cargas.length)}`];
   });
 }
 
