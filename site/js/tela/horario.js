@@ -247,13 +247,16 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
             texto: 'Os dias abertos e as horas de abrir e fechar passam a ser os desse tipo de negócio. O que foi ajustado à mão se perde. Não dá para desfazer.',
             acao: 'Usar este horário', destrutiva: true,
           })) return;
-          estrutura(() => { ({ dias, horarioPorDia } = aplicarAtalho({ dias, horarioPorDia }, a.id, config)); }, `atalho-${a.id}`);
+          estrutura(() => {
+            ({ dias, horarioPorDia } = aplicarAtalho({ dias, horarioPorDia }, a.id, config));
+            horarioPorDia ||= diasDiferemDaSegunda(dias, almocos); // almoços diferentes de terça a sexta não podem ficar escondidos
+          }, `atalho-${a.id}`);
         },
       }, a.nome)));
     const porDia = marcar('horario-por-dia', 'Horário diferente em cada dia', horarioPorDia, async (liga) => {
       if (!liga && diasDiferemDaSegunda(dias, almocos) && !await confirmar({
         titulo: 'Usar o horário da segunda em todos os dias?',
-        texto: 'De terça a sexta, as horas, o almoço e as faixas de pico passam a ser as da segunda-feira. O que foi ajustado nesses dias se perde. Não dá para desfazer.',
+        texto: 'De terça a sexta, as horas, o almoço e as faixas de pico passam a ser os da segunda-feira. O que foi ajustado nesses dias se perde. Não dá para desfazer.',
         acao: 'Usar o da segunda', destrutiva: true,
       })) { noCampo('horario-por-dia').checked = true; return; }
       estrutura(() => {

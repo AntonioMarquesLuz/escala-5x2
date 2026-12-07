@@ -124,3 +124,27 @@ test('fechar e reabrir um dia mantém o almoço dele', () => {
     assert.ok($('fecha-almoco-2').checked);
   }, (l) => { l.horarioPorDia = true; l.almocos[2].fechaAlmoco = { inicio: 720, fim: 780 }; l.almocoPorDia = true; });
 });
+
+test('aplicar um tipo de negócio com almoços diferentes de terça a sexta mantém "Horário diferente" marcado', async () => {
+  const desinstalar = instalarDom();
+  try {
+    const ctx = ctxDe((l) => { l.horarioPorDia = false; l.almocoPorDia = true; l.almocos[1].almocoRevezamento = 120; });
+    document.body.append(...montarLoja(ctx));
+    document.getElementById('atalho-loja').dispatch('click'); await volta();
+    assert.equal(document.getElementById('horario-por-dia').checked, true);
+    assert.equal(ctx.dados.loja.horarioPorDia, true);
+    const marcada = document.getElementById('almoco-revezamento-1').children.find((o) => o.hasAttribute('selected'));
+    assert.equal(marcada.value, '120');
+    assert.equal(ctx.dados.loja.almocos[1].almocoRevezamento, 120);
+  } finally { desinstalar(); }
+});
+
+test('almocoPorDia com a segunda fechada: a base é o primeiro dia aberto', () => {
+  comTela((ctx, $) => {
+    assert.equal($('fecha-almoco-0'), null, 'segunda fechada não tem almoço');
+    mudar($('almoco-revezamento-5'), { value: '60' });
+    assert.equal(ctx.dados.loja.almocoPorDia, false);
+    mudar($('almoco-revezamento-5'), { value: '90' });
+    assert.equal(ctx.dados.loja.almocoPorDia, true);
+  }, (l) => { l.horarioPorDia = true; l.dias[0].aberto = false; l.almocos[0].almocoRevezamento = 120; });
+});
