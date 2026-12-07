@@ -211,9 +211,64 @@ test('com erro na conferência, só o rascunho sai, e em imagens marcadas', asyn
   assert.ok($('saida-bloqueada').textContent.includes('Rascunho para o contador'));
 });
 
-test('a dica do toque diz o que o toque mostra e o que ele muda', () => {
+test('a dica diz que o dia é para ver e o nome troca a jornada', () => {
   const $ = tela();
-  assert.equal($('ajuste-dica').textContent, 'Toque no dia de uma pessoa para ver a entrada, o almoço e a saída, trocar folga e trabalho ou mudar o horário.');
+  assert.equal($('ajuste-dica').textContent, 'Clique no dia de uma pessoa para ver a entrada, o almoço e a saída. Clique no nome para trocar a jornada. Os horários se mudam em Jornadas.');
+  assert.ok([...document.body.todos()].some((n) => /^toque-/.test(n.id) && n.tagName === 'BUTTON'), 'no celular a linha do cartão é botão');
+});
+
+test('no computador o dia mostra só as horas e abre o detalhe só para ver; o foco volta à célula', () => {
+  const $ = tela();
+  const t = $.ctx.dados.escala.turnos.find((x) => x.intervalo && x.dia < 7);
+  const celula = $(`celula-${t.pessoaId}-${t.dia}`);
+  assert.match(celula.textContent, /^\d+h(\d\d)?$/);
+  tocar(celula);
+  const janela = document.body.querySelector('dialog#dia');
+  assert.ok(janela);
+  const texto = janela.textContent, h = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  assert.ok($('dia-titulo').textContent.startsWith(`${$.ctx.dados.equipe.find((p) => p.id === t.pessoaId).nome} · `));
+  for (const x of [`Entrada ${h(t.inicio)}`, `Almoço ${h(t.intervalo.inicio)}–${h(t.intervalo.fim)}`, `Saída ${h(t.fim)}`]) assert.ok(texto.includes(x), x);
+  assert.equal(janela.querySelectorAll('input').length + janela.querySelectorAll('select').length, 0);
+  tocar($('dia-fechar'));
+  assert.equal($('dia'), null);
+  assert.equal(document.activeElement, celula);
+});
+
+test('o dia de folga abre o detalhe com "Folga"', () => {
+  const $ = tela();
+  const folga = [...document.body.todos()].find((n) => /^celula-/.test(n.id) && n.textContent === 'Folga');
+  tocar(folga);
+  assert.ok($('dia').textContent.includes('Folga'));
+  assert.ok(!$('dia').textContent.includes('Entrada'));
+});
+
+test('o nome abre a janela da pessoa; trocar a jornada grava, a escala fica desatualizada e o foco volta ao nome', () => {
+  const $ = tela((d) => d.jornadas.push({ id: 'j2', nome: 'Meio período', tipo: '5x2', semanalH: 20 }));
+  const ctx = $.ctx;
+  ctx.mudar = (fn) => { const c = structuredClone(ctx.dados); fn(c); ctx.dados = c; return true; };
+  ctx.redesenhar = () => document.body.replaceChildren(...montar(ctx));
+  const nome = ctx.dados.equipe[0].nome;
+  for (const b of [$('nome-p1'), $('nome-cartao-p1')]) {
+    assert.equal(b.tagName, 'BUTTON');
+    assert.equal(b.getAttribute('aria-label'), `Editar ${nome}`);
+  }
+  tocar($('nome-p1'));
+  assert.ok(document.body.querySelector('dialog#pessoa'));
+  assert.equal($('pessoa-titulo').textContent, nome);
+  $('jornada-p1').value = 'j2'; $('jornada-p1').dispatch('change');
+  assert.equal(ctx.dados.equipe[0].jornadas[0].jornadaId, 'j2');
+  assert.equal(ctx.dados.equipeAlteradaEm, ctx.hoje().toISOString());
+  assert.ok(!document.body.textContent.includes(COM_NOTURNO.textos.desatualizada), 'a Escala só é refeita ao fechar');
+  tocar($('pessoa-fechar'));
+  assert.equal($('pessoa'), null);
+  assert.ok(document.body.textContent.includes(COM_NOTURNO.textos.desatualizada));
+  assert.equal(document.activeElement, $('nome-p1'));
+  // Esc: o próprio <dialog> fecha, com o mesmo evento "close"
+  tocar($('nome-cartao-p1'));
+  document.activeElement = null;
+  $('pessoa').close();
+  assert.equal($('pessoa'), null);
+  assert.equal(document.activeElement, $('nome-p1'));
 });
 
 test('sem erro, o rascunho também sai', () => {

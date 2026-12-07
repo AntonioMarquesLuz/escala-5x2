@@ -79,9 +79,14 @@ export const nomeDoToque = (l, d, erros = 0, motivos = [], horas = '') => {
   return `${quem}, ${d.longo} ${d.data}: ${oQueMostra}${l.conta ? `, ${l.conta}` : ''}${erros > 0 ? `, ${plural(erros, 'erro', 'erros')}${motivos.length ? `: ${motivos.join('. ')}` : ''}` : ''}`;
 };
 
-function linhaDoCartao(l, d, aoTocarNoDia, erros) {
+// O nome que abre a janela da pessoa (só no passo Escala); `id` separa o botão do cartão do da tabela.
+const nomeDaPessoa = (pessoaId, nome, aoTocarNoNome, id) => (aoTocarNoNome
+  ? el('button', { id, type: 'button', class: 'nome-pessoa', 'aria-label': `Editar ${nome}`, click: () => aoTocarNoNome(pessoaId) }, nome)
+  : nome);
+
+function linhaDoCartao(l, d, aoTocarNoDia, erros, aoTocarNoNome) {
   const dia = d.dia;
-  const conteudo = [el('span', { class: 'nome' }, l.nome), l.funcao && el('span', { class: 'funcao' }, l.funcao)];
+  const conteudo = [el('span', { class: 'nome' }, nomeDaPessoa(l.pessoaId, l.nome, aoTocarNoNome, `nome-cartao-${l.pessoaId}`)), l.funcao && el('span', { class: 'funcao' }, l.funcao)];
   if (l.tipo === 'trabalho') {
     if (l.horario) {
       const [entrada, saida] = l.horario.split('–');
@@ -105,26 +110,26 @@ const faltasEmUmaLinha = (faltas, prefixo = '') => el('details', { class: 'falta
     el('span', {}, `${prefixo}${textoDaFaltaDoDia(faltas)}`, ' ', el('span', { class: 'ver-horario' }, 'Ver por horário'))),
   el('ul', {}, faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f)))));
 
-function cartaoDoDia(d, i, aoTocarNoDia, marcas, config, faltaNumaLinha) {
+function cartaoDoDia(d, i, aoTocarNoDia, marcas, config, faltaNumaLinha, aoTocarNoNome) {
   return el('section', { class: marcas.dias[i] > 0 ? 'cartao-dia com-erro' : 'cartao-dia', role: 'tabpanel', id: 'painel-dia', 'aria-labelledby': `aba-${i}` },
     el('h3', {}, diaPorExtenso(d), d.feriado && ' · feriado'),
     el('p', { class: 'resumo' }, `${d.trabalhando} de ${d.linhas.length} ${d.trabalhando === 1 ? 'trabalha' : 'trabalham'}`),
     el('ul', {}, d.linhas.map((l) => {
       const achados = errosDaCelula(marcas, l.pessoaId, d.dia);
       return el('li', { class: achados.length > 0 ? 'com-erro' : false },
-        linhaDoCartao(l, d, aoTocarNoDia, achados.length),
+        linhaDoCartao(l, d, aoTocarNoDia, achados.length, aoTocarNoNome),
         achados.map((a) => el('p', { class: 'motivo-erro' }, icone('erro'), corpoDoAchado(a, config))));
     })),
     d.faltas.length > 0 && (faltaNumaLinha ? faltasEmUmaLinha(d.faltas)
       : el('ul', { class: 'faltas' }, d.faltas.map((f) => el('li', {}, icone('aviso'), textoDaFalta(f))))));
 }
 
-function vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha) {
+function vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha, aoTocarNoNome) {
   const abertos = entradas.loja.dias.map((d) => d.aberto);
   const atual = abertos[ctx.tela.dia] ? ctx.tela.dia : Math.max(0, abertos.indexOf(true));
   return el('div', { class: 'vista-celular' },
     abas(ctx, m, abertos, atual, marcas),
-    cartaoDoDia(m.dias[atual], atual, aoTocarNoDia, marcas, ctx.config, faltaNumaLinha));
+    cartaoDoDia(m.dias[atual], atual, aoTocarNoDia, marcas, ctx.config, faltaNumaLinha, aoTocarNoNome));
 }
 
 function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
@@ -145,7 +150,7 @@ function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
   }, ...conteudo));
 }
 
-function vistaComputador(m, aoTocarNoDia, marcas, config, faltaNumaLinha) {
+function vistaComputador(m, aoTocarNoDia, marcas, config, faltaNumaLinha, aoTocarNoNome) {
   const total = (rotulo, valor) => el('tr', { class: 'total' }, el('th', { scope: 'row' }, rotulo), m.dias.map(valor), el('td'));
   const nomes = (lista) => el('td', {}, lista.length ? lista.join(', ') : '—');
   const tabela = el('table', { class: 'tabela-semanal' },
@@ -156,7 +161,7 @@ function vistaComputador(m, aoTocarNoDia, marcas, config, faltaNumaLinha) {
       el('th', { scope: 'col' }, 'Na semana'))),
     el('tbody', {},
       m.pessoas.map((p, n) => el('tr', {},
-        el('th', { scope: 'row' }, p.nome, m.dias[0].linhas[n].funcao && el('small', {}, m.dias[0].linhas[n].funcao)),
+        el('th', { scope: 'row' }, nomeDaPessoa(p.pessoaId, p.nome, aoTocarNoNome, `nome-${p.pessoaId}`), m.dias[0].linhas[n].funcao && el('small', {}, m.dias[0].linhas[n].funcao)),
         m.dias.map((d) => celulaDaPessoa(d.linhas[n], d, aoTocarNoDia, errosDaCelula(marcas, p.pessoaId, d.dia), config)),
         el('td', { class: 'trabalho' }, p.trabalho, el('small', {}, plural(p.folgas, 'folga', 'folgas'))))),
       total('Trabalhando', (d) => el('td', {}, String(d.trabalhando))),
@@ -188,7 +193,8 @@ function resumos(ctx, m) {
 
 // `achados`: o que a conferência achou; a simulação não passa nenhum. `notaDoFeriado`: junta o aviso da convenção à frase do feriado.
 // `faltaNumaLinha`: a falta de cada dia vira uma linha, com a lista por horário atrás de um botão.
-export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, achados = [], notaDoFeriado = false, faltaNumaLinha = false } = {}) {
+// `aoTocarNoNome(pessoaId)`: o nome da pessoa vira botão (a simulação não passa).
+export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, aoTocarNoNome, achados = [], notaDoFeriado = false, faltaNumaLinha = false } = {}) {
   const semana = ctx.tela.semana;
   const marcas = marcasDeErro(achados, semana);
   const m = { ...montarSemana(entradas, turnos, semana, ctx.config), numero: semana + 1 };
@@ -198,8 +204,8 @@ export function montarVista(ctx, entradas, turnos, { aoTocarNoDia, achados = [],
     barraDaSemana(ctx, semana, m.periodo),
     // acima das duas vistas: na tabela (64rem ou mais) a vista do celular não aparece
     feriados.length > 0 && el('p', { class: 'feriados-da-semana' }, fraseDosFeriados(feriados, notaDoFeriado && ctx.config.textos.feriado)),
-    vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha),
-    vistaComputador(m, aoTocarNoDia, marcas, ctx.config, faltaNumaLinha),
+    vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha, aoTocarNoNome),
+    vistaComputador(m, aoTocarNoDia, marcas, ctx.config, faltaNumaLinha, aoTocarNoNome),
     ...resumos(ctx, m),
   ].filter(Boolean);
 }
