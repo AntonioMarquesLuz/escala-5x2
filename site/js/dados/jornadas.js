@@ -102,11 +102,19 @@ export function horasDoCiclo(j, loja, config = CONFIG) {
 
 const listaDeDias = (dias, nomes = LONGOS) => dias.map((wd) => nomes[wd]).reduce((t, nome, i, l) => (i === 0 ? nome : `${t}${i === l.length - 1 ? ' e ' : ', '}${nome}`), '');
 
+// Turno que começa no dia wd cabe na loja; a parte depois da meia-noite cabe se o dia seguinte abre à 0h.
+const cabeNaLoja = (loja, wd, inicio, fim) => {
+  const d = loja.dias[wd], seguinte = loja.dias[(wd + 1) % 7];
+  if (!d.aberto || inicio < d.abre) return false;
+  if (fim <= d.fecha) return true;
+  return d.fecha >= 1440 && seguinte.aberto && seguinte.abre === 0 && fim - 1440 <= seguinte.fecha;
+};
+
 export function avisosDoCiclo(j, loja, config = CONFIG) {
   if (j.tipo === '12x36') {
     const { plantaoMin } = config.limites, todos = [0, 1, 2, 3, 4, 5, 6];
     const fechados = todos.filter((wd) => !loja.dias[wd].aberto);
-    const fora = todos.filter((wd) => loja.dias[wd].aberto && (j.entrada < loja.dias[wd].abre || j.entrada + plantaoMin > loja.dias[wd].fecha));
+    const fora = todos.filter((wd) => loja.dias[wd].aberto && !cabeNaLoja(loja, wd, j.entrada, j.entrada + plantaoMin));
     return [
       fechados.length > 0 && `o ciclo manda trabalhar em dia em que a loja fecha (${listaDeDias(fechados)}); nesse dia não há plantão`,
       fora.length > 0 && `plantão fora do horário da loja (${listaDeDias(fora)}); o plantão entra como está`,

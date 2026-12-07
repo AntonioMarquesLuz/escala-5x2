@@ -254,6 +254,13 @@ test('12x36: regras, avisos da loja e rótulos dos rodízios', () => {
     'o ciclo manda trabalhar em dia em que a loja fecha (Domingo); nesse dia não há plantão',
     'plantão fora do horário da loja (Segunda, Terça, Quarta, Quinta, Sexta e Sábado); o plantão entra como está']);
   assert.deepEqual(avisosDoCiclo(jornada12x36('j9'), lojaTodosOsDias('07:00', '19:00')), []);
+  const noite = jornada12x36('j9', { entrada: 1140 });
+  assert.deepEqual(avisosDoCiclo(noite, lojaTodosOsDias('00:00', '00:00')), []);
+  assert.match(avisosDoCiclo(noite, lojaTodosOsDias('08:00', '18:00'))[0], /Segunda, Terça, Quarta, Quinta, Sexta, Sábado e Domingo/);
+  assert.match(avisosDoCiclo(noite, lojaTodosOsDias('08:00', '02:00'))[0], /plantão fora do horário da loja/);
+  const semDomingo = lojaTodosOsDias('00:00', '00:00');
+  semDomingo.dias[6] = { ...semDomingo.dias[6], aberto: false };
+  assert.match(avisosDoCiclo(noite, semDomingo).at(-1), /plantão fora do horário da loja \(Sábado\)/);
   const d = dadosComEscala();
   d.jornadas.push(jornada12x36('j9'));
   d.loja.inicioDoCiclo = '2026-12-14';
