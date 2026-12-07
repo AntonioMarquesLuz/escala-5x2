@@ -40,7 +40,8 @@ test('folha do contador: loja, horário, equipe e faltas da escala de teste', ()
     'Segunda: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Terça: 08:00 às 18:00, 1 pessoa ao mesmo tempo',
     'Quarta: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Quinta: 08:00 às 18:00, 1 pessoa ao mesmo tempo',
     'Sexta: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Sábado: 08:00 às 12:00, 1 pessoa ao mesmo tempo', 'Domingo: fechada']);
-  assert.equal(f.equipe, '2 pessoas na escala');
+  assert.equal(f.equipe, undefined);
+  assert.deepEqual(f.jornadas, ['Jornada padrão (5x2, até 40h por semana): 2 pessoas']);
   assert.deepEqual(f.faltas.map((x) => x.semana), ['Semana 1 · 14/12 a 20/12', 'Semana 2 · 21/12 a 27/12', 'Semana 3 · 28/12 a 03/01', 'Semana 4 · 04/01 a 10/01']);
   const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas };
   assert.deepEqual(f.faltas.map((x) => x.texto), [0, 1, 2, 3].map((s) => montarSemana(e, d.escala.turnos, s).resumo.frase));
@@ -82,7 +83,16 @@ test('folha do contador: faixa de pico, fechamento do almoço, pessoa fora da es
   assert.equal(f.loja, 'Loja');
   assert.equal(f.horario[0], 'Segunda: 08:00 às 18:00, 1 pessoa ao mesmo tempo; das 11:00 às 14:00, 3 pessoas');
   assert.equal(f.horario[7], 'Fecha para o almoço das 12:00 às 13:30');
-  assert.equal(f.equipe, '1 pessoa na escala');
+  assert.deepEqual(f.jornadas, ['Jornada padrão (5x2, até 40h por semana): 1 pessoa']);
+});
+test('folha do contador: uma linha por jornada em uso', () => {
+  const d = dadosComEscala();
+  d.jornadas.push({ id: 'j2', nome: 'Meio período', tipo: '5x2', semanalH: 37.5 }, { id: 'j3', nome: 'Sem ninguém', tipo: '5x2', semanalH: 20 });
+  d.equipe[1].jornadas[0].jornadaId = 'j2'; d.equipe.push(pessoa('p3', { foraDaEscala: true }));
+  assert.deepEqual(folhaDoContador(d).jornadas, ['Jornada padrão (5x2, até 40h por semana): 1 pessoa', 'Meio período (5x2, até 37h30 por semana): 1 pessoa']);
+  d.equipe[0].jornadas.push({ desde: '2026-12-28', jornadaId: 'j2', rodizio: 0 });
+  assert.deepEqual(folhaDoContador(d).jornadas, ['Jornada padrão (5x2, até 40h por semana): 1 pessoa', 'Meio período (5x2, até 37h30 por semana): 2 pessoas']);
+  assert.deepEqual(partesDaFolhaDoContador(folhaDoContador(d))[1], { titulo: 'Equipe', linhas: folhaDoContador(d).jornadas, emBranco: 0 });
 });
 test('folha do contador: fechamento só num dia vai na linha do dia', () => {
   const d = dadosComEscala(); d.loja.almocos[2].fechaAlmoco = { inicio: 720, fim: 810 };

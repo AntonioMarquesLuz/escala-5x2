@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { LONGOS, somarDias } from '../motor/calendario.js';
 import { formatarMinutos as h, hhmm } from '../motor/tempo.js';
+import { jornadaNaSemana } from '../motor/jornadas.js';
 import { ASSINATURA } from './folha.js';
 
 const pessoas = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
@@ -47,6 +48,15 @@ function regrasAplicadas(opcoes, config) {
   ].filter(Boolean);
 }
 
+// Uma linha por jornada (na ordem da lista) usada por alguém na escala em alguma das semanas; quem troca no período conta nas duas.
+function jornadasEmUso(dados, config) {
+  const na = dados.equipe.filter((p) => !p.foraDaEscala);
+  return dados.jornadas.flatMap((j) => {
+    const n = na.filter((p) => Array.from({ length: config.limites.semanas }, (_, s) => jornadaNaSemana(dados, p, s).jornada.id).includes(j.id)).length;
+    return n ? [`${j.nome} (${j.tipo}, até ${h(j.semanalH * 60)} por semana): ${pessoas(n)}`] : [];
+  });
+}
+
 export function folhaDoContador(dados, config = CONFIG) {
   const { loja, equipe, opcoes, jornadas } = dados;
   const faltas = Array.from({ length: config.limites.semanas }, (_, s) => {
@@ -55,7 +65,7 @@ export function folhaDoContador(dados, config = CONFIG) {
   });
   return {
     titulo: 'Folha para o contador', loja: loja.nome || 'Loja', horario: horarioDaLoja(loja),
-    equipe: `${pessoas(equipe.filter((p) => !p.foraDaEscala).length)} na escala`,
+    jornadas: jornadasEmUso(dados, config),
     // as duas regras da hora noturna ocupam o lugar de duas pautas: com seis, o rodapé impresso ia para outra página
     faltas, regras: regrasAplicadas(opcoes, config), linhasEmBranco: config.noturno ? 4 : 6, custo: config.textos.custoContador,
     rodape: { aviso: config.textos.avisoCurto, assinatura: ASSINATURA },
@@ -90,7 +100,7 @@ export function folhasDaConferencia(dados, { erros, avisos }, config = CONFIG) {
 /** As partes da folha, na ordem em que aparecem; a impressão e a imagem desenham estas. A folha da conferência traz as suas. */
 export const partesDaFolhaDoContador = (folha) => folha.partes ?? [
   { titulo: 'Horário da loja', linhas: folha.horario, emBranco: 0 },
-  { titulo: 'Equipe', linhas: [folha.equipe], emBranco: 0 },
+  { titulo: 'Equipe', linhas: folha.jornadas, emBranco: 0 },
   { titulo: 'Horas que faltam por semana', linhas: [...folha.faltas.map((f) => `${f.semana}: ${f.texto}`), folha.custo], emBranco: 0 },
   { titulo: 'Regras que a ferramenta aplicou', linhas: folha.regras, emBranco: 0 },
   { titulo: 'Dúvidas', linhas: [], emBranco: folha.linhasEmBranco },
