@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demandaDoDia, calcularCobertura } from '../site/js/motor/cobertura.js';
 import { lojaTodosOsDias, lojaDoAtalho, turno } from './apoio/fixtures.js';
+import { almocosIguais } from '../site/js/dados/formato.js';
 
 const alm = ['12:00', '13:00'];
 test('uma pessoa das 8h às 17h numa segunda de 8h às 18h', () => {
@@ -16,7 +17,7 @@ test('faixa de pico', () => {
   assert.equal(calcularCobertura(loja, []).dias[0].pedidoMin, 600 + 3 * 240);
 });
 test('fechamento do almoço não é falta; no sábado até 12h é ignorado', () => {
-  const loja = lojaDoAtalho('loja'); loja.fechaAlmoco = { inicio: 720, fim: 780 };
+  const loja = lojaDoAtalho('loja'); loja.almocos = almocosIguais({ inicio: 720, fim: 780 }, 60);
   const c = calcularCobertura(loja, []);
   assert.equal(c.dias[0].pedidoMin, 540); assert.equal(c.dias[5].pedidoMin, 240);
 });
@@ -47,12 +48,19 @@ test('turno da véspera cobre os primeiros minutos da loja 24 horas', () => {
 });
 test('demandaDoDia: pico e almoço, dia fechado, loja que passa da meia-noite', () => {
   const loja = lojaDoAtalho('loja'); loja.dias[0].picos = [{ inicio: 660, fim: 900, pessoas: 4 }];
-  loja.fechaAlmoco = { inicio: 720, fim: 780 };
+  loja.almocos = almocosIguais({ inicio: 720, fim: 780 }, 60);
   assert.deepEqual(demandaDoDia(loja, 0), [
     { inicio: 480, fim: 660, pessoas: 1 }, { inicio: 660, fim: 720, pessoas: 4 },
     { inicio: 780, fim: 900, pessoas: 4 }, { inicio: 900, fim: 1080, pessoas: 1 }]);
   assert.deepEqual(demandaDoDia(loja, 6), []);
   assert.deepEqual(demandaDoDia(lojaTodosOsDias('18:00', '02:00', 2), 3), [{ inicio: 1080, fim: 1560, pessoas: 2 }]);
+});
+test('a demanda tira o fechamento só no dia dele', () => {
+  const loja = lojaDoAtalho('mercadinho', 2);
+  loja.almocos[5] = { fechaAlmoco: null, almocoRevezamento: 120 }; loja.almocos[6] = { fechaAlmoco: null, almocoRevezamento: 120 };
+  loja.almocos[2] = { fechaAlmoco: { inicio: 720, fim: 810 }, almocoRevezamento: 60 };
+  assert.deepEqual(demandaDoDia(loja, 2), [{ inicio: 420, fim: 720, pessoas: 2 }, { inicio: 810, fim: 1260, pessoas: 2 }]);
+  assert.deepEqual(demandaDoDia(loja, 1), [{ inicio: 420, fim: 1260, pessoas: 2 }]);
 });
 test('dia aberto com fecha antes de abre, ou igual, não pede ninguém e não lança', () => {
   for (const fecha of [780, 720]) {

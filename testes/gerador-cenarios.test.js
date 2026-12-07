@@ -5,6 +5,7 @@ import { conferir } from '../site/js/motor/conferencia.js';
 import { calcularCobertura } from '../site/js/motor/cobertura.js';
 import { folgasDaPessoa } from '../site/js/motor/folgas.js';
 import { lojaDoAtalho, lojaTodosOsDias, pessoa, entradas } from './apoio/fixtures.js';
+import { almocosIguais } from '../site/js/dados/formato.js';
 
 const CENARIOS = [   // nome, loja, equipe, falta esperada nas 4 semanas, em minutos
   ['Loja, equipe de 1',       lojaDoAtalho('loja'),       1, 4 * 14 * 60],
@@ -48,7 +49,7 @@ for (const [cargas, esperada] of [[[9, 40, 40, 40], 0], [[20, 40, 40], 480]])
   });
 // Prioridade 2: o sábado curto não fica sem gente enquanto a semana sobra (Loja que fecha das 12h às 14h, pede 2, equipe de 3).
 test('Loja que fecha para o almoço, pede 2, equipe de 3: o sábado é coberto com dias que sobram na semana', () => {
-  const loja = { ...lojaDoAtalho('loja', 2), fechaAlmoco: { inicio: 720, fim: 840 } };
+  const loja = { ...lojaDoAtalho('loja', 2), almocos: almocosIguais({ inicio: 720, fim: 840 }, 60) };
   const e = entradas(loja, [pessoa('p1'), pessoa('p2'), pessoa('p3')]), turnos = gerarEscala(e);
   assert.deepEqual(conferir(e, turnos).filter((a) => a.nivel === 'erro'), []);
   assert.equal(calcularCobertura(loja, turnos).faltaTotalMin, 0);

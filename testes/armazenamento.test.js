@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarArmazenamento } from '../site/js/dados/armazenamento.js';
-import { dadosVazios } from '../site/js/dados/formato.js';
+import { readFileSync } from 'node:fs';
+import { FORMATO, dadosVazios, escalaDesatualizada } from '../site/js/dados/formato.js';
 import { dadosComEscala, memoria } from './apoio/fixtures.js';
 
 test('dado ilegível nunca é tratado como vazio nem sobrescrito', () => {
@@ -13,11 +14,18 @@ test('dado ilegível nunca é tratado como vazio nem sobrescrito', () => {
   assert.deepEqual(a.substituir(dadosVazios()), { ok: true }); assert.equal(a.ler().estado, 'ok');
 });
 test('formato mais novo guardado no aparelho também não é sobrescrito', () => {
-  const s = memoria(); s.setItem('escala5x2:dados', JSON.stringify({ ...dadosVazios(), formato: 2 }));
+  const s = memoria(); s.setItem('escala5x2:dados', JSON.stringify({ ...dadosVazios(), formato: FORMATO + 1 }));
   assert.equal(criarArmazenamento(s).ler().estado, 'ilegivel');
 });
+test('dado do formato 1 guardado no aparelho abre em dia', () => {
+  const copia = readFileSync(new URL('./apoio/copia-formato-1-revezamento.json', import.meta.url), 'utf8');
+  const s = memoria(); s.setItem('escala5x2:dados', JSON.stringify(JSON.parse(copia).dados));
+  const lido = criarArmazenamento(s).ler();
+  assert.equal(lido.estado, 'ok'); assert.equal(lido.dados.formato, 2);
+  assert.equal(escalaDesatualizada(lido.dados), false);
+});
 test('formato mais novo se distingue do texto quebrado, e o guardado continua intacto', () => {
-  const novo = JSON.stringify({ ...dadosVazios(), formato: 2 });
+  const novo = JSON.stringify({ ...dadosVazios(), formato: FORMATO + 1 });
   const s = memoria(); s.setItem('escala5x2:dados', novo);
   const a = criarArmazenamento(s);
   assert.deepEqual(a.ler(), { estado: 'ilegivel', bruto: novo, motivo: 'formato-novo' });

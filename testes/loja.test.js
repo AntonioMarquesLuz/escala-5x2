@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lojaTodosOsDias, lojaDoAtalho, COM_NOTURNO } from './apoio/fixtures.js';
-import { dadosVazios } from '../site/js/dados/formato.js';
+import { almocosIguais, dadosVazios } from '../site/js/dados/formato.js';
 import {
   aplicarAtalho, arredondarNaGrade, validarLoja, erroDoAlmoco, lojaTemNoturno, lojaVazia, opcoesDoHorario,
 } from '../site/js/dados/loja.js';
@@ -20,13 +20,19 @@ test('horário fora da grade vai para a meia hora mais próxima', () => {
   assert.deepEqual(arredondarNaGrade(495), { valor: 510, mudou: true });
   assert.deepEqual(arredondarNaGrade(510), { valor: 510, mudou: false });
 });
+test('almoço por dia: cada dia aberto é conferido; dia fechado não', () => {
+  const l = lojaDoAtalho('loja'); l.almocoPorDia = true;
+  l.almocos[1].fechaAlmoco = { inicio: 720, fim: 750 }; l.almocos[3].fechaAlmoco = { inicio: 720, fim: 870 };
+  l.almocos[6].fechaAlmoco = { inicio: 720, fim: 730 };
+  assert.deepEqual(validarLoja(l), [{ dia: 1, erro: 'almoco-curto' }, { dia: 3, erro: 'almoco-longo' }]);
+});
 test('validações do horário', () => {
   const erros = (mudar, config) => { const l = lojaTodosOsDias('08:00', '18:00'); mudar(l); return validarLoja(l, config).map((e) => e.erro); };
   assert.deepEqual(erros((l) => l.dias.forEach((d) => { d.aberto = false; })), ['nenhum-dia-aberto']);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 480; }), ['fecha-antes-de-abrir']);
   assert.deepEqual(erros((l) => { l.dias[0].picos = [{ inicio: 420, fim: 540, pessoas: 2 }]; }), ['pico-fora-do-horario']);
-  assert.deepEqual(erros((l) => { l.fechaAlmoco = { inicio: 720, fim: 750 }; }), ['almoco-curto']);
-  assert.deepEqual(erros((l) => { l.fechaAlmoco = { inicio: 720, fim: 870 }; }), ['almoco-longo']);
+  assert.deepEqual(erros((l) => { l.almocos = almocosIguais({ inicio: 720, fim: 750 }, 60); }), ['almoco-curto']);
+  assert.deepEqual(erros((l) => { l.almocos = almocosIguais({ inicio: 720, fim: 870 }, 60); }), ['almoco-longo']);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 1380; }), ['noturno-em-breve']);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 1380; }, COM_NOTURNO), []);
   assert.deepEqual(erros((l) => { l.dias[0].fecha = 1440 + 510; }, COM_NOTURNO), ['invade-o-dia-seguinte']);   // fecha 08:30, a terça abre 08:00

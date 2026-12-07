@@ -9,7 +9,7 @@ function pedidoPorMinuto(loja, diaSemana) {
     for (let m = Math.max(inicio, d.abre); m < Math.min(fim, d.fecha); m++) pedido[m - d.abre] = pessoas;
   };
   for (const p of d.picos) preencher(p.inicio, p.fim, p.pessoas);
-  const a = loja.fechaAlmoco;
+  const a = loja.almocos[diaSemana].fechaAlmoco;
   if (a && d.abre <= a.inicio && a.fim <= d.fecha) preencher(a.inicio, a.fim, 0);
   return pedido;
 }

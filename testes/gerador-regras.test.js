@@ -9,6 +9,7 @@ import { calcularCobertura } from '../site/js/motor/cobertura.js';
 import { folgasDaPessoa } from '../site/js/motor/folgas.js';
 import { medirTurno } from '../site/js/motor/tempo.js';
 import { CONFIG } from '../site/js/config.js';
+import { almocosIguais } from '../site/js/dados/formato.js';
 import { lojaTodosOsDias, lojaDoAtalho, pessoa, entradas, comLeitura, COM_NOTURNO } from './apoio/fixtures.js';
 
 const equipe = (n, extras = {}) => Array.from({ length: n }, (_, i) => pessoa('p' + (i + 1), extras['p' + (i + 1)]));
@@ -37,7 +38,7 @@ for (const n of [2, 3]) test(`almoço em revezamento: loja que pede ${n}, com ${
 // gente. Loja que pede 3 com 3 pessoas: no dia 14 o turno de 4h de p1 fica das 18h às 22h, quando a loja estaria vazia
 // (contando só os minutos com falta, ficava das 8h às 12h, com outras duas já lá, e a loja vazia das 19h30 às 22h).
 test('melhoria: o turno novo vai para onde falta mais gente e a loja não fica vazia', () => {
-  const loja = { ...lojaTodosOsDias('08:00', '22:00', 3), fechaAlmoco: { inicio: 720, fim: 810 } };
+  const loja = { ...lojaTodosOsDias('08:00', '22:00', 3), almocos: almocosIguais({ inicio: 720, fim: 810 }, 60) };
   const turnos = gerar(entradas(loja, [20, 40, 40].map((carga, i) => pessoa('p' + (i + 1), { carga }))));
   const { dias } = calcularCobertura(loja, turnos);
   assert.deepEqual(dias[14].faltas.filter((f) => f.faltam === 3), []);
@@ -97,7 +98,7 @@ test('11 horas entre o fim de um turno e o começo do seguinte', () => {
 
 test('almoço da duração da loja acima de 6 horas e nenhum trecho acima de 6 horas', () => {
   for (const almoco of [60, 90]) {
-    const loja = { ...lojaDoAtalho('mercadinho'), almocoRevezamento: almoco };
+    const loja = { ...lojaDoAtalho('mercadinho'), almocos: almocosIguais(null, almoco) };
     const turnos = gerar(entradas(loja, equipe(3)));
     for (const t of turnos) {
       const m = medirTurno(t);
@@ -108,7 +109,7 @@ test('almoço da duração da loja acima de 6 horas e nenhum trecho acima de 6 h
 });
 
 test('loja que fecha para o almoço: o fechamento é o intervalo de quem o atravessa', () => {
-  const loja = { ...lojaTodosOsDias('08:00', '18:00'), fechaAlmoco: { inicio: 720, fim: 780 } };
+  const loja = { ...lojaTodosOsDias('08:00', '18:00'), almocos: almocosIguais({ inicio: 720, fim: 780 }, 60) };
   const turnos = gerar(entradas(loja, equipe(2)));
   assert.ok(turnos.length > 0);
   for (const t of turnos) {
@@ -117,11 +118,28 @@ test('loja que fecha para o almoço: o fechamento é o intervalo de quem o atrav
   }
 });
 
+test('o gerador usa o almoço de cada dia', () => {
+  const loja = lojaDoAtalho('mercadinho', 2);
+  loja.almocos[5] = { fechaAlmoco: null, almocoRevezamento: 120 }; loja.almocos[6] = { fechaAlmoco: null, almocoRevezamento: 120 };
+  loja.almocos[2] = { fechaAlmoco: { inicio: 720, fim: 810 }, almocoRevezamento: 60 };
+  const e = entradas(loja, ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id) => pessoa(id)));
+  const turnos = gerarEscala(e);
+  for (const t of turnos.filter((x) => x.intervalo)) {
+    if (t.dia % 7 === 2 && t.intervalo.inicio === 720) assert.equal(t.intervalo.fim, 810, `dia ${t.dia}`);
+    else assert.equal(t.intervalo.fim - t.intervalo.inicio, t.dia % 7 >= 5 ? 120 : 60, `dia ${t.dia}`);
+  }
+  assert.ok(turnos.some((t) => t.dia % 7 === 5 && t.intervalo), 'sábado com almoço');
+  for (const t of turnos.filter((x) => x.dia % 7 === 2)) {
+    for (const trecho of medirTurno(t).trechos) assert.ok(trecho.fim <= 720 || trecho.inicio >= 810, `dia ${t.dia}`);
+  }
+  assert.deepEqual(conferir(e, turnos).filter((a) => a.nivel === 'erro'), []);
+});
+
 // Turno com intervalo só acima de 6 horas de trabalho (Súmula 118 do TST): quem trabalha até 6h fica de um lado do
 // fechamento, e sem fechamento não tem almoço próprio.
 test('almoço só em turno de mais de 6 horas de trabalho, com e sem fechamento', () => {
   const equipe = [30, 20, 30, 40].map((carga, i) => pessoa('p' + (i + 1), { carga }));
-  const lojas = [{ ...lojaTodosOsDias('08:00', '18:00', 2), fechaAlmoco: { inicio: 720, fim: 780 } }, lojaTodosOsDias('08:00', '20:00', 2)];
+  const lojas = [{ ...lojaTodosOsDias('08:00', '18:00', 2), almocos: almocosIguais({ inicio: 720, fim: 780 }, 60) }, lojaTodosOsDias('08:00', '20:00', 2)];
   // Com o noturno ligado, também uma loja que entra na noite: o trabalho é medido pela hora convertida.
   for (const cfg of [CONFIG, COM_NOTURNO]) for (const loja of cfg.noturno ? [...lojas, lojaTodosOsDias('18:00', '06:00', 2)] : lojas) {
     const e = entradas(loja, equipe), turnos = gerarEscala(e, cfg);
@@ -129,7 +147,7 @@ test('almoço só em turno de mais de 6 horas de trabalho, com e sem fechamento'
     assert.deepEqual(conferir(e, turnos, cfg).filter((a) => a.nivel === 'erro'), []);
     const medida = (t) => (cfg.leituras.intervaloPelaHoraConvertida ? medirTurno(t, cfg).setimos : medirTurno(t, cfg).relogioMin * 7);
     const curtos = turnos.filter((t) => t.intervalo && medida(t) <= cfg.limites.seguidasMaxMin * 7);
-    assert.deepEqual(curtos, [], `${cfg.noturno ? 'noturno' : 'diurno'}, fechamento: ${!!loja.fechaAlmoco}, abre: ${loja.dias[0].abre}`);
+    assert.deepEqual(curtos, [], `${cfg.noturno ? 'noturno' : 'diurno'}, fechamento: ${!!loja.almocos[0].fechaAlmoco}, abre: ${loja.dias[0].abre}`);
   }
 });
 

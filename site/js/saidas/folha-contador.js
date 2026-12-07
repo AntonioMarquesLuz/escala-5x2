@@ -12,11 +12,16 @@ const horas = (d) => (d.abre === 0 && d.fecha === 1440 ? 'aberta 24 horas'
   : `${hhmm(d.abre)} às ${hhmm(d.fecha)}${d.fecha >= 1440 ? ' (dia seguinte)' : ''}`);
 
 function horarioDaLoja(loja) {
+  const almoco = (i) => { const f = loja.almocos[i].fechaAlmoco; return f ? `das ${hhmm(f.inicio)} às ${hhmm(f.fim)}` : ''; };
+  // o mesmo fechamento em todos os dias abertos vai numa linha só; senão, na linha de cada dia
+  const abertos = [...loja.dias.keys()].filter((i) => loja.dias[i].aberto);
+  const iguais = abertos.every((i) => almoco(i) === almoco(abertos[0]));
   const dias = loja.dias.map((d, i) => (d.aberto
     ? `${LONGOS[i]}: ${horas(d)}, ${pessoas(d.pessoas)} ao mesmo tempo`
       + d.picos.map((p) => `; das ${hhmm(p.inicio)} às ${hhmm(p.fim)}, ${pessoas(p.pessoas)}`).join('')
+      + (!iguais && almoco(i) ? `; fecha para o almoço ${almoco(i)}` : '')
     : `${LONGOS[i]}: fechada`));
-  if (loja.fechaAlmoco) dias.push(`Fecha para o almoço das ${hhmm(loja.fechaAlmoco.inicio)} às ${hhmm(loja.fechaAlmoco.fim)}`);
+  if (iguais && abertos.length > 0 && almoco(abertos[0])) dias.push(`Fecha para o almoço ${almoco(abertos[0])}`);
   return dias;
 }
 

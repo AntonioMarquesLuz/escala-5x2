@@ -33,9 +33,9 @@ function melhor(a, b) {
 
 // `U`: minutos com falta, acumulados a partir da abertura; `F`: pessoas faltando por minuto, acumuladas igual.
 export function melhorTurno(ctx, i, dia, lim, U, F) {
-  const { config, loja } = ctx;
+  const { config } = ctx;
   const { gradeMin: g, seguidasMaxMin: seg, almocoMin, almocoMaxMin, noiteInicio, noiteFim } = config.limites;
-  const dd = ctx.dias[dia], D = dd.prefD, a0 = dd.abre, L = loja.almocoRevezamento;
+  const dd = ctx.dias[dia], D = dd.prefD, a0 = dd.abre, L = dd.revezamento;
   const pessoa = ctx.pessoas[i], est = ctx.estados[i];
   const seis7 = seg * 7, fc = dd.fechamento, meioDoDia = dd.abre + dd.fecha;
   // Com o noturno ligado, num dia com hora noturna, uma ponta pode cair no quarto de hora (§7.4).

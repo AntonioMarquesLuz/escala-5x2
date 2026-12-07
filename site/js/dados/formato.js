@@ -3,8 +3,19 @@
 import { CONFIG } from '../config.js';
 import { isoDe } from '../motor/calendario.js';
 
-export const FORMATO = 1;
-export const CONVERSORES = {};   // { [formato antigo]: (dados) => dados no formato seguinte }
+export const FORMATO = 2;
+
+/** O mesmo almoço nos 7 dias, em objetos independentes. */
+export const almocosIguais = (fechaAlmoco, almocoRevezamento) =>
+  Array.from({ length: 7 }, () => ({ fechaAlmoco: structuredClone(fechaAlmoco), almocoRevezamento }));
+
+// { [formato antigo]: (dados) => dados no formato seguinte }
+export const CONVERSORES = {
+  1: (dados) => {
+    const { fechaAlmoco, almocoRevezamento, ...loja } = dados.loja;
+    return { ...dados, loja: { ...loja, almocoPorDia: false, almocos: almocosIguais(fechaAlmoco, almocoRevezamento) } };
+  },
+};
 
 const INVALIDO = Object.freeze({ ok: false, erro: 'invalido' });
 
@@ -14,7 +25,7 @@ export function dadosVazios() {
     loja: {
       nome: '',
       dias: Array.from({ length: 7 }, () => ({ aberto: false, abre: 480, fecha: 1080, pessoas: 1, picos: [] })),
-      horarioPorDia: false, fechaAlmoco: null, almocoRevezamento: 60,
+      horarioPorDia: false, almocoPorDia: false, almocos: almocosIguais(null, 60),
     },
     equipe: [],
     opcoes: { primeiraSemana: '', domingoComercio: true, convencao: false },
@@ -30,12 +41,15 @@ export function converter(obj, { formatoAtual = FORMATO, conversores = CONVERSOR
   if (obj.formato > formatoAtual) return { ok: false, erro: 'formato-novo' };
   let dados;
   try {
+    // a escala em dia no formato antigo continua em dia
+    const emDia = ehObjeto(obj.escala) && typeof ASSINATURAS[obj.formato] === 'function' && obj.escala.entradas === ASSINATURAS[obj.formato](obj);
     dados = structuredClone(obj);
     for (let f = obj.formato; f < formatoAtual; f++) {
       if (typeof conversores[f] !== 'function') return INVALIDO;
       dados = conversores[f](dados);
       if (!ehObjeto(dados)) return INVALIDO;
     }
+    if (emDia && formatoAtual === FORMATO) dados.escala.entradas = assinaturaDasEntradas(dados);
   } catch { return INVALIDO; }
   return { ok: true, dados: { ...dados, formato: formatoAtual } };
 }
@@ -72,7 +86,6 @@ function segunda(x) {
 // só podem alargar. Estreitar um deles torna ilegível toda equipe guardada que o ultrapassa e exige um conversor.
 function lojaValida(l, lim) {
   l = objeto(l);
-  const fa = l.fechaAlmoco;
   return {
     nome: limpar(l.nome, 60),
     dias: lista(l.dias, 7, 7).map((d) => { d = objeto(d); return {
@@ -81,9 +94,11 @@ function lojaValida(l, lim) {
       picos: lista(d.picos, 0, Infinity).map((p) => { p = objeto(p); return {
         inicio: inteiro(p.inicio, 0, 2880), fim: inteiro(p.fim, 0, 2880), pessoas: inteiro(p.pessoas, 1, lim.equipeMax) }; }),
     }; }),
-    horarioPorDia: booleano(l.horarioPorDia),
-    fechaAlmoco: fa === null ? null : { inicio: inteiro(objeto(fa).inicio, 0, 1440), fim: inteiro(fa.fim, 0, 1440) },
-    almocoRevezamento: [60, 90, 120].includes(l.almocoRevezamento) ? l.almocoRevezamento : falha(),
+    horarioPorDia: booleano(l.horarioPorDia), almocoPorDia: booleano(l.almocoPorDia),
+    almocos: lista(l.almocos, 7, 7).map((a) => { a = objeto(a); const fa = a.fechaAlmoco; return {
+      fechaAlmoco: fa === null ? null : { inicio: inteiro(objeto(fa).inicio, 0, 1440), fim: inteiro(fa.fim, 0, 1440) },
+      almocoRevezamento: [60, 90, 120].includes(a.almocoRevezamento) ? a.almocoRevezamento : falha(),
+    }; }),
   };
 }
 
@@ -144,12 +159,23 @@ export function validarDados(obj, config = CONFIG) {
 }
 
 // ---- escala desatualizada: só o que o gerador lê, em ordem fixa
-export function assinaturaDasEntradas(dados) {
+function assinaturaFormato1(dados) {
   const { loja, equipe, opcoes } = dados;
   return JSON.stringify([
     loja.dias.map((d) => [d.aberto, d.abre, d.fecha, d.pessoas, d.picos.map((p) => [p.inicio, p.fim, p.pessoas])]),
     loja.fechaAlmoco && [loja.fechaAlmoco.inicio, loja.fechaAlmoco.fim],
     loja.almocoRevezamento,
+    equipe.map((p) => [p.id, p.carga, p.folgaPreferida, [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
+    opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
+  ]);
+}
+const ASSINATURAS = { 1: assinaturaFormato1 };
+
+export function assinaturaDasEntradas(dados) {
+  const { loja, equipe, opcoes } = dados;
+  return JSON.stringify([
+    loja.dias.map((d) => [d.aberto, d.abre, d.fecha, d.pessoas, d.picos.map((p) => [p.inicio, p.fim, p.pessoas])]),
+    loja.almocos.map((a) => [a.fechaAlmoco && [a.fechaAlmoco.inicio, a.fechaAlmoco.fim], a.almocoRevezamento]),
     equipe.map((p) => [p.id, p.carga, p.folgaPreferida, [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
   ]);

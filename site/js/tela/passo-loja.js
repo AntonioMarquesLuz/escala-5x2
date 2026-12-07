@@ -1,10 +1,13 @@
 // Passo 1 do modo completo: a loja. Cada mudança é gravada na hora; nada se move enquanto a pessoa digita.
+import { almocosIguais } from '../dados/formato.js';
 import { lojaVazia } from '../dados/loja.js';
 import { levarParaALoja, simulacaoDe } from '../dados/simulacao.js';
 import { el, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, montarFechaAlmoco, montarHorario } from './horario.js';
 
 const REVEZAMENTOS = [[60, '1 hora'], [90, '1 hora e 30 minutos'], [120, '2 horas']];
+// Provisório: o almoço do primeiro dia aberto vale para os 7.
+const almocoBase = (loja) => loja.almocos[Math.max(0, loja.dias.findIndex((d) => d.aberto))];
 const SEM_DIA_ABERTO = 'A loja precisa abrir em pelo menos um dia: toque num tipo de negócio ou desmarque “Fechado”.';
 
 // Quem vem da simulação já traz o horário digitado lá; a loja vazia o recebe uma vez.
@@ -33,12 +36,15 @@ export function montar(ctx) {
 
   const revezamento = el('select', {
     id: 'almoco-revezamento',
-    change: () => { gravar((d) => { d.loja.almocoRevezamento = Number(revezamento.value); }); revezamento.value = String(ctx.dados.loja.almocoRevezamento); },
-  }, REVEZAMENTOS.map(([min, texto]) => el('option', { value: min, selected: min === loja.almocoRevezamento }, texto)));
+    change: () => {
+      gravar((d) => { d.loja.almocos = almocosIguais(almocoBase(d.loja).fechaAlmoco, Number(revezamento.value)); });
+      revezamento.value = String(almocoBase(ctx.dados.loja).almocoRevezamento);
+    },
+  }, REVEZAMENTOS.map(([min, texto]) => el('option', { value: min, selected: min === almocoBase(loja).almocoRevezamento }, texto)));
   const campoRevezamento = campo('almoco-revezamento', 'Duração do almoço em revezamento', revezamento, 'campo',
     el('p', { class: 'ajuda' }, 'cada pessoa almoça num horário, e a loja segue aberta'));
   campoRevezamento.id = 'campo-revezamento';
-  campoRevezamento.hidden = loja.fechaAlmoco !== null;
+  campoRevezamento.hidden = almocoBase(loja).fechaAlmoco !== null;
 
   return [
     indicadorDePassos(ctx, '#/loja'),
@@ -54,10 +60,10 @@ export function montar(ctx) {
         },
         antesDosDias: [
           montarFechaAlmoco({
-            fechaAlmoco: loja.fechaAlmoco, config: ctx.config,
+            fechaAlmoco: almocoBase(loja).fechaAlmoco, config: ctx.config,
             aoMudar: (fechaAlmoco) => {
-              gravar((d) => { d.loja.fechaAlmoco = fechaAlmoco; });
-              campoRevezamento.hidden = ctx.dados.loja.fechaAlmoco !== null;
+              gravar((d) => { d.loja.almocos = almocosIguais(fechaAlmoco, almocoBase(d.loja).almocoRevezamento); });
+              campoRevezamento.hidden = almocoBase(ctx.dados.loja).fechaAlmoco !== null;
             },
           }),
           campoRevezamento,

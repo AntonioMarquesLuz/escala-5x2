@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
 import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias, turno } from './apoio/fixtures.js';
 import { almocoPadrao, gradeDoAjuste, mudarTurno, rascunhoDoDia, turnoSugerido, virarFolga, virarTrabalho } from '../site/js/dados/ajuste.js';
-import { assinaturaDasEntradas, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
+import { almocosIguais, assinaturaDasEntradas, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { conferir } from '../site/js/motor/conferencia.js';
 import { medirTurno } from '../site/js/motor/tempo.js';
 
@@ -28,7 +28,7 @@ test('recusas', () => {
   assert.equal(pedir({ inicio: 840, fim: 1380, intervalo: { inicio: 1080, fim: 1140 } }, COM_NOTURNO).ok, true);
 });
 test('loja que fecha para o almoço: o intervalo de quem atravessa é o fechamento', () => {
-  const d = base(); d.loja.fechaAlmoco = { inicio: 720, fim: 780 }; d.escala.entradas = assinaturaDasEntradas(d);
+  const d = base(); d.loja.almocos = almocosIguais({ inicio: 720, fim: 780 }, 60); d.escala.entradas = assinaturaDasEntradas(d);
   const r = mudarTurno(d, 'p1', 0, { inicio: 480, fim: 1020, intervalo: { inicio: 660, fim: 720 } });
   assert.deepEqual(r.dados.escala.turnos.find((t) => t.dia === 0).intervalo, { inicio: 720, fim: 780 });
 });
@@ -69,14 +69,14 @@ test('turno sugerido de quem não tem turno na semana: da abertura, sem passar d
   assert.deepEqual(turnoSugerido(sem(), 'p1', 5), { pessoaId: 'p1', dia: 5, inicio: 480, fim: 720, intervalo: null, manual: true });
   const conv = sem(); conv.opcoes.convencao = true;
   assert.deepEqual(turnoSugerido(conv, 'p1', 0), { pessoaId: 'p1', dia: 0, inicio: 480, fim: 1020, intervalo: { inicio: 720, fim: 780 }, manual: true });
-  const fecha = sem(); fecha.loja.fechaAlmoco = { inicio: 690, fim: 780 };
+  const fecha = sem(); fecha.loja.almocos = almocosIguais({ inicio: 690, fim: 780 }, 60);
   assert.deepEqual(turnoSugerido(fecha, 'p1', 0).intervalo, { inicio: 690, fim: 780 });
 });
 // Súmula 118 do TST: até 6h de trabalho, o turno sugerido é corrido e fica de um lado do fechamento.
 test('turno sugerido: com até 6 horas de trabalho, sem intervalo e de um lado do fechamento', () => {
   const sem = (abre, fecha, fechaAlmoco = null, carga = 40) => {
     const d = dadosComEscala(); d.escala.turnos = d.escala.turnos.filter((t) => t.pessoaId !== 'p1');
-    Object.assign(d.loja.dias[0], { abre, fecha }); d.loja.fechaAlmoco = fechaAlmoco;
+    Object.assign(d.loja.dias[0], { abre, fecha }); d.loja.almocos = almocosIguais(fechaAlmoco, 60);
     d.equipe[0].carga = carga;
     return d;
   };
@@ -193,7 +193,7 @@ test('noturno ligado, loja que não entra na noite: continua na meia hora', () =
   assert.equal(r.dados.escala.turnos.find((t) => t.dia === 0).inicio, 510);
 });
 test('fechamento para o almoço: só para quem passa por cima dele', () => {
-  const d = base(); d.loja.fechaAlmoco = { inicio: 720, fim: 780 }; d.escala.entradas = assinaturaDasEntradas(d);
+  const d = base(); d.loja.almocos = almocosIguais({ inicio: 720, fim: 780 }, 60); d.escala.entradas = assinaturaDasEntradas(d);
   const intervaloDe = (novo) => { const r = mudarTurno(d, 'p1', 0, novo); assert.equal(r.ok, true); return r.dados.escala.turnos.find((t) => t.dia === 0).intervalo; };
   assert.equal(intervaloDe({ inicio: 480, fim: 780, intervalo: null }), null);
   assert.deepEqual(intervaloDe({ inicio: 480, fim: 1020, intervalo: null }), { inicio: 720, fim: 780 });
@@ -201,9 +201,19 @@ test('fechamento para o almoço: só para quem passa por cima dele', () => {
 });
 test('almocoPadrao: no meio do trabalho, na grade', () => {
   const { loja } = dadosComEscala();
-  assert.deepEqual(almocoPadrao(loja, 480, 1020), { inicio: 720, fim: 780 });
-  assert.deepEqual(almocoPadrao(loja, 480, 870), { inicio: 630, fim: 690 });
-  assert.deepEqual(almocoPadrao({ ...loja, almocoRevezamento: 120 }, 480, 1080), { inicio: 720, fim: 840 });
+  assert.deepEqual(almocoPadrao(loja, 0, 480, 1020), { inicio: 720, fim: 780 });
+  assert.deepEqual(almocoPadrao(loja, 0, 480, 870), { inicio: 630, fim: 690 });
+  loja.almocos[1].almocoRevezamento = 120;
+  assert.deepEqual(almocoPadrao(loja, 1, 480, 1080), { inicio: 720, fim: 840 });
+  const a = almocoPadrao(loja, 0, 480, 1080);
+  assert.equal(a.fim - a.inicio, 60);
+});
+test('ajuste: o fechamento do almoço vale só no dia dele', () => {
+  const d = dadosComEscala(); d.loja.almocos[0].fechaAlmoco = { inicio: 720, fim: 780 };
+  const intervaloDe = (dia) => mudarTurno(d, 'p1', dia, { inicio: 480, fim: 1020, intervalo: { inicio: 600, fim: 660 } })
+    .dados.escala.turnos.find((t) => t.pessoaId === 'p1' && t.dia === dia).intervalo;
+  assert.deepEqual(intervaloDe(0), { inicio: 720, fim: 780 });
+  assert.deepEqual(intervaloDe(1), { inicio: 600, fim: 660 });
 });
 test('o rascunho do dia é feito de cópias: mexer nele não mexe nos dados', () => {
   const d = base(), copia = structuredClone(d);

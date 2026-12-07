@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
-import { assinaturaDasEntradas, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
+import { almocosIguais, assinaturaDasEntradas, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { gerar, situacaoDaEscala } from '../site/js/dados/situacao.js';
 import { virarFolga } from '../site/js/dados/ajuste.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
@@ -79,7 +79,7 @@ test('escala guardada com as entradas mudadas não derruba a situação', () => 
     'as duas pessoas fora da escala': (d) => { d.equipe.forEach((p) => { p.foraDaEscala = true; }); },
     'p1 não pode seg, ter e qua': (d) => { d.equipe[0].naoPode = [0, 1, 2]; },
     'sete dias fechados': (d) => { d.loja.dias.forEach((x) => { x.aberto = false; }); },
-    'loja fecha para o almoço': (d) => { d.loja.fechaAlmoco = { inicio: 720, fim: 780 }; },
+    'loja fecha para o almoço': (d) => { d.loja.almocos = almocosIguais({ inicio: 720, fim: 780 }, 60); },
     'outra primeira semana': (d) => { d.opcoes.primeiraSemana = '2027-01-04'; },
     'convenção ligada': (d) => { d.opcoes.convencao = true; },
     'terceira pessoa sem nome': (d) => { d.equipe.push(pessoa('p3', { nome: '' })); },
@@ -129,7 +129,7 @@ function sortearDados(semente, solto) {
     aberto: sim(0.8), abre: hora(0, 1439), fecha: hora(0, 2880), pessoas: int(1, 30),
     picos: Array.from({ length: int(0, 2) }, () => ({ inicio: hora(0, 2880), fim: hora(0, 2880), pessoas: int(1, 30) })),
   }));
-  d.loja.fechaAlmoco = sim(0.3) ? { inicio: hora(0, 1440), fim: hora(0, 1440) } : null;
+  d.loja.almocos = almocosIguais(sim(0.3) ? { inicio: hora(0, 1440), fim: hora(0, 1440) } : null, 60);
   d.opcoes.primeiraSemana = '2026-12-14';
   d.equipe = Array.from({ length: int(1, 5) }, (_, i) => pessoa('p' + (i + 1), {
     carga: int(4, 40), folgaPreferida: sim() ? null : int(0, 6), naoPode: [0, 1, 2, 3, 4, 5, 6].filter(() => sim(0.2)), naoTrabalhaNoite: sim(0.3), foraDaEscala: sim(0.2) }));

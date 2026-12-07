@@ -47,8 +47,12 @@ export function validarLoja(loja, config = CONFIG) {
     if (d.fecha > 1440 && seguinte.aberto && d.fecha - 1440 > seguinte.abre) erros.push({ dia, erro: 'invade-o-dia-seguinte' });
     if (d.picos.some((p) => p.inicio >= p.fim || p.inicio < d.abre || p.fim > d.fecha)) erros.push({ dia, erro: 'pico-fora-do-horario' });
   });
-  const almoco = erroDoAlmoco(loja.fechaAlmoco, config);
-  if (almoco) erros.push({ dia: null, erro: almoco });
+  // O almoço só nos dias abertos; o mesmo nos 7 dias, um erro só, do primeiro dia aberto.
+  const abertos = [...loja.dias.keys()].filter((dia) => loja.dias[dia].aberto);
+  for (const dia of loja.almocoPorDia ? abertos : abertos.slice(0, 1)) {
+    const almoco = erroDoAlmoco(loja.almocos[dia].fechaAlmoco, config);
+    if (almoco) erros.push({ dia: loja.almocoPorDia ? dia : null, erro: almoco });
+  }
   return erros;
 }
 

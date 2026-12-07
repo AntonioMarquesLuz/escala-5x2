@@ -20,7 +20,7 @@ test('recusa arquivo inválido, grande demais e de formato mais novo', () => {
   assert.deepEqual(abrirCopia('isto não é json', 15), { ok: false, erro: 'invalido' });
   assert.deepEqual(abrirCopia('{"app":"outra"}', 15), { ok: false, erro: 'invalido' });
   assert.deepEqual(abrirCopia('{}', 1048577), { ok: false, erro: 'grande-demais' });
-  const nova = JSON.stringify({ app: 'escala-5x2', formato: 2, salvoEm: '', dados: {} });
+  const nova = JSON.stringify({ app: 'escala-5x2', formato: FORMATO + 1, salvoEm: '', dados: {} });
   assert.deepEqual(abrirCopia(nova, nova.length), { ok: false, erro: 'formato-novo' });
 });
 test('cópia recusada não toca no que estava salvo; cópia válida substitui e libera', () => {
@@ -67,7 +67,7 @@ test('abrirCopia: envelope que não é objeto', () => {
 });
 test('abrirCopia: formato do envelope', () => {
   for (const f of ['1', 0, 1.5]) assert.deepEqual(abrir(envelope({ formato: f })), { ok: false, erro: 'invalido' }, String(f));
-  assert.deepEqual(abrir(envelope({ dados: { ...dadosVazios(), formato: 2 } })), { ok: false, erro: 'formato-novo' });
+  assert.deepEqual(abrir(envelope({ dados: { ...dadosVazios(), formato: FORMATO + 1 } })), { ok: false, erro: 'formato-novo' });
 });
 test('abrirCopia: campos', () => {
   const d = dadosComEscala(); d.equipe[0].carga = 41;

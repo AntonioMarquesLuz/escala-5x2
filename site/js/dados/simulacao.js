@@ -4,7 +4,7 @@ import { segundaPadrao } from '../motor/calendario.js';
 import { gerarEscala } from '../motor/gerador/index.js';
 import { calcularCobertura } from '../motor/cobertura.js';
 import { fraseDeDecisao } from '../motor/veredito.js';
-import { dadosVazios, validarDados } from './formato.js';
+import { almocosIguais, dadosVazios, validarDados } from './formato.js';
 import { lojaVazia, validarLoja } from './loja.js';
 
 /** @typedef {{ dias: object[], horarioPorDia: boolean, fechaAlmoco: {inicio: number, fim: number} | null, pessoas: number, equipe: number }} Simulacao */
@@ -14,7 +14,7 @@ export const simulacaoVazia = () => ({ dias: dadosVazios().loja.dias, horarioPor
 const lojaDaSimulacao = (sim, config) => ({
   nome: '',
   dias: sim.dias.map((d) => ({ ...structuredClone(d), pessoas: sim.pessoas, picos: [] })),
-  horarioPorDia: sim.horarioPorDia, fechaAlmoco: structuredClone(sim.fechaAlmoco), almocoRevezamento: config.limites.almocoMin,
+  horarioPorDia: sim.horarioPorDia, almocoPorDia: false, almocos: almocosIguais(sim.fechaAlmoco, config.limites.almocoMin),
 });
 
 export function validarSimulacao(sim, config = CONFIG) {
@@ -50,7 +50,9 @@ export function levarParaALoja(dados, sim, config = CONFIG) {
   const novo = structuredClone(dados);
   const daSimulacao = lojaDaSimulacao(sim, config);
   if (!lojaVazia(novo.loja) || validarLoja(daSimulacao, config).length > 0) return novo;
-  Object.assign(novo.loja, { dias: daSimulacao.dias, horarioPorDia: daSimulacao.horarioPorDia, fechaAlmoco: daSimulacao.fechaAlmoco });
+  Object.assign(novo.loja, { dias: daSimulacao.dias, horarioPorDia: daSimulacao.horarioPorDia });
+  // o fechamento da simulação nos 7 dias; o revezamento de cada dia fica
+  novo.loja.almocos = novo.loja.almocos.map((a, i) => ({ ...a, fechaAlmoco: daSimulacao.almocos[i].fechaAlmoco }));
   return novo;
 }
 
@@ -64,12 +66,12 @@ export function simulacaoDe(bruto, config = CONFIG) {
     const loja = {
       ...dadosVazios().loja,
       dias: bruto.dias.map((d) => ({ aberto: d.aberto, abre: d.abre, fecha: d.fecha, pessoas: 1, picos: [] })),
-      horarioPorDia: bruto.horarioPorDia, fechaAlmoco: bruto.fechaAlmoco,
+      horarioPorDia: bruto.horarioPorDia, almocos: almocosIguais(bruto.fechaAlmoco, 60),
     };
     const v = validarDados({ ...dadosVazios(), loja }, config);
     if (!v.ok) return simulacaoVazia();
-    const { dias, horarioPorDia, fechaAlmoco } = v.dados.loja;
-    return { dias, horarioPorDia, fechaAlmoco, pessoas: bruto.pessoas, equipe: bruto.equipe };
+    const { dias, horarioPorDia } = v.dados.loja;
+    return { dias, horarioPorDia, fechaAlmoco: v.dados.loja.almocos[0].fechaAlmoco, pessoas: bruto.pessoas, equipe: bruto.equipe };
   } catch {
     return simulacaoVazia();
   }

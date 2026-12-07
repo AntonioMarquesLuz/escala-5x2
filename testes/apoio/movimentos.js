@@ -11,7 +11,7 @@ const DIA = 1440;
 
 // O fechamento de almoço vale no dia em que cabe inteiro no horário (a regra de calcularCobertura).
 export function fechamentoDoDia(loja, diaSemana) {
-  const d = loja.dias[diaSemana], f = loja.fechaAlmoco;
+  const d = loja.dias[diaSemana], f = loja.almocos[diaSemana].fechaAlmoco;
   return f && d.abre <= f.inicio && f.fim <= d.fecha ? f : null;
 }
 
@@ -130,7 +130,7 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
           } else if (medida(base) <= seguidasMaxMin * 7) {
             candidatos.push(base);
           } else {
-            const rev = loja.almocoRevezamento;
+            const rev = loja.almocos[w].almocoRevezamento;
             for (let i = a + gradeMin; i + rev < b; i += gradeMin) candidatos.push({ ...base, intervalo: { inicio: i, fim: i + rev } });
           }
           const diurno = !tocaNoite(base, config);

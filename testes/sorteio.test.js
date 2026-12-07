@@ -23,11 +23,14 @@ function assertValidas(e, noturno) {
       assert.ok(p.pessoas <= 30, `pico do dia ${w} acima do limite de pessoas`);
     }
   });
-  if (loja.fechaAlmoco) {
-    const { inicio, fim } = loja.fechaAlmoco;
-    assert.ok(naGrade(inicio) && naGrade(fim) && fim - inicio >= 60 && fim - inicio <= 120, 'fechamento de almoço');
+  assert.equal(loja.almocos.length, 7);
+  for (const { fechaAlmoco, almocoRevezamento } of loja.almocos) {
+    if (fechaAlmoco) {
+      const { inicio, fim } = fechaAlmoco;
+      assert.ok(naGrade(inicio) && naGrade(fim) && fim - inicio >= 60 && fim - inicio <= 120, 'fechamento de almoço');
+    }
+    assert.ok([60, 90, 120].includes(almocoRevezamento), 'revezamento');
   }
-  assert.ok([60, 90, 120].includes(loja.almocoRevezamento), 'revezamento');
   assert.ok(equipe.length >= 1 && equipe.length <= 30, 'tamanho da equipe');
   equipe.forEach((p, i) => {
     assert.equal(p.id, 'p' + (i + 1));

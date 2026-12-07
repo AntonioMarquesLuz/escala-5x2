@@ -9,8 +9,8 @@ const doDia = (dados, pessoaId, dia) => dados.escala.turnos.find((t) => t.pessoa
 const comTurnos = (dados, turnos) => ({ ...dados, escala: { ...dados.escala, turnos, ajustada: true } });
 
 /** Quem passa por cima do fechamento para o almoço almoça no fechamento; senão null. */
-function fechamentoDeQuem(loja, inicio, fim) {
-  const f = loja.fechaAlmoco;
+function fechamentoDeQuem(loja, dia, inicio, fim) {
+  const f = loja.almocos[dia % 7].fechaAlmoco;
   return f !== null && f.inicio < f.fim && inicio < f.inicio && fim > f.fim ? { inicio: f.inicio, fim: f.fim } : null;
 }
 
@@ -22,15 +22,15 @@ function semIntervaloAte6h(loja, dia, inicio, fim, intervalo, config) {
   const m = medirTurno({ inicio, fim, intervalo }, config);
   if ((config.leituras.intervaloPelaHoraConvertida ? m.setimos : m.relogioMin * 7) > config.limites.seguidasMaxMin * 7) return { inicio, fim, intervalo };
   const trabalho = fim - inicio - (intervalo.fim - intervalo.inicio);
-  const f = loja.fechaAlmoco;
+  const f = loja.almocos[dia % 7].fechaAlmoco;
   if (f === null || f.inicio >= f.fim || inicio >= f.fim || inicio + trabalho <= f.inicio) return { inicio, fim: inicio + trabalho, intervalo: null };
   const manha = f.inicio - inicio, tarde = Math.min(trabalho, loja.dias[dia % 7].fecha - f.fim);
   return manha >= tarde ? { inicio, fim: f.inicio, intervalo: null } : { inicio: f.fim, fim: f.fim + tarde, intervalo: null };
 }
 
 /** O almoço no meio do trabalho, na grade. Não confere se cabe. */
-export function almocoPadrao(loja, inicio, fim, config = CONFIG) {
-  const duracao = loja.almocoRevezamento, { gradeMin } = config.limites;
+export function almocoPadrao(loja, dia, inicio, fim, config = CONFIG) {
+  const duracao = loja.almocos[dia % 7].almocoRevezamento, { gradeMin } = config.limites;
   const antes = Math.floor((fim - inicio - duracao) / 2 / gradeMin) * gradeMin;
   return { inicio: inicio + antes, fim: inicio + antes + duracao };
 }
@@ -50,16 +50,16 @@ export function turnoSugerido(dados, pessoaId, dia, config = CONFIG) {
     for (const g of grupos.values()) if (melhor === null || g.n > melhor.n) melhor = g;
     ({ inicio, fim } = melhor.t);
     intervalo = melhor.t.intervalo === null ? null : { ...melhor.t.intervalo };
-    intervalo = fechamentoDeQuem(loja, inicio, fim) ?? intervalo;
+    intervalo = fechamentoDeQuem(loja, dia, inicio, fim) ?? intervalo;
   } else {
     const { abre, fecha } = loja.dias[dia % 7];
     const pessoa = dados.equipe.find((p) => p.id === pessoaId);
     const teto = tetoDiarioMin(pessoa, dados.opcoes, semana, config);
     const trabalho = Math.floor(teto / gradeMin) * gradeMin;
     inicio = abre;
-    fim = inicio + trabalho + loja.almocoRevezamento;
+    fim = inicio + trabalho + loja.almocos[dia % 7].almocoRevezamento;
     if (fecha > inicio && fim > fecha) fim = fecha;
-    const almocoDe = (f) => fechamentoDeQuem(loja, inicio, f) ?? (f - inicio > seguidasMaxMin ? almocoPadrao(loja, inicio, f, config) : null);
+    const almocoDe = (f) => fechamentoDeQuem(loja, dia, inicio, f) ?? (f - inicio > seguidasMaxMin ? almocoPadrao(loja, dia, inicio, f, config) : null);
     intervalo = almocoDe(fim);
     // Com a hora noturna o trabalho passa do relógio: recua a saída, na grade da noite, até caber no teto como a conferência mede.
     if (config.noturno) {
@@ -78,7 +78,7 @@ export function rascunhoDoDia(dados, pessoaId, dia, config = CONFIG) {
   const fonte = atual ?? turnoSugerido(dados, pessoaId, dia, config);
   return {
     trabalha: atual !== undefined, inicio: fonte.inicio, fim: fonte.fim, comAlmoco: fonte.intervalo !== null,
-    almoco: fonte.intervalo ? { ...fonte.intervalo } : almocoPadrao(dados.loja, fonte.inicio, fonte.fim, config),
+    almoco: fonte.intervalo ? { ...fonte.intervalo } : almocoPadrao(dados.loja, dia, fonte.inicio, fonte.fim, config),
   };
 }
 
@@ -120,7 +120,7 @@ export function mudarTurno(dados, pessoaId, dia, novo, config = CONFIG) {
     fim = fim % 1440 === inicio ? inicio : depoisDe(fim, inicio, false);
   }
   if (fim <= inicio) return { ok: false, erro: 'fim-antes-do-inicio' };
-  let intervalo = fechamentoDeQuem(dados.loja, inicio, fim);
+  let intervalo = fechamentoDeQuem(dados.loja, dia, inicio, fim);
   if (intervalo === null && novo.intervalo !== null) {
     const a = config.noturno ? depoisDe(ia.valor, inicio, true) : ia.valor;
     const b = config.noturno ? depoisDe(ib.valor, a, false) : ib.valor;

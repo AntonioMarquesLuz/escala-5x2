@@ -8,7 +8,7 @@ function diaDeFuncionamento(loja, diaSemana, config) {
   const ds = loja.dias[diaSemana];
   if (!ds.aberto) return { aberto: false };
   const { seguidasMaxMin: seg, turnoMinimoMin } = config.limites;
-  const a = loja.fechaAlmoco;
+  const { fechaAlmoco: a, almocoRevezamento: revezamento } = loja.almocos[diaSemana];
   const fechamento = a && ds.abre <= a.inicio && a.fim <= ds.fecha ? { inicio: a.inicio, fim: a.fim } : null;
   const trechos = demandaDoDia(loja, diaSemana);
   const vao = ds.fecha - ds.abre;
@@ -18,13 +18,13 @@ function diaDeFuncionamento(loja, diaSemana, config) {
   for (const t of trechos) for (let m = t.inicio; m < t.fim; m++) pedidoPorMinuto[m - ds.abre] = t.pessoas;
   for (let k = 0; k < vao; k++) prefD[k + 1] = prefD[k] + pedidoPorMinuto[k];
   return {
-    aberto: true, abre: ds.abre, fecha: ds.fecha, fechamento, trechos, prefD,
+    aberto: true, abre: ds.abre, fecha: ds.fecha, fechamento, revezamento, trechos, prefD,
     temNoite: tocaNoite({ inicio: ds.abre, fim: ds.fecha, intervalo: null }, config),
     pedidoMin: prefD[vao],
     minTrabMin: Math.min(turnoMinimoMin, trabalhavelMin),
     // Maior trabalho que um turno consegue no dia (estimativa para escolher os dias).
     trabalhavelMax: fechamento ? Math.min(trabalhavelMin, 2 * seg)
-      : vao <= seg ? vao : Math.max(seg, Math.min(vao - loja.almocoRevezamento, 2 * seg)),
+      : vao <= seg ? vao : Math.max(seg, Math.min(vao - revezamento, 2 * seg)),
   };
 }
 
@@ -148,7 +148,7 @@ export const medida = (trecho, config) => (config.leituras.intervaloPelaHoraConv
 
 // Conferência completa de um turno concreto antes de entrar na escala.
 export function turnoAceito(ctx, i, dia, turno, lim) {
-  const { config, loja } = ctx;
+  const { config } = ctx;
   const { gradeMin, gradeNoiteMin, seguidasMaxMin, almocoMin, almocoMaxMin } = config.limites;
   const pessoa = ctx.pessoas[i], dd = ctx.dias[dia];
   const { inicio, fim, intervalo } = turno;
@@ -171,7 +171,7 @@ export function turnoAceito(ctx, i, dia, turno, lim) {
     if (medida(m, config) <= seis7) return false;
     const duracao = intervalo.fim - intervalo.inicio;
     if (duracao < almocoMin || duracao > almocoMaxMin) return false;
-    if (duracao !== loja.almocoRevezamento && !(dd.fechamento && intervalo.inicio === dd.fechamento.inicio && intervalo.fim === dd.fechamento.fim)) return false;
+    if (duracao !== dd.revezamento && !(dd.fechamento && intervalo.inicio === dd.fechamento.inicio && intervalo.fim === dd.fechamento.fim)) return false;
   }
   const fc = dd.fechamento;
   if (fc) {

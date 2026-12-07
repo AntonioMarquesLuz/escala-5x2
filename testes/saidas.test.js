@@ -5,6 +5,7 @@ import { folhaDoContador, partesDaFolhaDoContador } from '../site/js/saidas/folh
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
 import { COM_NOTURNO, dadosComEscala, entradas, lojaTodosOsDias, pessoa, turno } from './apoio/fixtures.js';
+import { almocosIguais } from '../site/js/dados/formato.js';
 
 const ap = (x) => ({ ios: false, safari: false, atalho: false, embutido: false, ...x });
 test('imagem só no atalho do iPhone', () => {
@@ -76,12 +77,18 @@ test('folha do contador: as regras são as da tabela, com os valores da configur
 test('folha do contador: faixa de pico, fechamento do almoço, pessoa fora da escala e loja sem nome', () => {
   const d = dadosComEscala();
   d.loja.nome = ''; d.loja.dias[0].picos = [{ inicio: 660, fim: 840, pessoas: 3 }];
-  d.loja.fechaAlmoco = { inicio: 720, fim: 810 }; d.equipe[1].foraDaEscala = true;
+  d.loja.almocos = almocosIguais({ inicio: 720, fim: 810 }, 60); d.equipe[1].foraDaEscala = true;
   const f = folhaDoContador(d);
   assert.equal(f.loja, 'Loja');
   assert.equal(f.horario[0], 'Segunda: 08:00 às 18:00, 1 pessoa ao mesmo tempo; das 11:00 às 14:00, 3 pessoas');
   assert.equal(f.horario[7], 'Fecha para o almoço das 12:00 às 13:30');
   assert.equal(f.equipe, '1 pessoa na escala');
+});
+test('folha do contador: fechamento só num dia vai na linha do dia', () => {
+  const d = dadosComEscala(); d.loja.almocos[2].fechaAlmoco = { inicio: 720, fim: 810 };
+  const f = folhaDoContador(d);
+  assert.equal(f.horario[2], 'Quarta: 08:00 às 18:00, 1 pessoa ao mesmo tempo; fecha para o almoço das 12:00 às 13:30');
+  assert.equal(f.horario.length, 7);
 });
 test('folha do contador: loja aberta 24 horas', () => {
   const d = dadosComEscala(); d.loja = lojaTodosOsDias('00:00', '00:00', 2);

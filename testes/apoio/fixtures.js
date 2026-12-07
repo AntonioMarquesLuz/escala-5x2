@@ -1,6 +1,6 @@
 import { CONFIG } from '../../site/js/config.js';
 import { gerarEscala } from '../../site/js/motor/gerador/index.js';
-import { assinaturaDasEntradas, dadosVazios } from '../../site/js/dados/formato.js';
+import { almocosIguais, assinaturaDasEntradas, dadosVazios } from '../../site/js/dados/formato.js';
 
 // Configuração de referência: primeira coisa ao importar.
 CONFIG.noturno = false;
@@ -15,7 +15,7 @@ export function comLeitura(chave, valor) {
 const minutos = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 const dia = (aberto, abre, fecha, pessoas) => ({ aberto, abre, fecha, pessoas, picos: [] });
-const loja = (dias, horarioPorDia) => ({ nome: 'Loja de teste', dias, horarioPorDia, fechaAlmoco: null, almocoRevezamento: 60 });
+const loja = (dias, horarioPorDia) => ({ nome: 'Loja de teste', dias, horarioPorDia, almocoPorDia: false, almocos: almocosIguais(null, 60) });
 
 export function lojaTodosOsDias(abre, fecha, pessoas = 1) {
   const a = minutos(abre), f = minutos(fecha);

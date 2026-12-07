@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONVERSORES, FORMATO, assinaturaDasEntradas, converter, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
+import { readFileSync } from 'node:fs';
+import { CONVERSORES, FORMATO, almocosIguais, assinaturaDasEntradas, converter, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
+import { abrirCopia } from '../site/js/dados/copia.js';
+import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { dadosComEscala, pessoa } from './apoio/fixtures.js';
 
 test('mudar a carga desatualiza; desfazer normaliza; nome, função e nome da loja não desatualizam', () => {
@@ -14,7 +17,7 @@ test('mudar a carga desatualiza; desfazer normaliza; nome, função e nome da lo
 const MUDANCAS = [
   (d) => { d.loja.dias[0].fecha = 1140; }, (d) => { d.loja.dias[0].pessoas = 2; },
   (d) => { d.loja.dias[0].picos = [{ inicio: 660, fim: 900, pessoas: 2 }]; },
-  (d) => { d.loja.fechaAlmoco = { inicio: 720, fim: 780 }; }, (d) => { d.loja.almocoRevezamento = 90; },
+  (d) => { d.loja.almocos[2].fechaAlmoco = { inicio: 720, fim: 780 }; }, (d) => { d.loja.almocos[3].almocoRevezamento = 90; },
   (d) => { d.equipe[0].folgaPreferida = 2; }, (d) => { d.equipe[0].naoPode = [3]; },
   (d) => { d.equipe[0].naoTrabalhaNoite = true; }, (d) => { d.equipe[0].foraDaEscala = true; },
   (d) => { d.equipe.push(pessoa('p3')); }, (d) => { d.equipe.pop(); },
@@ -24,6 +27,9 @@ const MUDANCAS = [
 MUDANCAS.forEach((mudar, i) => test(`o que o gerador lê desatualiza a escala (${i})`, () => {
   const d = dadosComEscala(); mudar(d); assert.equal(escalaDesatualizada(d), true);
 }));
+test('almocoPorDia não desatualiza', () => {
+  const d = dadosComEscala(); d.loja.almocoPorDia = true; assert.equal(escalaDesatualizada(d), false);
+});
 test('nome é limpo, aparado e limitado', () => {
   const d = dadosVazios(); d.equipe = [pessoa('p1', { nome: '  <b>Ana</b>\n' + 'x'.repeat(200) })];
   const r = validarDados(d);
@@ -47,7 +53,7 @@ test('campo desconhecido sai; estrutura errada é recusada; horário noturno fic
   assert.deepEqual(validarDados(bar).dados.loja.dias[0], bar.loja.dias[0]);
 });
 test('formato mais novo é recusado; formato antigo é convertido', () => {
-  assert.deepEqual(converter({ ...dadosVazios(), formato: 2 }), { ok: false, erro: 'formato-novo' });
+  assert.deepEqual(converter({ ...dadosVazios(), formato: FORMATO + 1 }), { ok: false, erro: 'formato-novo' });
   const r = converter({ ...dadosVazios(), formato: 1 }, { formatoAtual: 2, conversores: { 1: (d) => ({ ...d, formato: 2 }) } });
   assert.equal(r.ok, true); assert.equal(r.dados.formato, 2);
 });
@@ -55,11 +61,13 @@ test('formato mais novo é recusado; formato antigo é convertido', () => {
 // ---- decisão 20
 const INVALIDOS = {
   'não é objeto': () => 'texto',
-  'formato 2': (d) => { d.formato = 2; },
+  'formato novo': (d) => { d.formato = FORMATO + 1; },
   'rev negativo': (d) => { d.rev = -1; },
   'abre fracionado': (d) => { d.loja.dias[0].abre = 480.5; },
   'dia com 0 pessoas': (d) => { d.loja.dias[0].pessoas = 0; },
-  'revezamento 75': (d) => { d.loja.almocoRevezamento = 75; },
+  'revezamento 75': (d) => { d.loja.almocos[0].almocoRevezamento = 75; },
+  'almocos com 6 dias': (d) => { d.loja.almocos.pop(); },
+  'almocoPorDia 1': (d) => { d.loja.almocoPorDia = 1; },
   'id x1': (d) => { d.equipe = [pessoa('x1')]; },
   'naoPode 7': (d) => { d.equipe = [pessoa('p1', { naoPode: [7] })]; },
   'folgaPreferida 7': (d) => { d.equipe = [pessoa('p1', { folgaPreferida: 7 })]; },
@@ -92,7 +100,7 @@ test('estado que a tela mostra como erro continua válido', () => {
   const d = dadosVazios();
   d.loja.dias[0] = { aberto: true, abre: 600, fecha: 300, pessoas: 1, picos: [{ inicio: 100, fim: 50, pessoas: 2 }] };
   d.loja.dias[1] = { aberto: true, abre: 480, fecha: 1080, pessoas: 1, picos: [{ inicio: 1200, fim: 1260, pessoas: 2 }] };
-  d.loja.fechaAlmoco = { inicio: 720, fim: 750 };
+  d.loja.almocos[0].fechaAlmoco = { inicio: 720, fim: 750 };
   const r = validarDados(d);
   assert.equal(r.ok, true); assert.deepEqual(r.dados.loja, d.loja);
 });
@@ -129,7 +137,46 @@ test('converter: entradas inválidas, passo sem função, função que falha, n�
   const original = { formato: 1 };
   const r = converter(original, { formatoAtual: 3, conversores: { 1: (d) => ({ ...d }), 2: (d) => ({ ...d }) } });
   assert.equal(r.dados.formato, 3); assert.equal(original.formato, 1);
-  assert.deepEqual(CONVERSORES, {});
+});
+test('formato 2: só o conversor do 1', () => {
+  assert.equal(FORMATO, 2);
+  assert.deepEqual(Object.keys(CONVERSORES), ['1']);
+});
+const formato1 = (d, fechaAlmoco, almocoRevezamento) => {
+  const { almocos, almocoPorDia, ...loja } = d.loja;
+  return { ...d, formato: 1, loja: { ...loja, fechaAlmoco, almocoRevezamento } };
+};
+test('conversor 1 → 2: o almoço único vira o mesmo nos 7 dias', () => {
+  const r = converter(formato1(dadosVazios(), { inicio: 720, fim: 780 }, 90));
+  assert.equal(r.ok, true); assert.equal(r.dados.formato, 2);
+  assert.deepEqual(r.dados.loja.almocos, almocosIguais({ inicio: 720, fim: 780 }, 90));
+  assert.equal(r.dados.loja.almocoPorDia, false);
+  assert.equal('fechaAlmoco' in r.dados.loja, false); assert.equal('almocoRevezamento' in r.dados.loja, false);
+  assert.equal(validarDados(r.dados).ok, true);
+  assert.notEqual(r.dados.loja.almocos[0], r.dados.loja.almocos[1]);
+  assert.notEqual(r.dados.loja.almocos[0].fechaAlmoco, r.dados.loja.almocos[1].fechaAlmoco);
+});
+const copiaFormato1 = (nome) => readFileSync(new URL(`./apoio/copia-formato-1-${nome}.json`, import.meta.url), 'utf8');
+test('cópia do formato 1 abre em dia e gera a mesma escala', () => {
+  for (const nome of ['fechamento', 'revezamento']) {
+    const texto = copiaFormato1(nome), r = abrirCopia(texto, texto.length);
+    assert.equal(r.ok, true, nome);
+    assert.equal(escalaDesatualizada(r.dados), false, nome);
+    assert.deepEqual(gerarEscala(r.dados), r.dados.escala.turnos, nome);
+    if (nome === 'fechamento') assert.deepEqual(r.dados.loja.almocos[2].fechaAlmoco, { inicio: 720, fim: 780 });
+    else assert.ok(r.dados.loja.almocos.every((a) => a.almocoRevezamento === 90));
+  }
+});
+test('formato 1 com ajuste à mão continua em dia; entradas velhas continuam desatualizadas', () => {
+  const env = JSON.parse(copiaFormato1('fechamento'));
+  env.dados.escala.ajustada = true; env.dados.escala.turnos[0].manual = true;
+  let texto = JSON.stringify(env), r = abrirCopia(texto, texto.length);
+  assert.equal(r.dados.escala.ajustada, true); assert.equal(r.dados.escala.turnos[0].manual, true);
+  assert.equal(escalaDesatualizada(r.dados), false);
+  assert.deepEqual(r.dados.escala.turnos, env.dados.escala.turnos);
+  env.dados.escala.entradas = 'velha';
+  texto = JSON.stringify(env); r = abrirCopia(texto, texto.length);
+  assert.equal(escalaDesatualizada(r.dados), true);
 });
 test('assinatura: ordem fixa independe da criação dos objetos', () => {
   const d = dadosComEscala();
@@ -145,6 +192,7 @@ const COM_BURACO = {
   'pico': (d) => { d.loja.dias[0].picos = new Array(1); },
   'naoPode': (d) => { d.equipe = [pessoa('p1', { naoPode: new Array(1) })]; },
   'turnos': (d) => { delete d.escala.turnos[0]; },
+  'almocos': (d) => { delete d.loja.almocos[3]; },
 };
 for (const [nome, errar] of Object.entries(COM_BURACO)) test(`inválido: buraco em ${nome}`, () => {
   const d = nome === 'turnos' ? dadosComEscala() : dadosVazios(); errar(d);

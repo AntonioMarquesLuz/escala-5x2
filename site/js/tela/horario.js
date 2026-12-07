@@ -1,7 +1,7 @@
 // O controle de dias e horários da loja (usado em Simular rápido e, depois, no passo Loja).
 // Cuida de si mesmo: guarda a própria cópia dos dias e avisa quem o usa por `aoMudar`.
 // Mudança de estrutura redesenha o conteúdo; mudança de valor só atualiza os campos no lugar.
-import { dadosVazios } from '../dados/formato.js';
+import { almocosIguais, dadosVazios } from '../dados/formato.js';
 import { aplicarAtalho, arredondarNaGrade, erroDoAlmoco, opcoesDoHorario, validarLoja } from '../dados/loja.js';
 import { LONGOS } from '../motor/calendario.js';
 import { hhmm, paraMinutos } from '../motor/tempo.js';
@@ -94,7 +94,7 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
 
   // Erros dos dados, linha por linha
   function mostrarErros(l) {
-    const erros = validarLoja({ dias, fechaAlmoco: null }, config).filter((e) => l.dias.includes(e.dia));
+    const erros = validarLoja({ dias, almocoPorDia: false, almocos: almocosIguais(null, 60) }, config).filter((e) => l.dias.includes(e.dia));
     const tem = (codigo) => erros.some((e) => e.erro === codigo);
     const msg = noCampo(`msg-${l.k}`);
     msg.textContent = [...new Set(erros.map((e) => textoDoErro(e.erro, config)))].join('; ');

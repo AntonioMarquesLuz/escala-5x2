@@ -26,7 +26,7 @@ export function abrirAjuste(ctx, pessoaId, dia) {
 
   const msg = el('p', { id: 'ajuste-msg', class: 'erro', role: 'alert' });
   const nota = el('p', { id: 'ajuste-nota', class: 'ajuda', role: 'status' });
-  const fechamento = dados.loja.fechaAlmoco;
+  const fechamento = dados.loja.almocos[dia % 7].fechaAlmoco;
 
   // cada campo de hora: o rascunho que ele mostra e como gravá-lo
   const horas = [];
