@@ -209,7 +209,9 @@ function montarPessoa(ctx, p) {
   const campos = el('div', { id: `campos-${id}`, class: 'pessoa-campos', hidden: !aberta },
     campo(`nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
     campo(`funcao-${id}`, 'Função (opcional)', funcao, 'campo', el('p', { class: 'ajuda' }, 'aparece ao lado do nome na escala; exemplos: Caixa, Vendedor')),
-    campo(`jornada-${id}`, 'Jornada', jornada, 'campo', el('p', { class: 'ajuda' }, 'as jornadas ficam no passo 2; para mudar a partir de uma data, use "Incluir troca de jornada"')),
+    campo(`jornada-${id}`, 'Jornada', jornada, 'campo', el('p', { class: 'ajuda' }, ctx.dados.jornadas.length >= 2
+      ? 'as jornadas ficam no passo 2; para mudar a partir de uma data, use "Incluir troca de jornada"'
+      : 'as jornadas ficam no passo 2; com duas ou mais, dá para incluir uma troca a partir de uma data')),
     historicoArea,
     ctx.dados.jornadas.length >= 2 && el('fieldset', { class: 'troca-jornada' },
       el('legend', {}, 'Incluir troca de jornada'),

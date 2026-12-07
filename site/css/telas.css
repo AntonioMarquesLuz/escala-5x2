@@ -131,9 +131,12 @@ details.faltas > ul > li, .cartao-dia details.faltas > ul > li { margin: 0; padd
 .avisos-jornada { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); }
 .avisos-jornada ul { margin: 0; padding-left: var(--espaco-4); }
 .avisos-jornada .aviso-destaque { font-weight: var(--peso-titulo); }
-.historico { border-collapse: collapse; width: 100%; margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); }
+.historico { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); }
 .historico th, .historico td { text-align: left; padding: var(--espaco-1) var(--espaco-2) var(--espaco-1) 0; vertical-align: middle; }
-.historico .botao-secundario { padding: 0 var(--espaco-2); white-space: nowrap; overflow-wrap: normal; }
+.historico td:last-child, .historico th:last-child { padding-right: 0; text-align: right; }
+.historico th:nth-child(1), .historico th:nth-child(2) { width: 6.5em; }
+.historico th:last-child { width: 5.5em; }
+.historico .botao-secundario { padding: 0 var(--espaco-2); font-size: var(--texto-pequeno); white-space: nowrap; overflow-wrap: normal; }
 .dias-nao-pode, .troca-jornada { min-width: 0; margin: 0 0 var(--espaco-4); padding: 0; border: 0; }
 .dias-nao-pode legend, .troca-jornada legend { padding: 0; font-size: var(--texto-pequeno); }
 .dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--espaco-2) var(--espaco-3); }
