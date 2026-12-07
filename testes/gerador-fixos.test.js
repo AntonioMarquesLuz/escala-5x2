@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { COM_NOTURNO, entradas, pessoa, lojaTodosOsDias, lojaDoAtalho, jornadaDeCiclo } from './apoio/fixtures.js';
+import { COM_NOTURNO, entradas, pessoa, lojaTodosOsDias, lojaDoAtalho, jornadaDeCiclo, jornada12x36 } from './apoio/fixtures.js';
 import { CONFIG } from '../site/js/config.js';
 import { converter, validarDados } from '../site/js/dados/formato.js';
 import { gerarEscala } from '../site/js/motor/gerador/index.js';
@@ -92,4 +92,16 @@ test('troca para o ciclo na semana 3', () => {
 test('todos com ciclo: o gerador devolve só os prontos', () => {
   const e = comCiclo(lojaTodosOsDias('08:00', '18:00'), ['p1', 'p2'], [[5, 6], [2, 6]], { p1: 0, p2: 1 });
   assert.deepEqual(gerarEscala(e), turnosProntos(e));
+});
+
+test('12x36: os plantões entram prontos e o livre cobre o resto', () => {
+  const e = entradas(lojaTodosOsDias('07:00', '19:00'), [pessoa('p1'), pessoa('p2'), pessoa('p3')]);
+  e.jornadas.push(jornada12x36('j9'));
+  e.loja.inicioDoCiclo = '2026-12-14';
+  e.equipe[0].jornadas = [{ desde: null, jornadaId: 'j9', rodizio: 0 }];
+  e.equipe[1].jornadas = [{ desde: null, jornadaId: 'j9', rodizio: 1 }];
+  const turnos = gerarEscala(e), prontos = turnosProntos(e);
+  assert.equal(de(prontos, 'p1').length, 14);
+  for (const id of ['p1', 'p2']) assert.deepEqual(de(turnos, id), de(prontos, id), id);
+  assert.ok(de(turnos, 'p3').length > 0);
 });

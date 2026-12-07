@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { limiteSemanalMin, cargaEfetivaMin, tetoDiarioMin } from '../site/js/motor/limites.js';
-import { pessoa } from './apoio/fixtures.js';
+import { entradas, jornada12x36, lojaTodosOsDias, pessoa } from './apoio/fixtures.js';
 
 const ent = (semanalH, opcoes) => ({ opcoes, jornadas: [{ id: 'j1', nome: 'x', tipo: '5x2', semanalH }] });
 const p = pessoa('p1');
@@ -40,4 +40,14 @@ test('troca no meio do período: cada semana com a sua jornada', () => {
   const q = pessoa('p1', { jornadas: [{ desde: null, jornadaId: 'j1', rodizio: 0 }, { desde: '2026-12-28', jornadaId: 'j2', rodizio: 0 }] });
   const e = { opcoes: sem, jornadas: [{ id: 'j1', nome: 'a', tipo: '5x2', semanalH: 40 }, { id: 'j2', nome: 'b', tipo: '5x2', semanalH: 20 }] };
   assert.deepEqual([0, 1, 2, 3].map((s) => cargaEfetivaMin(q, e, s)), [2400, 2400, 1200, 1200]);
+});
+
+test('12x36: carga 0 e teto do dia de um plantão (ninguém os lê, só não podem ser NaN)', () => {
+  const e = entradas(lojaTodosOsDias('07:00', '19:00'), [pessoa('p1'), pessoa('p2'), pessoa('p3')]);
+  e.jornadas.push(jornada12x36('j9'));
+  e.loja.inicioDoCiclo = '2026-12-14';
+  const [p1] = e.equipe;
+  p1.jornadas = [{ desde: null, jornadaId: 'j9', rodizio: 0 }];
+  assert.equal(cargaEfetivaMin(p1, e, 0), 0);
+  assert.equal(tetoDiarioMin(p1, e, 0), 720);
 });

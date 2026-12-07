@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
 import { diasEntre, ehSegunda } from '../site/js/motor/calendario.js';
 import { jornadaNaSemana, periodoEm, segundaDaSemana } from '../site/js/motor/jornadas.js';
+import { validarDados } from '../site/js/dados/formato.js';
 import {
   alternarFolga, avisosDaJornada, avisosDoCiclo, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, horasDoCiclo, jornadaPadrao,
-  lerHoras, letraDoRodizio, mudarSemanasDoCiclo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
+  lerHoras, letraDoRodizio, mudarSemanasDoCiclo, mudarTipo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
   regrasDaJornada, removerTroca, rodizioSugerido, rodizios, rotulosDosRodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
 } from '../site/js/dados/jornadas.js';
 
@@ -220,4 +221,23 @@ test('rótulos dos rodízios: folgas da semana, quantos e o sugerido', () => {
     'B · ninguém · folgas na semana de 14/12: Qua e Dom (sugerido)',
     'C · ninguém · folgas na semana de 14/12: Seg e Dom']);
   assert.ok(rotulosDosRodizios(d, 'j2', 'p1', '2026-12-21')[0].endsWith('folgas na semana de 21/12: Qua e Dom'));
+});
+
+test('mudarTipo: 12x36 e de volta', () => {
+  const d = dadosComEscala(); d.loja.inicioDoCiclo = null;
+  mudarTipo(d, 'j1', '12x36', new Date(2026, 11, 9));
+  assert.deepEqual(d.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '12x36', entrada: 420, indenizado: false });
+  assert.equal(d.loja.inicioDoCiclo, '2026-12-14');
+  assert.equal(validarDados(d).ok, true);
+  assert.equal(rodizios(d.jornadas[0]), 2);
+  assert.equal(usaInicioDoCiclo(d.jornadas), true);
+  assert.equal(usaFolgaPreferida(d.equipe[0], d.jornadas), false);
+  assert.deepEqual(validarJornada({ ...d.jornadas[0], nome: ' ' }), ['nome-vazio']);
+  assert.deepEqual(avisosDaJornada(d.jornadas[0], { ...d.opcoes, convencao: true }), []);
+  const antes = structuredClone(d);
+  mudarTipo(d, 'j1', '12x36', new Date(2026, 11, 9));
+  assert.deepEqual(d, antes);   // mesmo tipo: nada muda
+  mudarTipo(d, 'j1', '5x2', new Date(2026, 11, 9));
+  assert.deepEqual(d.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
+  assert.equal(validarDados(d).ok, true);
 });

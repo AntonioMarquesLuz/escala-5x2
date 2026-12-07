@@ -16,14 +16,18 @@ function convencaoVale(semanalH, opcoes, semana, config) {
 }
 
 const semanalHDe = (pessoa, entradas, semana) => jornadaNaSemana(entradas, pessoa, semana).jornada.semanalH;
+// 12x36: ninguém que julga as regras lê a carga nem o teto dessa semana; só não podem ser NaN.
+const doze = (pessoa, entradas, semana) => jornadaNaSemana(entradas, pessoa, semana).jornada.tipo === '12x36';
 
 export function tetoDiarioMin(pessoa, entradas, semana, config = CONFIG) {
-  const { diarioMin, diarioConvencaoMin } = config.limites;
+  const { diarioMin, diarioConvencaoMin, plantaoMin } = config.limites;
+  if (doze(pessoa, entradas, semana)) return plantaoMin;
   return convencaoVale(semanalHDe(pessoa, entradas, semana), entradas.opcoes, semana, config) ? diarioConvencaoMin : diarioMin;
 }
 
 // A de 40h exatas sobe para 42h com a convenção; nenhuma passa do limite da lei nem dos dias de trabalho × teto do dia.
 export function cargaEfetivaMin(pessoa, entradas, semana, config = CONFIG) {
+  if (doze(pessoa, entradas, semana)) return 0;
   const { opcoes } = entradas;
   const { tempoIntegralH, semanalMin, folgasNaSemana } = config.limites;
   const semanalH = semanalHDe(pessoa, entradas, semana);

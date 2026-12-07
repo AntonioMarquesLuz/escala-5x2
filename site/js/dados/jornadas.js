@@ -34,6 +34,7 @@ export function lerHoras(texto, config = CONFIG) {
 export function validarJornada(j, config = CONFIG) {
   const erros = [];
   if (j.nome.trim() === '') erros.push('nome-vazio');
+  if (j.tipo === '12x36') return erros;
   if (typeof j.semanalH !== 'number' || !meiaHoraEntre(j.semanalH, config)) erros.push('semanal-fora');
   if (j.ciclo) {
     if (!cicloCompleto(j.ciclo, config)) erros.push('ciclo-incompleto');
@@ -45,12 +46,26 @@ export function validarJornada(j, config = CONFIG) {
 // ---- ciclo de folgas: cada semana lista os dias de folga (0 = segunda … 6 = domingo), em ordem crescente
 export const horarioPadrao = () => Array.from({ length: 7 }, () => ({ inicio: 480, fim: 1020 }));
 
-export const usaInicioDoCiclo = (jornadas) => jornadas.some((j) => j.ciclo);
+export const usaInicioDoCiclo = (jornadas) => jornadas.some((j) => j.ciclo || j.tipo === '12x36');
+
+const gravarInicioDoCiclo = (d, hoje) => {
+  if (d.loja.inicioDoCiclo === null) d.loja.inicioDoCiclo = d.opcoes.primeiraSemana || segundaPadrao(hoje);
+};
 
 export function comCiclo(d, id, hoje) {
   const j = d.jornadas.find((x) => x.id === id);
   j.ciclo = [[5, 6]]; j.horario = horarioPadrao(); j.horarioPorDia = false;
-  if (d.loja.inicioDoCiclo === null) d.loja.inicioDoCiclo = d.opcoes.primeiraSemana || segundaPadrao(hoje);
+  gravarInicioDoCiclo(d, hoje);
+}
+
+// Troca 5x2 ↔ 12x36: a jornada recomeça com os valores padrão do novo tipo; mesmo tipo, nada muda.
+export function mudarTipo(d, id, tipo, hoje, config = CONFIG) {
+  const i = d.jornadas.findIndex((x) => x.id === id), { nome } = d.jornadas[i];
+  if (d.jornadas[i].tipo === tipo) return;
+  if (tipo === '12x36') {
+    d.jornadas[i] = { id, nome, tipo, entrada: 420, indenizado: false };
+    gravarInicioDoCiclo(d, hoje);
+  } else d.jornadas[i] = { id, nome, tipo: '5x2', semanalH: config.limites.tempoIntegralH, ciclo: null, horario: null, horarioPorDia: false };
 }
 
 export function semCiclo(d, id) {
@@ -99,7 +114,7 @@ export function avisosDoCiclo(j, loja, config = CONFIG) {
   ].filter(Boolean);
 }
 
-export const rodizios = (j) => (j.ciclo ? j.ciclo.length : 1);
+export const rodizios = (j) => (j.tipo === '12x36' ? 2 : j.ciclo ? j.ciclo.length : 1);
 
 export function pessoasNoRodizio(equipe, jornadaId, n) {
   const contagem = Array(n).fill(0);
@@ -129,8 +144,10 @@ export function rotulosDosRodizios(dados, jornadaId, pessoaId, segunda) {
   });
 }
 
-export const usaFolgaPreferida = (pessoa, jornadas) =>
-  pessoa.jornadas.some((per) => !jornadas.find((j) => j.id === per.jornadaId)?.ciclo);
+export const usaFolgaPreferida = (pessoa, jornadas) => pessoa.jornadas.some((per) => {
+  const j = jornadas.find((x) => x.id === per.jornadaId);
+  return !j?.ciclo && j?.tipo !== '12x36';
+});
 
 export const pessoasNaJornada = (equipe, id) =>
   equipe.filter((p) => p.jornadas.some((per) => per.jornadaId === id)).length;
@@ -164,6 +181,7 @@ export function removerTroca(pessoa, indice) {
 export function avisosDaJornada(j, opcoes, config = CONFIG) {
   const { folgasNaSemana, diarioMin, diarioConvencaoMin, semanalMin, semanalDepoisMin, viradaDoLimite, tempoIntegralH } = config.limites;
   const avisos = [], jornadaMin = j.semanalH * 60;
+  if (j.tipo === '12x36') return avisos;
   if (!opcoes.convencao && jornadaMin > (7 - folgasNaSemana) * diarioMin) avisos.push(config.textos.semAcordo);
   if (jornadaMin > semanalDepoisMin) {
     avisos.push(`a partir de ${ddmmaaaa(viradaDoLimite)} a lei permite ${h(semanalDepoisMin)} por semana; nessas semanas a escala dá no máximo ${h(semanalDepoisMin)}`);

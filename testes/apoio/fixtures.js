@@ -46,6 +46,11 @@ export function jornadaDeCiclo(id, ciclo, { inicio = 480, fim = 1020, semanalH =
   return { id, nome: id, tipo: '5x2', semanalH, ciclo, horario: Array.from({ length: 7 }, () => ({ inicio, fim })), horarioPorDia: false };
 }
 
+// Jornada 12x36: plantão de 12 h a partir da entrada, dia sim, dia não.
+export function jornada12x36(id, { entrada = 420, indenizado = false } = {}) {
+  return { id, nome: id, tipo: '12x36', entrada, indenizado };
+}
+
 export function entradas(loja, equipe, opcoes = {}) {
   return { loja, equipe, opcoes: { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false, ...opcoes },
            jornadas: jornadasDe(equipe) };
