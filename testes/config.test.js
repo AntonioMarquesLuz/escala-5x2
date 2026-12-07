@@ -26,7 +26,7 @@ test('textos fixos da spec', () => {
   assert.equal(t.feriado, 'feriado nacional: a escala trata como dia normal; confira a convenção coletiva');
   assert.equal(t.noturnoEmBreve, 'horário noturno chega numa próxima atualização');
   assert.equal(t.noturnoSuspenso, 'horário noturno indisponível nesta versão; seus dados estão guardados');
-  assert.equal(t.desatualizada, 'desatualizada: a loja, a equipe ou as opções mudaram');
+  assert.equal(t.desatualizada, 'desatualizada: a loja, as jornadas, a equipe ou as opções mudaram');
   assert.equal(t.semAcordo, 'sem acordo coletivo, cinco dias de 8 horas dão 40 horas; as 42 horas só cabem com acordo');
   assert.equal(t.virada, 'confira a virada com a escala que sua equipe cumpria antes');
   assert.equal(t.domingoNaSimulacao, 'consideramos uma folga no domingo a cada três semanas para cada pessoa');

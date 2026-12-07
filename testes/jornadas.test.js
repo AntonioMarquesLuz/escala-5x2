@@ -94,6 +94,13 @@ test('troca de jornada: só em segunda, ordenada, mesma data substitui, a primei
   assert.deepEqual(q.jornadas.map((x) => x.desde), [null, '2027-01-04']);
 });
 
+test('aviso da convenção: só na jornada de 40 h exatas e só com a convenção marcada', () => {
+  const aviso = 'com a convenção coletiva marcada no passo Escala, esta jornada vai a 42h por semana (8h24 por dia) até 15/12/2027';
+  assert.deepEqual(avisosDaJornada(j1, { convencao: true }), [aviso]);
+  assert.deepEqual(avisosDaJornada(j1, { convencao: false }), []);
+  assert.deepEqual(avisosDaJornada({ ...j1, semanalH: 30 }, { convencao: true }), []);
+});
+
 test('avisos: 42 h sem convenção e acima do limite depois da virada', () => {
   const depois = 'a partir de 16/12/2027 a lei permite 40h por semana; nessas semanas a escala dá no máximo 40h';
   const j42 = { ...j1, semanalH: 42 };

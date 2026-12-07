@@ -26,7 +26,7 @@ export const CONFIG = {
     feriado: 'feriado nacional: a escala trata como dia normal; confira a convenção coletiva',
     noturnoEmBreve: 'horário noturno chega numa próxima atualização',
     noturnoSuspenso: 'horário noturno indisponível nesta versão; seus dados estão guardados',
-    desatualizada: 'desatualizada: a loja, a equipe ou as opções mudaram',
+    desatualizada: 'desatualizada: a loja, as jornadas, a equipe ou as opções mudaram',
     semAcordo: 'sem acordo coletivo, cinco dias de 8 horas dão 40 horas; as 42 horas só cabem com acordo',
     virada: 'confira a virada com a escala que sua equipe cumpria antes',
     domingoNaSimulacao: 'consideramos uma folga no domingo a cada três semanas para cada pessoa',

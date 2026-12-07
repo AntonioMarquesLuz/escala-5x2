@@ -17,11 +17,12 @@ export const CONVERSORES = {
     return { ...dados, loja: { ...loja, almocoPorDia: false, almocos: almocosIguais(fechaAlmoco, almocoRevezamento) } };
   },
   // Uma jornada 5x2 por carga da equipe: a de 40 h (a padrão) primeiro, as outras em ordem crescente.
+  // Conversor congelado: 40 e a jornada padrão são literais para não depender da CONFIG de hoje.
   2: (dados) => {
-    const padrao = jornadaPadrao();
+    const padrao = { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40 };
     const cargas = [...new Set(dados.equipe.map((p) => p.carga))]
-      .sort((a, b) => (b === padrao.semanalH) - (a === padrao.semanalH) || a - b);
-    const jornadas = cargas.length === 0 ? [padrao] : cargas.map((h, i) => (h === padrao.semanalH
+      .sort((a, b) => (b === 40) - (a === 40) || a - b);
+    const jornadas = cargas.length === 0 ? [padrao] : cargas.map((h, i) => (h === 40
       ? { ...padrao, id: `j${i + 1}` } : { id: `j${i + 1}`, nome: `5x2 (${h}h)`, tipo: '5x2', semanalH: h }));
     const idDa = new Map(cargas.map((h, i) => [h, `j${i + 1}`]));
     const equipe = dados.equipe.map(({ carga, ...p }) => ({ ...p, jornadas: [{ desde: null, jornadaId: idDa.get(carga), rodizio: 0 }] }));
@@ -217,16 +218,18 @@ function assinaturaDoFormato2(dados) {
 }
 const ASSINATURAS = { 1: assinaturaFormato1, 2: assinaturaDoFormato2 };
 
-// O nome da jornada fica fora: renomear não desatualiza.
+// O nome da jornada fica fora: renomear não desatualiza. Só entram as jornadas que algum período cita:
+// incluir, duplicar ou mexer numa jornada que ninguém usa não muda o que o gerador lê.
 export function assinaturaDasEntradas(dados) {
   const { loja, equipe, opcoes, jornadas } = dados;
+  const usadas = new Set(equipe.flatMap((p) => p.jornadas.map((x) => x.jornadaId)));
   return JSON.stringify([
     loja.dias.map((d) => [d.aberto, d.abre, d.fecha, d.pessoas, d.picos.map((p) => [p.inicio, p.fim, p.pessoas])]),
     loja.almocos.map((a) => [a.fechaAlmoco && [a.fechaAlmoco.inicio, a.fechaAlmoco.fim], a.almocoRevezamento]),
     equipe.map((p) => [p.id, p.jornadas.map((x) => [x.desde, x.jornadaId, x.rodizio]), p.folgaPreferida,
       [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
-    jornadas.map((j) => [j.id, j.tipo, j.semanalH]),
+    jornadas.filter((j) => usadas.has(j.id)).map((j) => [j.id, j.tipo, j.semanalH]),
   ]);
 }
 

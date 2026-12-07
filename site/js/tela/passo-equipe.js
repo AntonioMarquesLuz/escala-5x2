@@ -1,4 +1,4 @@
-// Passo 2 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
+// Passo 3 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
 import { mostraCampoDaNoite, novaPessoa, podeAdicionar, removerPessoa, validarPessoa } from '../dados/equipe.js';
 import { removerTroca, trocarJornada } from '../dados/jornadas.js';
 import { LONGOS, segundaEmCurso, somarDias } from '../motor/calendario.js';
@@ -211,7 +211,7 @@ function montarPessoa(ctx, p) {
     campo(`funcao-${id}`, 'Função (opcional)', funcao, 'campo', el('p', { class: 'ajuda' }, 'aparece ao lado do nome na escala; exemplos: Caixa, Vendedor')),
     campo(`jornada-${id}`, 'Jornada', jornada, 'campo', el('p', { class: 'ajuda' }, 'as jornadas ficam no passo 2; para mudar a partir de uma data, use "Incluir troca de jornada"')),
     historicoArea,
-    el('fieldset', { class: 'troca-jornada' },
+    ctx.dados.jornadas.length >= 2 && el('fieldset', { class: 'troca-jornada' },
       el('legend', {}, 'Incluir troca de jornada'),
       campo(`troca-data-${id}`, 'A partir de (uma segunda-feira)', trocaData, 'campo', erroDaTroca),
       campo(`troca-jornada-${id}`, 'Jornada', trocaJornada),

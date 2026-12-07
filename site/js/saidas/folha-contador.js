@@ -4,6 +4,7 @@ import { montarSemana } from '../motor/apresentacao.js';
 import { LONGOS, somarDias } from '../motor/calendario.js';
 import { formatarMinutos as h, hhmm } from '../motor/tempo.js';
 import { jornadaNaSemana } from '../motor/jornadas.js';
+import { cargaEfetivaMin } from '../motor/limites.js';
 import { ASSINATURA } from './folha.js';
 
 const pessoas = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
@@ -49,11 +50,13 @@ function regrasAplicadas(opcoes, config) {
 }
 
 // Uma linha por jornada (na ordem da lista) usada por alguém na escala em alguma das semanas; quem troca no período conta nas duas.
+// O máximo é o efetivo: com a convenção, a de 40 h vai a 42 h nas semanas antes da virada.
 function jornadasEmUso(dados, config) {
-  const na = dados.equipe.filter((p) => !p.foraDaEscala);
+  const na = dados.equipe.filter((p) => !p.foraDaEscala), semanas = Array.from({ length: config.limites.semanas }, (_, s) => s);
   return dados.jornadas.flatMap((j) => {
-    const n = na.filter((p) => Array.from({ length: config.limites.semanas }, (_, s) => jornadaNaSemana(dados, p, s).jornada.id).includes(j.id)).length;
-    return n ? [`${j.nome} (${j.tipo}, até ${h(j.semanalH * 60)} por semana): ${pessoas(n)}`] : [];
+    const cargas = na.map((p) => semanas.filter((s) => jornadaNaSemana(dados, p, s).jornada.id === j.id)
+      .map((s) => cargaEfetivaMin(p, dados, s, config))).filter((c) => c.length);
+    return cargas.length ? [`${j.nome} (${j.tipo}, até ${h(Math.max(...cargas.flat()))} por semana): ${pessoas(cargas.length)}`] : [];
   });
 }
 

@@ -1,4 +1,4 @@
-// Passo 3 do modo completo: gerar a escala, ver e conferir. Cada toque grava na hora; montar() nunca escreve.
+// Passo 4 do modo completo: gerar a escala, ver e conferir. Cada toque grava na hora; montar() nunca escreve.
 import { gerar, situacaoDaEscala } from '../dados/situacao.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';

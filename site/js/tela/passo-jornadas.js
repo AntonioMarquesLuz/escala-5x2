@@ -115,7 +115,7 @@ function montarJornada(ctx, j) {
       const g = guardada();
       const ok = await confirmar({
         titulo: 'Excluir esta jornada?',
-        texto: `${g?.nome || 'Esta jornada'} deixa de existir. Se já existe uma escala, será preciso gerar de novo. Não dá para desfazer.`,
+        texto: `${g?.nome || 'Esta jornada'} deixa de existir. Não dá para desfazer.`,
         acao: 'Excluir', destrutiva: true,
       });
       if (!ok) return;
@@ -156,7 +156,7 @@ export function montar(ctx) {
   return [
     indicadorDePassos(ctx, '#/jornadas'),
     el('h1', {}, 'Jornadas'),
-    el('p', {}, 'Cada jornada diz quantas horas por semana a pessoa pode trabalhar, no máximo. A escala pode dar menos para cobrir a loja, nunca mais.'),
+    el('p', {}, 'Cada jornada diz quantas horas por semana a pessoa pode trabalhar, no máximo. A escala pode dar menos para cobrir a loja, nunca mais. Se a convenção coletiva estiver marcada no passo Escala, o aviso da jornada diz quando o máximo muda.'),
     el('ul', { class: 'equipe' }, jornadas.map((j) => montarJornada(ctx, j))),
     podeIncluirJornada(jornadas, ctx.config) && el('button', {
       id: 'incluir-jornada', type: 'button', class: 'botao-secundario',

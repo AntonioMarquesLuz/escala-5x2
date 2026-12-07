@@ -66,11 +66,14 @@ export function removerTroca(pessoa, indice) {
 }
 
 export function avisosDaJornada(j, opcoes, config = CONFIG) {
-  const { folgasNaSemana, diarioMin, semanalDepoisMin, viradaDoLimite } = config.limites;
-  const avisos = [], semanalMin = j.semanalH * 60;
-  if (!opcoes.convencao && semanalMin > (7 - folgasNaSemana) * diarioMin) avisos.push(config.textos.semAcordo);
-  if (semanalMin > semanalDepoisMin) {
+  const { folgasNaSemana, diarioMin, diarioConvencaoMin, semanalMin, semanalDepoisMin, viradaDoLimite, tempoIntegralH } = config.limites;
+  const avisos = [], jornadaMin = j.semanalH * 60;
+  if (!opcoes.convencao && jornadaMin > (7 - folgasNaSemana) * diarioMin) avisos.push(config.textos.semAcordo);
+  if (jornadaMin > semanalDepoisMin) {
     avisos.push(`a partir de ${ddmmaaaa(viradaDoLimite)} a lei permite ${h(semanalDepoisMin)} por semana; nessas semanas a escala dá no máximo ${h(semanalDepoisMin)}`);
+  }
+  if (opcoes.convencao && j.semanalH === tempoIntegralH) {
+    avisos.push(`com a convenção coletiva marcada no passo Escala, esta jornada vai a ${h(semanalMin)} por semana (${h(diarioConvencaoMin)} por dia) até ${ddmmaaaa(somarDias(viradaDoLimite, -1))}`);
   }
   return avisos;
 }

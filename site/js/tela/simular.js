@@ -106,7 +106,7 @@ export function montar(ctx) {
     el('section', { id: 'resultado' }, el('h2', {}, 'Resultado'), veredito, exemplo),
     el('section', { class: 'destaque' },
       el('h2', {}, 'Monte a escala com a sua equipe'),
-      el('p', {}, 'Com o nome, a carga horária e as folgas de cada pessoa, a ferramenta monta a escala de verdade, para imprimir e mandar para a equipe.'),
+      el('p', {}, 'Com o nome, a jornada e as folgas de cada pessoa, a ferramenta monta a escala de verdade, para imprimir e mandar para a equipe.'),
       el('button', { id: 'montar', type: 'button', class: 'botao-primario', click: () => ctx.ir('#/loja') }, 'Montar a escala da equipe')),
     voltarAoInicio(ctx),
   ];

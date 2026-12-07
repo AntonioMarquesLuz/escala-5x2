@@ -94,6 +94,12 @@ test('folha do contador: uma linha por jornada em uso', () => {
   assert.deepEqual(folhaDoContador(d).jornadas, ['Jornada padrão (5x2, até 40h por semana): 1 pessoa', 'Meio período (5x2, até 37h30 por semana): 2 pessoas']);
   assert.deepEqual(partesDaFolhaDoContador(folhaDoContador(d))[1], { titulo: 'Equipe', linhas: folhaDoContador(d).jornadas, emBranco: 0 });
 });
+test('folha do contador: com a convenção a jornada de 40 h mostra o máximo efetivo (42h antes da virada)', () => {
+  const d = dadosComEscala(); d.opcoes.convencao = true;
+  assert.deepEqual(folhaDoContador(d).jornadas, ['Jornada padrão (5x2, até 42h por semana): 2 pessoas']);
+  d.opcoes.primeiraSemana = '2027-12-20';
+  assert.deepEqual(folhaDoContador(d).jornadas, ['Jornada padrão (5x2, até 40h por semana): 2 pessoas']);
+});
 test('folha do contador: fechamento só num dia vai na linha do dia', () => {
   const d = dadosComEscala(); d.loja.almocos[2].fechaAlmoco = { inicio: 720, fim: 810 };
   const f = folhaDoContador(d);

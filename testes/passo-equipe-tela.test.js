@@ -76,3 +76,14 @@ test('o cabeçalho mostra a jornada que vale nesta semana', () => {
     assert.ok(id('cabecalho-p1').textContent.includes('Meio período'));
   });
 });
+
+test('com uma só jornada o formulário de troca não aparece; com histórico, a tabela continua', () => {
+  const ctx = ctxDe();
+  ctx.dados.jornadas.pop();
+  comTela(ctx, () => { assert.equal(id('incluir-troca-p1'), null); assert.ok(id('jornada-p1')); });
+  ctx.dados.jornadas.push({ id: 'j2', nome: 'Meio período', tipo: '5x2', semanalH: 20 });
+  comTela(ctx, () => { assert.ok(id('incluir-troca-p1')); });
+  ctx.dados.equipe[0].jornadas.push({ desde: '2026-12-28', jornadaId: 'j1', rodizio: 0 });
+  ctx.dados.jornadas.pop();
+  comTela(ctx, () => { assert.equal(id('incluir-troca-p1'), null); assert.ok(id('historico-p1')); });
+});

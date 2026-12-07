@@ -15,6 +15,15 @@ test('mudar as horas da jornada desatualiza; renomear a jornada, a pessoa e a lo
   d.equipe[0].nome = 'Ana Paula'; d.equipe[0].funcao = 'Caixa'; d.loja.nome = 'Outra';
   assert.equal(escalaDesatualizada(d), false);
 });
+test('jornada nova que ninguém usa não desatualiza; mudar a horas de jornada usada, sim', () => {
+  const d = dadosComEscala();
+  d.jornadas.push({ id: 'j9', nome: 'Nova', tipo: '5x2', semanalH: 30 });
+  assert.equal(escalaDesatualizada(d), false);
+  d.jornadas[1].semanalH = 20; assert.equal(escalaDesatualizada(d), false);
+  d.jornadas.pop();
+  assert.equal(escalaDesatualizada(d), false);
+  d.jornadas[0].semanalH = 30; assert.equal(escalaDesatualizada(d), true);
+});
 const MUDANCAS = [
   (d) => { d.loja.dias[0].fecha = 1140; }, (d) => { d.loja.dias[0].pessoas = 2; },
   (d) => { d.loja.dias[0].picos = [{ inicio: 660, fim: 900, pessoas: 2 }]; },
