@@ -87,9 +87,9 @@ export function voltarAoInicio(ctx, antes = () => true) {
   return el('a', { href: '#/', click: (e) => { e.preventDefault(); if (antes()) ctx.ir('#/'); } }, 'Voltar ao início');
 }
 
-const PASSOS = [['ir-loja', '#/loja', '1. Loja'], ['ir-equipe', '#/equipe', '2. Equipe'], ['ir-escala', '#/escala', '3. Escala']];
+const PASSOS = [['ir-loja', '#/loja', '1. Loja'], ['ir-jornadas', '#/jornadas', '2. Jornadas'], ['ir-equipe', '#/equipe', '3. Equipe'], ['ir-escala', '#/escala', '4. Escala']];
 
-/** Os três passos do modo completo: deixam ir a qualquer um sem perder dado. `antes` pode segurar a saída (false). */
+/** Os quatro passos do modo completo: deixam ir a qualquer um sem perder dado. `antes` pode segurar a saída (false). */
 export function indicadorDePassos(ctx, atual, antes = () => true) {
   return el('nav', { class: 'indicador-passos', 'aria-label': 'Passos' },
     el('ol', {}, PASSOS.map(([id, rota, texto]) => el('li', {},

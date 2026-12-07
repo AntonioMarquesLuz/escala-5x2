@@ -113,7 +113,7 @@ export function montar(ctx) {
       }),
       mensagem),
     el('div', { class: 'acoes' },
-      el('button', { id: 'continuar', type: 'button', class: 'botao-primario', click: () => ctx.ir('#/equipe') }, 'Continuar para a equipe')),
+      el('button', { id: 'continuar', type: 'button', class: 'botao-primario', click: () => ctx.ir('#/jornadas') }, 'Continuar para as jornadas')),
     voltarAoInicio(ctx),
   ];
 }

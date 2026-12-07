@@ -12,6 +12,7 @@ import { decidirEntrada, montarEntrada } from './tela/acesso.js';
 import * as inicio from './tela/inicio.js';
 import * as simular from './tela/simular.js';
 import * as passoLoja from './tela/passo-loja.js';
+import * as passoJornadas from './tela/passo-jornadas.js';
 import * as passoEquipe from './tela/passo-equipe.js';
 import * as passoEscala from './tela/passo-escala.js';
 
@@ -94,6 +95,7 @@ const TELAS = {
   '#/': inicio.montar,
   '#/simular': simular.montar,
   '#/loja': passoLoja.montar,
+  '#/jornadas': passoJornadas.montar,
   '#/equipe': passoEquipe.montar,
   '#/escala': passoEscala.montar,
 };

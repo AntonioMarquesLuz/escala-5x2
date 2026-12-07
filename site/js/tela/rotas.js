@@ -1,8 +1,8 @@
 // As rotas e o lugar onde a pessoa volta ao abrir de novo. Puro: sem DOM.
 import { CONFIG } from '../config.js';
 
-export const ROTAS = ['#/', '#/simular', '#/loja', '#/equipe', '#/escala'];
-export const DO_MODO_COMPLETO = ['#/loja', '#/equipe', '#/escala'];
+export const ROTAS = ['#/', '#/simular', '#/loja', '#/jornadas', '#/equipe', '#/escala'];
+export const DO_MODO_COMPLETO = ['#/loja', '#/jornadas', '#/equipe', '#/escala'];
 
 const inteiroEntre = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
 
