@@ -4,9 +4,12 @@ import { conferir } from '../motor/conferencia.js';
 import { gerarEscala } from '../motor/gerador/index.js';
 import { segundaEmCurso, segundaPadrao } from '../motor/calendario.js';
 import { assinaturaDasEntradas, escalaDesatualizada } from './formato.js';
+import { validarJornada } from './jornadas.js';
 import { lojaTemNoturno, validarLoja } from './loja.js';
 
 const entradasDe = ({ loja, equipe, opcoes, jornadas }) => ({ loja, equipe, opcoes, jornadas });
+
+const erroDoAlmocoDe = (j, config) => validarJornada(j, config).some((e) => e.startsWith('almoco'));
 
 export function situacaoDaEscala(dados, hoje, config = CONFIG) {
   const suspenso = !config.noturno && lojaTemNoturno(dados.loja, config);
@@ -17,6 +20,7 @@ export function situacaoDaEscala(dados, hoje, config = CONFIG) {
   const bloqueios = [achados.some((a) => a.nivel === 'erro') && 'erro', desatualizada && 'desatualizada', suspenso && 'noturno-suspenso'].filter(Boolean);
   const porQueNao = suspenso ? 'noturno-suspenso'
     : validarLoja(dados.loja, config).length > 0 ? 'loja-invalida'
+      : dados.jornadas.some((j) => erroDoAlmocoDe(j, config)) ? 'almoco-fixo-invalido'
       : dados.equipe.every((p) => p.foraDaEscala) ? 'equipe-vazia' : null;
   return {
     podeGerar: porQueNao === null, porQueNao, temEscala, desatualizada,

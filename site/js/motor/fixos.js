@@ -42,7 +42,7 @@ export function turnoDoHorario(loja, diaSemana, { inicio, fim, almoco }, config 
   const { fechaAlmoco: f, almocoRevezamento: duracao } = loja.almocos[diaSemana];
   const { gradeMin, seguidasMaxMin } = config.limites;
   let intervalo = null;
-  if (almoco) intervalo = { inicio: almoco.inicio, fim: almoco.fim };
+  if (almoco && inicio < almoco.inicio && almoco.inicio < almoco.fim && almoco.fim < fim) intervalo = { inicio: almoco.inicio, fim: almoco.fim };
   else if (f && inicio < f.inicio && fim > f.fim) intervalo = { inicio: f.inicio, fim: f.fim };
   else if (fim - inicio > seguidasMaxMin) {
     const antes = Math.floor((fim - inicio - duracao) / 2 / gradeMin) * gradeMin;

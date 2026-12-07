@@ -184,3 +184,14 @@ test('um ajuste que cria erro marca a pessoa e o dia, e o aviso diz qual é o er
   assert.equal(marcasDeErro(depois, (Math.floor(t.dia / 7) + 1) % 4).celulas.has(`${t.pessoaId}-${t.dia % 7}`), false);
   assert.match(textoDosErrosNovos(novos, d), /^Ajuste salvo, mas a escala passou a ter (um erro|\d+ erros): /);
 });
+
+test('almoço fixo fora do turno não gera, e volta a gerar quando corrigido', () => {
+  const d = dadosComEscala();
+  Object.assign(d.jornadas[0], { ciclo: [[5, 6]], horario: Array.from({ length: 7 }, () => ({ inicio: 480, fim: 1020, almoco: { inicio: 720, fim: 780 } })) });
+  assert.equal(situacaoDaEscala(d, dia14).podeGerar, true);
+  d.jornadas[0].horario[3].inicio = 800;
+  const s = situacaoDaEscala(d, dia14);
+  assert.equal(s.porQueNao, 'almoco-fixo-invalido'); assert.equal(s.podeGerar, false);
+  d.jornadas[0].horario[3].inicio = 480;
+  assert.equal(situacaoDaEscala(d, dia14).podeGerar, true);
+});

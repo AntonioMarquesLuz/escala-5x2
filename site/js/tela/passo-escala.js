@@ -1,4 +1,5 @@
 // Passo 4 do modo completo: gerar a escala, ver e conferir. Cada toque grava na hora; montar() nunca escreve.
+import { validarJornada } from '../dados/jornadas.js';
 import { gerar, situacaoDaEscala } from '../dados/situacao.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { periodoDaSemana, segundaEmCurso, somarDias } from '../motor/calendario.js';
@@ -26,6 +27,10 @@ function avisoDoPorQueNao(ctx, porQueNao) {
   }
   if (porQueNao === 'loja-invalida') {
     return alerta([`Antes de gerar, corrija o horário da loja: ${textoDosErrosDaLoja(ctx.dados.loja, ctx.config)}. `, ligacao(ctx, 'ir-para-loja', '#/loja', 'Abrir o passo Loja')], 'erro');
+  }
+  if (porQueNao === 'almoco-fixo-invalido') {
+    const j = ctx.dados.jornadas.find((x) => validarJornada(x, ctx.config).some((e) => e.startsWith('almoco')));
+    return alerta([`Antes de gerar, corrija o almoço fixo da jornada ${j.nome}. `, ligacao(ctx, 'ir-para-jornadas', '#/jornadas', 'Abrir o passo Jornadas')], 'erro');
   }
   return alerta(['Cadastre pelo menos uma pessoa para gerar a escala. Quem está marcado como “fora desta escala” não conta. ',
     ligacao(ctx, 'ir-para-equipe', '#/equipe', 'Abrir o passo Equipe')], 'aviso');

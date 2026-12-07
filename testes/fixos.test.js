@@ -53,6 +53,13 @@ test('turno do horário: almoço fixo vence o da loja; sem ele, igual a antes', 
   assert.deepEqual(turnoDoHorario(L, 0, { inicio: 480, fim: 1020, almoco: null }), turnoDoHorario(L, 0, { inicio: 480, fim: 1020 }));
 });
 
+test('turno do horário: almoço fixo fora do turno é ignorado', () => {
+  const L = lojaTodosOsDias('08:00', '18:00');
+  for (const almoco of [{ inicio: 420, fim: 480 }, { inicio: 960, fim: 1080 }, { inicio: 780, fim: 720 }]) {
+    assert.deepEqual(turnoDoHorario(L, 0, { inicio: 480, fim: 1020, almoco }), turnoDoHorario(L, 0, { inicio: 480, fim: 1020 }));
+  }
+});
+
 test('turnos prontos: os dias do ciclo, com o horário e o almoço', () => {
   const e = comCiclo(lojaTodosOsDias('08:00', '18:00'), [[5, 6], [2, 6]], { p1: 0, p2: 1 });
   const prontos = turnosProntos(e);
