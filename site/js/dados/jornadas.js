@@ -1,7 +1,8 @@
 // Regras e edição das jornadas. Puro: só mexe no que recebe.
 import { CONFIG } from '../config.js';
-import { ehSegunda, segundaEmCurso, somarDias } from '../motor/calendario.js';
-import { formatarMinutos as h } from '../motor/tempo.js';
+import { LONGOS, ehSegunda, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { turnoDoHorario } from '../motor/fixos.js';
+import { formatarMinutos as h, medirTurno } from '../motor/tempo.js';
 
 const ddmmaaaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const numeroDe = (id) => Number(id.slice(1));
@@ -76,6 +77,27 @@ export const comDomingo = (ciclo, marcado) => ciclo.map((s) => {
   if (!marcado) return s.filter((x) => x !== 6);
   return s.includes(6) ? [...s] : [...s.slice(0, 1), 6];
 });
+
+// Sétimos de trabalho de cada semana do ciclo; [] sem ciclo ou sem horário.
+export function horasDoCiclo(j, loja, config = CONFIG) {
+  if (!j.ciclo || !j.horario) return [];
+  return j.ciclo.map((folgas) => loja.dias.reduce((soma, dia, wd) =>
+    (dia.aberto && !folgas.includes(wd) ? soma + medirTurno(turnoDoHorario(loja, wd, j.horario[wd], config), config).setimos : soma), 0));
+}
+
+const listaDeDias = (dias) => dias.map((wd) => LONGOS[wd]).reduce((t, nome, i, l) => (i === 0 ? nome : `${t}${i === l.length - 1 ? ' e ' : ', '}${nome}`), '');
+
+export function avisosDoCiclo(j, loja, config = CONFIG) {
+  if (!j.ciclo || !j.horario) return [];
+  const trabalhado = (wd) => j.ciclo.some((folgas) => !folgas.includes(wd));
+  const dias = [0, 1, 2, 3, 4, 5, 6].filter(trabalhado);
+  const fechados = dias.filter((wd) => !loja.dias[wd].aberto);
+  const fora = dias.filter((wd) => loja.dias[wd].aberto && (j.horario[wd].inicio < loja.dias[wd].abre || j.horario[wd].fim > loja.dias[wd].fecha));
+  return [
+    fechados.length > 0 && `o ciclo manda trabalhar em dia em que a loja fecha (${listaDeDias(fechados)}); nesse dia a pessoa fica sem turno`,
+    fora.length > 0 && `horário fixo fora do horário da loja (${listaDeDias(fora)}); o turno entra como está`,
+  ].filter(Boolean);
+}
 
 export const rodizios = (j) => (j.ciclo ? j.ciclo.length : 1);
 

@@ -2,12 +2,15 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
 import { instalarDom } from './apoio/dom-minimo.js';
+import { CONFIG } from '../site/js/config.js';
+import { horarioPadrao } from '../site/js/dados/jornadas.js';
 import { montar } from '../site/js/tela/passo-jornadas.js';
 
 let desinstalar, ctx;
 const $ = (id) => document.getElementById(id);
 const montarDe = (c) => document.body.replaceChildren(...montar(c));
 const clicar = (id) => $(id).dispatch('click');
+const marcar = (id, v) => { $(id).checked = v; $(id).dispatch('change'); };
 const digitar = (id, v) => { $(id).value = v; $(id).dispatch('change'); };
 
 beforeEach(() => {
@@ -66,4 +69,100 @@ test('quatro passos, Jornadas em segundo', () => {
   const links = document.body.querySelectorAll('nav.indicador-passos a');
   assert.deepEqual(links.map((a) => a.textContent), ['1. Loja', '2. Jornadas', '3. Equipe', '4. Escala']);
   assert.equal(links[1].getAttribute('aria-current'), 'step');
+});
+
+const comCicloGravado = (ciclo = [[5, 6]]) => {
+  Object.assign(ctx.dados.jornadas[0], { ciclo, horario: horarioPadrao() });
+  ctx.dados.loja.inicioDoCiclo = '2026-12-14';
+  montarDe(ctx);
+};
+
+test('Ciclo fixo grava ciclo, horário padrão e o início do ciclo', () => {
+  digitar('jornada-folgas-j1', 'ciclo');
+  const j = ctx.dados.jornadas[0];
+  assert.deepEqual(j.ciclo, [[5, 6]]);
+  assert.deepEqual(j.horario, horarioPadrao());
+  assert.equal(ctx.dados.loja.inicioDoCiclo, '2026-12-14');
+  montarDe(ctx);
+  assert.equal($('inicio-do-ciclo').value, '2026-12-14');
+  assert.equal($('jornada-efetiva-j1').textContent, 'Jornada efetiva: semana 1 do ciclo, 40h');
+});
+
+test('grade: a 3ª folga é recusada e a semana incompleta não grava', () => {
+  comCicloGravado();
+  marcar('folga-j1-0-2', true);
+  assert.equal($('folga-j1-0-2').checked, false);
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[5, 6]]);
+  assert.match($('ciclo-j1-msg').textContent, /exatamente 2 folgas/);
+  marcar('folga-j1-0-5', false);
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[5, 6]]);
+  assert.match($('ciclo-j1-msg').textContent, /semana 1/);
+  marcar('folga-j1-0-2', true);
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[2, 6]]);
+  assert.equal($('ciclo-j1-msg').textContent, '');
+});
+
+test('semanas no ciclo e folga fixa aos domingos', () => {
+  comCicloGravado();
+  digitar('jornada-semanas-j1', '3');
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[5, 6], [5, 6], [5, 6]]);
+  assert.ok($('folga-j1-2-6'));
+  comCicloGravado([[2, 3]]);
+  marcar('jornada-domingo-j1', true);
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[2, 6]]);
+  marcar('jornada-domingo-j1', false);
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[2, 6]]);
+  assert.equal($('folga-j1-0-6').checked, false);
+});
+
+test('horário: mesmo todos os dias e cada dia separado', () => {
+  comCicloGravado();
+  digitar('jornada-entrada-j1', '09:00');
+  assert.deepEqual(ctx.dados.jornadas[0].horario.map((h) => h.inicio), Array(7).fill(540));
+  marcar('jornada-mesmo-horario-j1', false);
+  assert.equal(ctx.dados.jornadas[0].horarioPorDia, true);
+  assert.ok($('jornada-saida-j1-5'));
+  digitar('jornada-saida-j1-5', '13:00');
+  assert.equal(ctx.dados.jornadas[0].horario[5].fim, 780);
+  assert.equal(ctx.dados.jornadas[0].horario[4].fim, 1020);
+  digitar('jornada-saida-j1-5', '07:00');
+  assert.equal(ctx.dados.jornadas[0].horario[5].fim, 420 + 1440);
+  marcar('jornada-mesmo-horario-j1', true);
+  assert.deepEqual(ctx.dados.jornadas[0].horario[5], ctx.dados.jornadas[0].horario[0]);
+});
+
+test('horário fora de minimo..maximo sem o noturno volta ao guardado', () => {
+  ctx.config = CONFIG;
+  comCicloGravado();
+  digitar('jornada-entrada-j1', '03:00');
+  assert.equal(ctx.dados.jornadas[0].horario[0].inicio, 480);
+  assert.equal($('jornada-entrada-j1').value, '08:00');
+  assert.equal($('jornada-horario-j1-msg').textContent, CONFIG.textos.noturnoEmBreve);
+});
+
+test('avisos do ciclo na jornada', () => {
+  comCicloGravado([[0, 1]]);
+  const t = $('avisos-jornada-j1').textContent;
+  assert.match(t, /loja fecha \(Domingo\)/);
+  assert.match(t, /fora do horário da loja \(Sábado\)/);
+});
+
+test('início do ciclo só numa segunda-feira', () => {
+  comCicloGravado();
+  digitar('inicio-do-ciclo', '2026-12-15');
+  assert.equal($('inicio-do-ciclo').value, '2026-12-14');
+  assert.equal($('inicio-do-ciclo-erro').textContent, 'escolha uma segunda-feira');
+  digitar('inicio-do-ciclo', '2026-12-21');
+  assert.equal(ctx.dados.loja.inicioDoCiclo, '2026-12-21');
+  assert.equal($('inicio-do-ciclo-erro').textContent, '');
+});
+
+test('"O gerador escolhe" tira ciclo e horário', () => {
+  comCicloGravado();
+  digitar('jornada-folgas-j1', 'gerador');
+  assert.equal(ctx.dados.jornadas[0].ciclo, null);
+  assert.equal(ctx.dados.jornadas[0].horario, null);
+  montarDe(ctx);
+  assert.equal($('jornada-semanas-j1'), null);
+  assert.equal($('inicio-do-ciclo'), null);
 });

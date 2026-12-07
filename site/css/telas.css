@@ -137,6 +137,13 @@ details.faltas > ul > li, .cartao-dia details.faltas > ul > li { margin: 0; padd
 .historico th:nth-child(1), .historico th:nth-child(2) { width: 6.5em; }
 .historico th:last-child { width: 5.5em; }
 .historico .botao-secundario { padding: 0 var(--espaco-2); font-size: var(--texto-pequeno); white-space: nowrap; overflow-wrap: normal; }
+/* grade do ciclo: 8 colunas cabem em 375 px; a primeira é o nome da semana */
+.grade-ciclo { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); }
+.grade-ciclo th, .grade-ciclo td { padding: 0; text-align: center; vertical-align: middle; font-weight: normal; }
+.grade-ciclo th:first-child { width: 4.5em; text-align: left; }
+.grade-ciclo td { height: var(--alvo-toque-min); }
+.grade-ciclo input { width: var(--tamanho-caixa-marcar); height: var(--tamanho-caixa-marcar); margin: 0; accent-color: var(--cor-primario-fundo); }
+.ciclo-folgas, .horario-fixo { margin: 0 0 var(--espaco-3); }
 .dias-nao-pode, .troca-jornada { min-width: 0; margin: 0 0 var(--espaco-4); padding: 0; border: 0; }
 .dias-nao-pode legend, .troca-jornada legend { padding: 0; font-size: var(--texto-pequeno); }
 .dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--espaco-2) var(--espaco-3); }

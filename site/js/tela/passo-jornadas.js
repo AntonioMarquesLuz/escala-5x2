@@ -1,7 +1,14 @@
 // Passo 2 do modo completo: as jornadas. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
-import { avisosDaJornada, duplicarJornada, excluirJornada, lerHoras, novaJornada, pessoasNaJornada, podeExcluirJornada, podeIncluirJornada, regrasDaJornada, validarJornada } from '../dados/jornadas.js';
+import {
+  alternarFolga, avisosDaJornada, avisosDoCiclo, comCiclo, comDomingo, duplicarJornada, excluirJornada, horasDoCiclo, lerHoras, mudarSemanasDoCiclo,
+  novaJornada, pessoasNaJornada, podeExcluirJornada, podeIncluirJornada, regrasDaJornada, semCiclo, usaInicioDoCiclo, validarJornada,
+} from '../dados/jornadas.js';
+import { opcoesDoHorario } from '../dados/loja.js';
+import { CURTOS, LONGOS, ehSegunda } from '../motor/calendario.js';
+import { formatarTrabalho, hhmm } from '../motor/tempo.js';
 import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
-import { campo, marcarErro } from './horario.js';
+import { campo, campoHora, lerHora, marcar, marcarErro } from './horario.js';
+import { textoDoArredondamento } from './mensagens.js';
 
 // Jornadas com os campos abertos; vale enquanto a página estiver aberta.
 const abertas = new Set();
@@ -78,7 +85,7 @@ function montarJornada(ctx, j) {
     avisos.replaceChildren(
       el('h3', {}, 'Avisos legais'),
       el('ul', {},
-        avisosDaJornada(g, ctx.dados.opcoes, ctx.config).map((a) => el('li', { class: 'aviso-destaque' }, a)),
+        [...avisosDaJornada(g, ctx.dados.opcoes, ctx.config), ...avisosDoCiclo(g, ctx.dados.loja, ctx.config)].map((a) => el('li', { class: 'aviso-destaque' }, a)),
         regrasDaJornada(g, ctx.config).map((r) => el('li', {}, r))));
   };
   desenharAvisos();
@@ -103,6 +110,150 @@ function montarJornada(ctx, j) {
       desenharAvisos();
     },
   });
+
+  // Ciclo de folgas e horário fixo
+  const efetiva = el('p', { id: `jornada-efetiva-${id}`, class: 'ajuda' });
+  const atualizarCiclo = () => {
+    const g = guardada();
+    if (!g?.ciclo) return;
+    efetiva.textContent = `Jornada efetiva: ${horasDoCiclo(g, ctx.dados.loja, ctx.config).map((x, s) => `semana ${s + 1} do ciclo, ${formatarTrabalho(x)}`).join('; ')}`;
+    desenharAvisos();
+  };
+
+  // A grade edita uma cópia: só grava quando toda semana tem as suas folgas.
+  function blocoDoCiclo() {
+    const { folgasNaSemana, cicloMaxSemanas } = ctx.config.limites;
+    let copia = structuredClone(j.ciclo);
+    const caixas = new Map();
+    const msg = el('p', { id: `ciclo-${id}-msg`, class: 'erro', role: 'status' });
+    const corpo = el('tbody');
+    const domingo = marcar(`jornada-domingo-${id}`, 'Folga fixa aos domingos', copia.every((x) => x.includes(6)), (m) => aplicar(comDomingo(copia, m)));
+    const caixaDoDomingo = domingo.querySelector('input');
+    const semanas = el('select', { id: `jornada-semanas-${id}`, change: () => aplicar(mudarSemanasDoCiclo(copia, Number(semanas.value), ctx.config), true) },
+      Array.from({ length: cicloMaxSemanas }, (_, i) => el('option', { value: String(i + 1) }, String(i + 1))));
+    semanas.value = String(copia.length);
+
+    const sincronizar = () => {
+      for (const [chave, caixa] of caixas) { const [s, d] = chave.split('-').map(Number); caixa.checked = Boolean(copia[s]?.includes(d)); }
+      caixaDoDomingo.checked = copia.every((x) => x.includes(6));
+    };
+    const linhas = () => {
+      caixas.clear();
+      corpo.replaceChildren(...copia.map((semana, s) => el('tr', {},
+        el('th', { scope: 'row' }, `Semana ${s + 1}`),
+        ...CURTOS.map((_, d) => {
+          const caixa = el('input', {
+            id: `folga-${id}-${s}-${d}`, type: 'checkbox', checked: semana.includes(d), 'aria-label': `Semana ${s + 1}, ${LONGOS[d]}: folga`,
+            change: () => {
+              const nova = alternarFolga(copia, s, d, ctx.config);
+              if (!nova) {
+                caixa.checked = false;
+                msg.textContent = `cada semana tem exatamente ${folgasNaSemana} folgas: desmarque uma antes de marcar outra`;
+                return;
+              }
+              aplicar(nova);
+            },
+          });
+          caixas.set(`${s}-${d}`, caixa);
+          return el('td', {}, caixa);
+        }))));
+    };
+    function aplicar(nova, refazerLinhas = false) {
+      copia = nova;
+      if (refazerLinhas) linhas();
+      sincronizar();
+      const incompleta = copia.findIndex((x) => x.length !== folgasNaSemana);
+      if (incompleta >= 0) { msg.textContent = `falta marcar a ${copia[incompleta].length + 1}ª folga na semana ${incompleta + 1}`; return; }
+      if (!alterar((q) => { q.ciclo = structuredClone(copia); })) return;
+      msg.textContent = '';
+      atualizarCiclo();
+    }
+    linhas();
+    return el('div', { class: 'ciclo-folgas' },
+      campo(`jornada-semanas-${id}`, 'Semanas no ciclo', semanas),
+      domingo,
+      el('table', { class: 'grade-ciclo' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'Folgas'), CURTOS.map((c) => el('th', {}, c)))),
+        corpo),
+      msg);
+  }
+
+  // Horário fixo: o mesmo nos 7 dias ou um por dia; o almoço é o da loja.
+  function blocoDoHorario() {
+    const { depoisDaMeiaNoite, minimo, maximo } = opcoesDoHorario(ctx.config);
+    const { gradeMin } = ctx.config.limites;
+    const raiz = el('div', { class: 'horario-fixo' });
+    const msg = el('p', { id: `jornada-horario-${id}-msg`, class: 'erro', role: 'alert' });
+    const refs = [];
+    const sincronizar = () => {
+      const g = guardada();
+      if (!g?.horario) return;
+      for (const { input, dia, parte } of refs) { const v = hhmm(g.horario[dia][parte]); if (input.value !== v) input.value = v; }
+    };
+    function mudar(dias, parte, input, terminou) {
+      const g = guardada();
+      if (!g?.horario) return;
+      const antigo = g.horario[dias[0]][parte];
+      const r = lerHora(input, antigo, terminou, ctx.config);
+      if (!r) return;
+      if (!depoisDaMeiaNoite && (r.valor < minimo || r.valor > maximo)) {
+        if (!terminou) return;
+        input.value = hhmm(antigo);
+        msg.textContent = ctx.config.textos.noturnoEmBreve;
+        return;
+      }
+      const v = parte === 'inicio' ? Math.min(r.valor, 1440 - gradeMin) : r.valor;
+      const nova = alterar((q) => {
+        for (const i of dias) {
+          const h = q.horario[i];
+          h[parte] = v;
+          const f = h.fim % 1440;
+          h.fim = f <= h.inicio ? f + 1440 : f; // saída até a entrada: já é do dia seguinte
+        }
+      });
+      if (!nova) return;
+      msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
+      sincronizar();
+      atualizarCiclo();
+    }
+    const hora = (dias, parte, idDoCampo, rotulo) => {
+      const no = campoHora(idDoCampo, rotulo, guardada().horario[dias[0]][parte], (input, terminou) => mudar(dias, parte, input, terminou));
+      refs.push({ input: no.querySelector('input'), dia: dias[0], parte });
+      return no;
+    };
+    function desenhar() {
+      const mesmo = !guardada().horarioPorDia, todos = [0, 1, 2, 3, 4, 5, 6];
+      refs.length = 0;
+      raiz.replaceChildren(
+        el('p', { class: 'ajuda' }, 'Horário fixo: a pessoa entra e sai nestas horas; o almoço é o da loja em cada dia'),
+        marcar(`jornada-mesmo-horario-${id}`, 'Mesmo horário todos os dias', mesmo, (liga) => {
+          alterar((q) => {
+            q.horarioPorDia = !liga;
+            if (liga) q.horario = q.horario.map(() => ({ ...q.horario[0] }));
+          });
+          desenhar();
+          document.getElementById(`jornada-mesmo-horario-${id}`)?.focus({ preventScroll: true });
+          atualizarCiclo();
+        }),
+        ...(mesmo
+          ? [el('div', { class: 'horas' }, hora(todos, 'inicio', `jornada-entrada-${id}`, 'Entra às'), hora(todos, 'fim', `jornada-saida-${id}`, 'Sai às'))]
+          : LONGOS.map((nome, d) => el('fieldset', { class: 'dia-horario' },
+            el('legend', {}, nome),
+            el('div', { class: 'horas' }, hora([d], 'inicio', `jornada-entrada-${id}-${d}`, 'Entra às'), hora([d], 'fim', `jornada-saida-${id}-${d}`, 'Sai às'))))),
+        msg);
+    }
+    desenhar();
+    return raiz;
+  }
+
+  const folgas = el('select', {
+    id: `jornada-folgas-${id}`,
+    change: () => ctx.mudar((d) => {
+      if (folgas.value === 'ciclo') comCiclo(d, id, ctx.hoje()); else semCiclo(d, id);
+      d.equipeAlteradaEm = ctx.hoje().toISOString();
+    }),
+  }, el('option', { value: 'gerador' }, 'O gerador escolhe'), el('option', { value: 'ciclo' }, 'Ciclo fixo'));
+  folgas.value = j.ciclo ? 'ciclo' : 'gerador';
 
   // Excluir
   const emUso = pessoasNaJornada(ctx.dados.equipe, id);
@@ -143,12 +294,37 @@ function montarJornada(ctx, j) {
     campo(`jornada-nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
     el('p', { class: 'ajuda' }, `Tipo: ${j.tipo}`),
     campo(`jornada-horas-${id}`, 'Horas por semana (no máximo)', horas, 'campo', erroDasHoras),
+    campo(`jornada-folgas-${id}`, 'Folgas', folgas),
+    j.ciclo && blocoDoCiclo(),
+    j.ciclo && blocoDoHorario(),
+    j.ciclo && efetiva,
     avisos,
     duplicar,
     excluir,
     ajudaExcluir);
 
+  atualizarCiclo();
   return el('li', { class: 'pessoa jornada' }, cabecalho, campos);
+}
+
+function inicioDoCiclo(ctx) {
+  const erro = el('p', { id: 'inicio-do-ciclo-erro', class: 'erro', role: 'alert' });
+  const entrada = el('input', {
+    id: 'inicio-do-ciclo', type: 'date', value: ctx.dados.loja.inicioDoCiclo ?? '',
+    change: () => {
+      if (!ehSegunda(entrada.value)) {
+        entrada.value = ctx.dados.loja.inicioDoCiclo ?? '';
+        erro.textContent = 'escolha uma segunda-feira';
+        marcarErro(entrada, true, erro.id);
+        return;
+      }
+      if (!ctx.mudar((d) => { d.loja.inicioDoCiclo = entrada.value; d.equipeAlteradaEm = ctx.hoje().toISOString(); }, { redesenhar: false })) return;
+      erro.textContent = '';
+      marcarErro(entrada, false, erro.id);
+    },
+  });
+  return campo('inicio-do-ciclo', 'Início do ciclo (segunda-feira)', entrada, 'campo',
+    el('p', { class: 'ajuda' }, 'Nesta semana o rodízio A está na semana 1 do ciclo, o B na semana 2, e assim por diante. Mantenha a mesma data de um mês para o outro.'), erro);
 }
 
 export function montar(ctx) {
@@ -157,6 +333,7 @@ export function montar(ctx) {
     indicadorDePassos(ctx, '#/jornadas'),
     el('h1', {}, 'Jornadas'),
     el('p', {}, 'Cada jornada diz quantas horas por semana a pessoa pode trabalhar, no máximo. A escala pode dar menos para cobrir a loja, nunca mais. Se a convenção coletiva estiver marcada no passo Escala, o aviso da jornada diz quando o máximo muda.'),
+    usaInicioDoCiclo(jornadas) && inicioDoCiclo(ctx),
     el('ul', { class: 'equipe' }, jornadas.map((j) => montarJornada(ctx, j))),
     podeIncluirJornada(jornadas, ctx.config) && el('button', {
       id: 'incluir-jornada', type: 'button', class: 'botao-secundario',

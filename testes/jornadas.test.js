@@ -1,11 +1,11 @@
-import { dadosComEscala } from './apoio/fixtures.js';
+import { dadosComEscala, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
 import { diasEntre, ehSegunda } from '../site/js/motor/calendario.js';
 import { jornadaNaSemana, periodoEm, segundaDaSemana } from '../site/js/motor/jornadas.js';
 import {
-  alternarFolga, avisosDaJornada, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, jornadaPadrao,
+  alternarFolga, avisosDaJornada, avisosDoCiclo, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, horasDoCiclo, jornadaPadrao,
   lerHoras, letraDoRodizio, mudarSemanasDoCiclo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
   regrasDaJornada, removerTroca, rodizioSugerido, rodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
 } from '../site/js/dados/jornadas.js';
@@ -194,4 +194,16 @@ test('troca de jornada leva o rodízio; folga preferida só com algum período s
   assert.equal(q.jornadas[1].rodizio, 1);
   assert.equal(usaFolgaPreferida(q, [j1, j9]), true);
   assert.equal(usaFolgaPreferida({ jornadas: [per(null, 'j9')] }, [j1, j9]), false);
+});
+
+test('horas e avisos do ciclo', () => {
+  const j = { ...jornadaPadrao(), ciclo: [[0, 1]], horario: horarioPadrao() };
+  const loja = lojaDoAtalho('loja');
+  assert.deepEqual(horasDoCiclo(j, loja), [32 * 60 * 7]);
+  assert.deepEqual(avisosDoCiclo(j, loja), [
+    'o ciclo manda trabalhar em dia em que a loja fecha (Domingo); nesse dia a pessoa fica sem turno',
+    'horário fixo fora do horário da loja (Sábado); o turno entra como está']);
+  assert.deepEqual(avisosDoCiclo(j, lojaTodosOsDias('08:00', '18:00')), []);
+  assert.deepEqual(horasDoCiclo(jornadaPadrao(), loja), []);
+  assert.deepEqual(avisosDoCiclo(jornadaPadrao(), loja), []);
 });
