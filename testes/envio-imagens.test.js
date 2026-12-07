@@ -2,7 +2,9 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { dadosComEscala, pessoa } from './apoio/fixtures.js';
 import { canvasFalso, conferirRodape, desenharNoFalso } from './apoio/canvas-falso.js';
-import { larguraAproximada } from '../site/js/saidas/folha.js';
+import { ALTURA, MARGEM, RODAPE, larguraAproximada } from '../site/js/saidas/folha.js';
+import { comoRascunho, folhasDaConferencia } from '../site/js/saidas/folha-contador.js';
+import { desenharFolhaDoContador } from '../site/js/saidas/imagem-escala.js';
 import { envioDaEscala, itensDoEnvio, prepararEnvio } from '../site/js/saidas/envio-imagens.js';
 
 // 15% mais larga que a aproximada, como as maiúsculas em negrito da Sora no canvas.
@@ -171,4 +173,47 @@ test('pedido antes da hora, o envio que espera começa já', async () => {
   assert.equal(canvases.length, 0, 'sem pedido, espera');
   assert.equal(await envio.compartilhar(), 'compartilhada');
   assert.equal(partilhas[0].files.length, 5);
+});
+
+const MARCA = 'RASCUNHO — sem valor legal';
+const umErro = { erros: ['Semana 1, segunda 14/12, p1: x'], avisos: [] };
+
+test('rascunho: contador, conferência e as quatro semanas, todos marcados', () => {
+  const itens = itensDoEnvio(dadosComEscala(), { comContador: false, rascunho: umErro });
+  assert.deepEqual(itens.map((i) => i.arquivo), ['rascunho-folha-contador.png', 'rascunho-conferencia-1.png',
+    'rascunho-escala-semana-1.png', 'rascunho-escala-semana-2.png', 'rascunho-escala-semana-3.png', 'rascunho-escala-semana-4.png']);
+  for (const { folha } of itens) {
+    assert.ok(folha.titulo.startsWith(`${MARCA} · `), folha.titulo);
+    assert.equal(folha.rodape.aviso, MARCA);
+  }
+});
+
+test('rascunho: a marca sai no alto e no pé de cada imagem', () => {
+  for (const { desenhar, folha, arquivo } of itensDoEnvio(dadosComEscala(), { comContador: false, rascunho: umErro })) {
+    const marcados = desenharNoFalso(desenhar, folha).textos.filter((t) => t.t.includes(MARCA));
+    assert.ok(marcados.some((t) => t.y < 300), `${arquivo}: marca no alto`);
+    assert.ok(marcados.some((t) => t.y > ALTURA - MARGEM - RODAPE), `${arquivo}: marca no pé`);
+  }
+});
+
+test('rascunho com muitos erros: nenhum some e nada entra no pé', () => {
+  const NOME = 'Maria Aparecida dos Santos Oliveira Pereira da Silva Lima';
+  const corpo = `Semana 1, segunda 14/12, ${NOME}: turno de mais de 6h sem almoço; o almoço é obrigatório e precisa ter de 1h a 2h`;
+  const erros = Array.from({ length: 50 }, (_, i) => `Erro ${i + 1}: ${corpo}`);
+  const avisos = Array.from({ length: 20 }, (_, i) => `Aviso ${i + 1}: ${corpo}`);
+  const folhas = folhasDaConferencia(dadosComEscala(), { erros, avisos });
+  assert.equal(folhas.length, Math.ceil(70 / 12));
+  const prefixos = folhas.flatMap((f) => desenharNoFalso(desenharFolhaDoContador, comoRascunho(f), pessimista).textos)
+    .filter((t) => /^(Erro|Aviso) \d+:/.test(t.t));
+  assert.ok(prefixos.every((t) => t.y < ALTURA - MARGEM - RODAPE), 'nenhum item no pé');
+  assert.deepEqual(prefixos.map((t) => /^\w+ \d+:/.exec(t.t)[0]), [...erros, ...avisos].map((t) => /^\w+ \d+:/.exec(t)[0]));
+});
+
+test('o envio do rascunho é outro, guardado à parte', async () => {
+  const d = dadosComEscala(), a = envioDaEscala(d, true, undefined, umErro);
+  assert.equal(envioDaEscala(d, true, undefined, umErro), a);
+  const c = envioDaEscala(d, true);
+  assert.notEqual(c, a);
+  assert.equal((await a.pronto).length, 6);
+  await c.pronto;
 });

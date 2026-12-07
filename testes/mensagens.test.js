@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entradas, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
+import { dadosComEscala, entradas, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
+import { conferir } from '../site/js/motor/conferencia.js';
 import { CONFIG } from '../site/js/config.js';
 import { almocosIguais } from '../site/js/dados/formato.js';
-import { textoDaFalta, textoDaFaltaDoDia, textoDoAchado, textoDoErro, textoDoArredondamento, textoDosErrosDaLoja } from '../site/js/tela/mensagens.js';
+import { textoDaFalta, textoDaFaltaDoDia, textoDoAchado, textoDoErro, textoDoArredondamento, textoDosErrosDaLoja, textosDaConferencia } from '../site/js/tela/mensagens.js';
 
 test('texto da falta de gente', () => {
   assert.equal(textoDaFalta({ inicio: 660, fim: 900, faltam: 1 }), 'Falta 1 pessoa das 11h às 15h');
@@ -121,4 +122,18 @@ test('erro de almoço de um dia diz o dia', () => {
   l.almocoPorDia = false;
   l.almocos = almocosIguais({ inicio: 720, fim: 750 }, 60);
   assert.equal(textoDosErrosDaLoja(l), 'o fechamento para o almoço precisa ter pelo menos 1h');
+});
+
+test('textos da conferência: erros com a semana, avisos com a semana, sem falta de gente', () => {
+  const d = dadosComEscala();
+  const t = d.escala.turnos.find((x) => x.intervalo);
+  t.fim = t.inicio + 630;
+  const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes };
+  const achados = conferir(e, d.escala.turnos);
+  const r = textosDaConferencia(achados, e);
+  assert.deepEqual(r.erros, achados.filter((a) => a.nivel === 'erro').map((a) => textoDoAchado(a, e)));
+  assert.ok(r.erros.some((x) => x.endsWith('de trabalho no dia; o limite é 8h')));
+  assert.ok(r.avisos.length > 0, 'o caso de teste precisa ter aviso');
+  assert.ok(r.avisos.every((x) => x.startsWith('Semana ')));
+  assert.equal(r.avisos.length, achados.filter((a) => a.nivel === 'aviso' && a.regra !== 'falta-cobertura').length);
 });

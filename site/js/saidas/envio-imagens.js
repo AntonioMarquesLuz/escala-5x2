@@ -3,19 +3,23 @@
 import { CONFIG } from '../config.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { folhaDaSemana, larguraAproximada, partirEmPartes } from './folha.js';
-import { folhaDoContador } from './folha-contador.js';
+import { comoRascunho, folhaDoContador, folhasDaConferencia } from './folha-contador.js';
 import { desenharFolha, desenharFolhaDoContador, medidaDaImagem, prepararImagem } from './imagem-escala.js';
 
 /** O que vai no envio, em ordem: a folha do contador (se pedida) e as partes das 4 semanas.
+ * Com `rascunho` (`{ erros, avisos }`): contador, conferência e semanas, todas marcadas, arquivos com prefixo "rascunho-".
  * `medir` deve ser a mesma medida do desenho, senão uma parte pode não caber na folha. */
-export function itensDoEnvio(dados, { comContador }, config = CONFIG, medir = larguraAproximada) {
+export function itensDoEnvio(dados, { comContador, rascunho = null }, config = CONFIG, medir = larguraAproximada) {
   const entradas = { loja: dados.loja, equipe: dados.equipe, opcoes: dados.opcoes };
   const nome = dados.loja.nome || 'Loja';
   const semanas = Array.from({ length: config.limites.semanas }, (_, s) =>
     partirEmPartes(folhaDaSemana(nome, montarSemana(entradas, dados.escala.turnos, s, config), s, config), medir)
-      .map((folha, i) => ({ desenhar: desenharFolha, folha, arquivo: `escala-semana-${s + 1}${i ? `-parte-${i + 1}` : ''}.png` })));
-  const contador = comContador ? [{ desenhar: desenharFolhaDoContador, folha: folhaDoContador(dados, config), arquivo: 'folha-contador.png' }] : [];
-  return [...contador, ...semanas.flat()];
+      .map((folha, i) => ({ desenhar: desenharFolha, folha, arquivo: `escala-semana-${s + 1}${i ? `-parte-${i + 1}` : ''}.png` }))).flat();
+  const contador = () => ({ desenhar: desenharFolhaDoContador, folha: folhaDoContador(dados, config), arquivo: 'folha-contador.png' });
+  if (!rascunho) return [...(comContador ? [contador()] : []), ...semanas];
+  const conferencia = folhasDaConferencia(dados, rascunho, config)
+    .map((folha, i) => ({ desenhar: desenharFolhaDoContador, folha, arquivo: `conferencia-${i + 1}.png` }));
+  return [contador(), ...conferencia, ...semanas].map((item) => ({ ...item, folha: comoRascunho(item.folha), arquivo: `rascunho-${item.arquivo}` }));
 }
 
 const pausa = () => new Promise((pronto) => setTimeout(pronto));
@@ -82,21 +86,24 @@ export function prepararEnvio(itens, titulo, depoisDe = null) {
   };
 }
 
-const ultimos = {}; // por comContador: { dados, envio }
+const ultimos = {}; // por comContador, e o rascunho à parte: { dados, envio }
 
-/** O envio da escala em `dados`; o mesmo enquanto os dados forem os mesmos (cada mudança grava um objeto novo). */
-export function envioDaEscala(dados, comContador, config = CONFIG) {
-  const u = ultimos[comContador];
+/** O envio da escala em `dados`; o mesmo enquanto os dados forem os mesmos (cada mudança grava um objeto novo).
+ * Com `rascunho` (`{ erros, avisos }` da conferência desses dados), o rascunho para o contador, guardado à parte. */
+export function envioDaEscala(dados, comContador, config = CONFIG, rascunho = null) {
+  const chave = rascunho ? 'rascunho' : comContador;
+  const u = ultimos[chave];
   if (u?.dados === dados) return u.envio;
   u?.envio.cancelar(); // o envio velho não disputa o aparelho com o novo
   // a divisão mede no canvas, com a Sora carregada: a mesma régua do desenho
-  const itens = prepararImagem().then(() => itensDoEnvio(dados, { comContador }, config, medidaDaImagem()));
-  // a folha do contador redesenha as 4 semanas: espera o Imprimir ficar pronto, para não atrasá-lo
+  const itens = prepararImagem().then(() => itensDoEnvio(dados, { comContador, rascunho }, config, medidaDaImagem()));
+  // a folha do contador (e o rascunho) redesenha as 4 semanas: espera o Imprimir ficar pronto, para não atrasá-lo
   const escala = ultimos[false];
-  const depoisDe = comContador && escala?.dados === dados ? escala.envio.pronto : null;
-  const envio = prepararEnvio(itens, comContador ? 'Folha para o contador' : 'Escala', depoisDe);
-  ultimos[comContador] = { dados, envio };
+  const depoisDe = chave !== false && escala?.dados === dados ? escala.envio.pronto : null;
+  const titulo = rascunho ? 'Rascunho para o contador' : comContador ? 'Folha para o contador' : 'Escala';
+  const envio = prepararEnvio(itens, titulo, depoisDe);
+  ultimos[chave] = { dados, envio };
   // o envio que não saiu do desenho não fica guardado: o próximo pedido prepara de novo
-  envio.pronto.then((arquivos) => { if (!arquivos && ultimos[comContador]?.envio === envio) delete ultimos[comContador]; });
+  envio.pronto.then((arquivos) => { if (!arquivos && ultimos[chave]?.envio === envio) delete ultimos[chave]; });
   return envio;
 }

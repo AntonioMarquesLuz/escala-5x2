@@ -93,6 +93,15 @@ export function textoDoAchado({ nivel, regra, semana, dia, pessoaId, dados }, en
   return `${inicio}: ${corpoDoAchado({ regra, dados }, config)}`;
 }
 
+/** A lista da conferência para o rascunho: os erros como na tela; os avisos com a semana, sem a falta de gente (a folha do contador já traz as horas que faltam). */
+export function textosDaConferencia(achados, entradas, config = CONFIG) {
+  return {
+    erros: achados.filter((a) => a.nivel === 'erro').map((a) => textoDoAchado(a, entradas, config)),
+    avisos: achados.filter((a) => a.nivel === 'aviso' && a.regra !== 'falta-cobertura')
+      .map((a) => `Semana ${a.semana + 1}, ${textoDoAchado(a, entradas, config)}`),
+  };
+}
+
 // Depois de salvar um ajuste que criou erro: o aviso ao lado da escala. Mostra os três primeiros; a conferência traz todos.
 export function textoDosErrosNovos(novos, entradas, config = CONFIG) {
   const vistos = novos.slice(0, 3).map((a) => textoDoAchado(a, entradas, config));

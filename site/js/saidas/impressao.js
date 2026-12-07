@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { montarSemana } from '../motor/apresentacao.js';
 import { el } from '../tela/dom.js';
 import { folhaDaSemana } from './folha.js';
-import { folhaDoContador, partesDaFolhaDoContador } from './folha-contador.js';
+import { comoRascunho, folhaDoContador, folhasDaConferencia, partesDaFolhaDoContador } from './folha-contador.js';
 
 /** 'imagem' só no atalho do iPhone: lá a impressão é a imagem compartilhada. */
 export const modoDeImpressao = (aparelho) => (aparelho.ios && aparelho.atalho ? 'imagem' : 'normal');
@@ -68,10 +68,16 @@ function folhaDoContadorImpressa(c) {
     pe(el('div', { class: 'linha2' }, el('span', {}, c.rodape.aviso), el('span', {}, c.rodape.assinatura))));
 }
 
-/** Um nó solto com as quatro semanas (e, se pedido, a folha do contador); quem chama o põe na página. */
-export function montarImpressao(dados, { comFolhaDoContador }, config = CONFIG) {
+/** Um nó solto com as quatro semanas (e, se pedido, a folha do contador); quem chama o põe na página.
+ * Com `rascunho` (`{ erros, avisos }`): contador, conferência e as quatro semanas, nessa ordem, todas marcadas. */
+export function montarImpressao(dados, { comFolhaDoContador, rascunho = null }, config = CONFIG) {
   const { loja, equipe, opcoes } = dados;
+  const marcar = rascunho ? comoRascunho : (f) => f;
   const semanas = Array.from({ length: config.limites.semanas }, (_, s) =>
-    folhaDaSemanaImpressa(folhaDaSemana(loja.nome || 'Loja', montarSemana({ loja, equipe, opcoes }, dados.escala.turnos, s, config), s, config)));
+    folhaDaSemanaImpressa(marcar(folhaDaSemana(loja.nome || 'Loja', montarSemana({ loja, equipe, opcoes }, dados.escala.turnos, s, config), s, config))));
+  if (rascunho) {
+    return el('div', { id: 'impressao' }, folhaDoContadorImpressa(marcar(folhaDoContador(dados, config))),
+      ...folhasDaConferencia(dados, rascunho, config).map((f) => folhaDoContadorImpressa(marcar(f))), ...semanas);
+  }
   return el('div', { id: 'impressao' }, ...semanas, comFolhaDoContador === true && folhaDoContadorImpressa(folhaDoContador(dados, config)));
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classeDaFolha, modoDeImpressao, montarImpressao } from '../site/js/saidas/impressao.js';
-import { folhaDoContador, partesDaFolhaDoContador } from '../site/js/saidas/folha-contador.js';
+import { folhaDoContador, folhasDaConferencia, partesDaFolhaDoContador } from '../site/js/saidas/folha-contador.js';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
 import { listarArquivosDoSite, lerTexto } from './apoio/arquivos.js';
 import { COM_NOTURNO, dadosComEscala, entradas, lojaTodosOsDias, pessoa, turno } from './apoio/fixtures.js';
@@ -170,4 +170,43 @@ test('a folha impressa aperta pelo número de linhas: pessoas mais contas da hor
   assert.equal(classeDaFolha(folha(7, 0)), 'folha apertada');
   assert.equal(classeDaFolha(folha(10, 0)), 'folha apertada');
   assert.equal(classeDaFolha(folha(11, 0)), 'folha apertada muito-apertada');
+});
+
+test('conferência sem nada: uma folha que diz isso', () => {
+  const folhas = folhasDaConferencia(dadosComEscala(), { erros: [], avisos: [] });
+  assert.equal(folhas.length, 1);
+  assert.equal(folhas[0].titulo, 'Conferência da escala');
+  assert.deepEqual(folhas[0].partes, [{ titulo: 'Erros da conferência', linhas: ['Nenhum erro nem aviso na conferência.'], emBranco: 0 }]);
+});
+test('conferência em várias folhas: erros antes dos avisos, título numerado', () => {
+  const erros = Array.from({ length: 13 }, (_, i) => `erro ${i + 1}`), avisos = ['aviso 1', 'aviso 2'];
+  const folhas = folhasDaConferencia(dadosComEscala(), { erros, avisos });
+  assert.equal(folhas.length, 2);
+  assert.equal(folhas[0].titulo, 'Conferência da escala (1 de 2)');
+  assert.equal(folhas[1].titulo, 'Conferência da escala (2 de 2)');
+  assert.deepEqual(folhas[0].partes.map((p) => [p.titulo, p.linhas.length]), [['Erros da conferência', 12]]);
+  assert.deepEqual(folhas[1].partes.map((p) => [p.titulo, p.linhas.length]), [['Erros da conferência', 1], ['Avisos da conferência', 2]]);
+  assert.deepEqual(folhas[1].partes[1].linhas, avisos);
+  assert.equal(folhas[0].loja, 'Loja de teste');
+  assert.deepEqual(folhas[0].rodape, folhaDoContador(dadosComEscala()).rodape);
+});
+test('impressão do rascunho: marca no topo e no pé de toda folha', () => {
+  const MARCA = 'RASCUNHO — sem valor legal';
+  comDomFalso(() => {
+    const raiz = montarImpressao(dadosComEscala(), { comFolhaDoContador: false, rascunho: { erros: ['Semana 1, segunda 14/12, p1: x'], avisos: [] } });
+    const folhas = achar(raiz, classe('folha'));
+    assert.equal(folhas.length, 6);
+    assert.ok(texto(folhas[0]).includes('Folha para o contador'));
+    assert.ok(texto(folhas[1]).includes('Semana 1, segunda 14/12, p1: x'));
+    assert.ok(texto(folhas[2]).includes('Escala da semana 1'));
+    for (const f of folhas) {
+      assert.ok(texto(achar(f, classe('topo'))[0]).includes(MARCA));
+      assert.ok(texto(achar(f, classe('pe'))[0]).includes(MARCA));
+    }
+  });
+});
+test('a folha do contador sem rascunho não muda', () => {
+  const d = dadosComEscala();
+  assert.equal(partesDaFolhaDoContador(folhaDoContador(d)).length, 5);
+  comDomFalso(() => assert.ok(!texto(montarImpressao(d, { comFolhaDoContador: true })).includes('RASCUNHO')));
 });

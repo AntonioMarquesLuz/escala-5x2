@@ -62,8 +62,33 @@ export function folhaDoContador(dados, config = CONFIG) {
   };
 }
 
-/** As partes da folha, na ordem em que aparecem; a impressão e a imagem desenham estas. */
-export const partesDaFolhaDoContador = (folha) => [
+export const MARCA_RASCUNHO = 'RASCUNHO — sem valor legal';
+/** A folha (da semana ou do contador) marcada como rascunho no título e no pé. */
+export const comoRascunho = (folha) => ({ ...folha, titulo: `${MARCA_RASCUNHO} · ${folha.titulo}`, rodape: { ...folha.rodape, aviso: MARCA_RASCUNHO } });
+
+// shortcut: 12 itens de até ~200 letras cabem nas duas colunas; texto maior pede dividir pela altura medida
+export const ITENS_POR_FOLHA_DA_CONFERENCIA = 12;
+
+/** A lista da conferência em folhas no formato da do contador: erros, depois avisos, 12 itens por folha. */
+export function folhasDaConferencia(dados, { erros, avisos }, config = CONFIG) {
+  const itens = [...erros.map((t) => ['Erros da conferência', t]), ...avisos.map((t) => ['Avisos da conferência', t])];
+  if (itens.length === 0) itens.push(['Erros da conferência', 'Nenhum erro nem aviso na conferência.']);
+  const n = ITENS_POR_FOLHA_DA_CONFERENCIA, total = Math.ceil(itens.length / n);
+  return Array.from({ length: total }, (_, f) => {
+    const partes = [];
+    for (const [titulo, t] of itens.slice(f * n, (f + 1) * n)) {
+      if (partes.at(-1)?.titulo === titulo) partes.at(-1).linhas.push(t);
+      else partes.push({ titulo, linhas: [t], emBranco: 0 });
+    }
+    return {
+      titulo: total > 1 ? `Conferência da escala (${f + 1} de ${total})` : 'Conferência da escala',
+      loja: dados.loja.nome || 'Loja', partes, rodape: { aviso: config.textos.avisoCurto, assinatura: ASSINATURA },
+    };
+  });
+}
+
+/** As partes da folha, na ordem em que aparecem; a impressão e a imagem desenham estas. A folha da conferência traz as suas. */
+export const partesDaFolhaDoContador = (folha) => folha.partes ?? [
   { titulo: 'Horário da loja', linhas: folha.horario, emBranco: 0 },
   { titulo: 'Equipe', linhas: [folha.equipe], emBranco: 0 },
   { titulo: 'Horas que faltam por semana', linhas: [...folha.faltas.map((f) => `${f.semana}: ${f.texto}`), folha.custo], emBranco: 0 },
