@@ -107,6 +107,8 @@ test('na tabela, a célula de trabalho mostra só as horas do dia; o horário e 
     assert.ok(!texto(celula).includes(horario));
     assert.equal(celula.atributos.title, `${horario} · ${almoco}`);
     assert.ok(celula.atributos['aria-label'].includes(horario) && celula.atributos['aria-label'].includes(almoco));
+    // o que se vê ("8h") está no nome do botão (rótulo no nome), depois do horário e do almoço
+    assert.ok(celula.atributos['aria-label'].includes(`${texto(celula)} de trabalho`));
 
     // folga: etiqueta, sem horas
     const etiqueta = nos.flatMap((n) => achar(n, (x) => x.atributos.class === 'etiqueta folga'))[0];
@@ -117,16 +119,19 @@ test('na tabela, a célula de trabalho mostra só as horas do dia; o horário e 
     const [c2] = porId(monta(semAlmoco, () => {}), `celula-${t.pessoaId}-${t.dia % 7}`);
     assert.equal(c2.atributos.title, horario);
 
-    // sem botão: o td leva o title
+    // sem botão (Simular rápido, escala suspensa): o td mostra horário e almoço, sem title; as horas só ficam no botão
     const sem = monta(d.escala.turnos);
     assert.equal(sem.flatMap((n) => achar(n, (x) => x.atributos.class === 'celula')).length, 0);
-    const tds = sem.flatMap((n) => achar(n, (x) => x.tag === 'td' && x.atributos.title === `${horario} · ${almoco}`));
+    const tds = sem.flatMap((n) => achar(n, (x) => x.tag === 'td' && texto(x).includes(horario)));
     assert.ok(tds.length >= 1);
-    assert.equal(texto(tds[0]), formatarTrabalho(medirTurno(t, CONFIG).setimos));
+    assert.equal(texto(tds[0]), `${horario}${almoco}`);
+    assert.equal(tds[0].atributos.title, undefined);
+    assert.ok(!texto(tds[0]).includes(formatarTrabalho(medirTurno(t, CONFIG).setimos)));
 
     // celular: o cartão do dia segue com horário e almoço completos
     const [toque] = porId(nos, `toque-${t.pessoaId}-${t.dia % 7}`);
     assert.ok(texto(toque).includes(horario.split('–')[0]) && texto(toque).includes(horario.split('–')[1]));
     assert.ok(texto(toque).includes(almoco.replace(/^almoço /, '')));
+    assert.ok(!toque.atributos['aria-label'].includes('de trabalho'));
   } finally { globalThis.document = guardado; }
 });

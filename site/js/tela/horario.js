@@ -36,10 +36,12 @@ export const marcar = (id, texto, marcado, aoMudar) => {
   const input = el('input', { id, type: 'checkbox', checked: marcado, change: () => aoMudar(input.checked) });
   return el('label', { class: 'marcar' }, input, el('span', {}, texto));
 };
+// `data-ajuda`: o id de um texto de apoio fixo do campo; ele continua no aria-describedby com o erro e sem ele.
 export const marcarErro = (input, ruim, idMsg) => {
   if (!input) return;
-  if (ruim) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', idMsg); }
-  else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+  const ids = [ruim && idMsg, input.getAttribute('data-ajuda')].filter(Boolean).join(' ');
+  if (ruim) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  if (ids) input.setAttribute('aria-describedby', ids); else input.removeAttribute('aria-describedby');
 };
 
 /** Número inteiro de 1 a `max` escrito num campo, ou null. */

@@ -242,3 +242,27 @@ test('Duplicar e Excluir ficam na mesma linha e a ajuda vem depois', () => {
   assert.ok(irmaos.indexOf(ajuda) > irmaos.indexOf(dup.parent));
   assert.equal(exc.getAttribute('aria-describedby'), 'excluir-jornada-j1-ajuda');
 });
+
+test('horário por dia: o "loja: ..." do dia descreve a entrada e a saída, com ou sem erro', () => {
+  ctx.config = CONFIG;
+  comCicloGravado();
+  marcar('jornada-mesmo-horario-j1', false);
+  for (let d = 0; d < 7; d++) {
+    const ajuda = `jornada-loja-j1-${d}`;
+    assert.equal($(ajuda).textContent, textoDoDiaDaLoja(ctx.dados.loja, d));
+    for (const campo of ['entrada', 'saida']) assert.equal($(`jornada-${campo}-j1-${d}`).getAttribute('aria-describedby'), ajuda);
+  }
+  digitar('jornada-entrada-j1-0', '03:00');
+  assert.equal($('jornada-entrada-j1-0').getAttribute('aria-describedby'), 'jornada-horario-j1-msg jornada-loja-j1-0');
+  digitar('jornada-entrada-j1-0', '09:00');
+  assert.equal($('jornada-entrada-j1-0').getAttribute('aria-describedby'), 'jornada-loja-j1-0');
+  assert.equal($('jornada-entrada-j1-0').getAttribute('aria-invalid'), null);
+});
+
+test('Duplicar e Excluir lado a lado no celular: a regra é só da jornada', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../site/css/telas.css', import.meta.url), 'utf8');
+  assert.match(css, /\.jornada \.acoes \{[^}]*flex-direction: row;[^}]*flex-wrap: wrap;/);
+  assert.match(css, /\.jornada \.acoes > \* \{ width: auto; \}/);
+  assert.match(css, /^\.acoes \{ display: flex; flex-direction: column;/m);
+});

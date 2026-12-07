@@ -46,7 +46,13 @@ export function textoDoErro(erro, config = CONFIG) {
 
 // Sem "Horário diferente em cada dia", segunda a sexta são cópias: um erro só, não cinco.
 export function textoDosErrosDaLoja(loja, config = CONFIG) {
-  const lugar = (dia, erro) => (dia === null ? '' : `${loja.horarioPorDia || dia > 4 || erro.startsWith('almoco') ? LONGOS[dia] : 'Segunda a sexta'}: `);
+  const iguais = (de, ate) => loja.almocos.slice(de, ate).every((a) => JSON.stringify(a) === JSON.stringify(loja.almocos[de]));
+  // Almoço: com o mesmo almoço nos 7 dias não diz o dia; agrupado, só se segunda a sexta têm o mesmo almoço.
+  const lugar = (dia, erro) => {
+    const almoco = erro.startsWith('almoco');
+    if (dia === null || (almoco && !loja.almocoPorDia && iguais(0, 7))) return '';
+    return `${!loja.horarioPorDia && dia < 5 && (!almoco || iguais(0, 5)) ? 'Segunda a sexta' : LONGOS[dia]}: `;
+  };
   return [...new Set(validarLoja(loja, config).map((e) => lugar(e.dia, e.erro) + textoDoErro(e.erro, config)))].join('; ');
 }
 

@@ -73,8 +73,8 @@ function abas(ctx, m, abertos, atual, marcas) {
 
 // O que a pessoa faz no dia, em palavras: o nome acessível do toque, no cartão e na tabela.
 // `motivos`: o porquê de cada erro; a tabela os leva no nome (o cartão os mostra em texto, abaixo da linha).
-export const nomeDoToque = (l, d, erros = 0, motivos = []) => {
-  const oQueMostra = l.tipo === 'trabalho' && l.horario ? `${l.horario}${l.almoco ? `, ${l.almoco}` : ''}` : ROTULOS[l.tipo] ?? 'Trabalho';
+export const nomeDoToque = (l, d, erros = 0, motivos = [], horas = '') => {
+  const oQueMostra = l.tipo === 'trabalho' && l.horario ? `${l.horario}${l.almoco ? `, ${l.almoco}` : ''}${horas ? `, ${horas}` : ''}` : ROTULOS[l.tipo] ?? 'Trabalho';
   const quem = l.funcao ? `${l.nome}, ${l.funcao}` : l.nome;
   return `${quem}, ${d.longo} ${d.data}: ${oQueMostra}${l.conta ? `, ${l.conta}` : ''}${erros > 0 ? `, ${plural(erros, 'erro', 'erros')}${motivos.length ? `: ${motivos.join('. ')}` : ''}` : ''}`;
 };
@@ -130,16 +130,18 @@ function vistaCelular(ctx, m, entradas, aoTocarNoDia, marcas, faltaNumaLinha) {
 function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
   const erros = achados.length;
   const trabalha = l.tipo === 'trabalho' && l.horario;
+  const comBotao = aoTocarNoDia && d.aberto;
+  // Só a célula com botão encolhe para "8h" (o horário vai no nome e no title do botão); sem botão, o horário fica à vista, como na impressão.
   const conteudo = trabalha
-    ? [el('span', {}, l.horas)]
+    ? (comBotao ? [el('span', {}, l.horas)] : [el('span', {}, l.horario), l.almoco && el('small', {}, l.almoco)])
     : l.tipo === 'trabalho' ? [] : [el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo])];
   const classe = [l.tipo === 'trabalho' && 'trabalho', !d.aberto && 'sem-expediente', erros > 0 && 'com-erro'].filter(Boolean).join(' ');
   if (erros > 0) conteudo.unshift(marcaDeErro());
   const title = trabalha ? `${l.horario}${l.almoco ? ` · ${l.almoco}` : ''}` : false;
-  if (!aoTocarNoDia || !d.aberto) return el('td', { class: classe || false, title }, ...conteudo);
+  if (!comBotao) return el('td', { class: classe || false }, ...conteudo);
   return el('td', { class: classe || false }, el('button', {
     id: `celula-${l.pessoaId}-${d.dia}`, type: 'button', class: 'celula', title,
-    'aria-label': nomeDoToque(l, d, erros, achados.map((a) => corpoDoAchado(a, config))), 'aria-describedby': 'ajuste-dica', click: () => aoTocarNoDia(l.pessoaId, d.dia),
+    'aria-label': nomeDoToque(l, d, erros, achados.map((a) => corpoDoAchado(a, config)), trabalha ? `${l.horas} de trabalho` : ''), 'aria-describedby': 'ajuste-dica', click: () => aoTocarNoDia(l.pessoaId, d.dia),
   }, ...conteudo));
 }
 

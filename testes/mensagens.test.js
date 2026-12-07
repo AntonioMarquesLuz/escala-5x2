@@ -137,3 +137,25 @@ test('textos da conferência: erros com a semana, avisos com a semana, sem falta
   assert.ok(r.avisos.every((x) => x.startsWith('Semana ')));
   assert.equal(r.avisos.length, achados.filter((a) => a.nivel === 'aviso' && a.regra !== 'falta-cobertura').length);
 });
+
+test('almoço inválido igual de segunda a sexta, agrupado, sai uma vez só; diferente, cada dia diz o seu', () => {
+  const l = lojaDoAtalho('loja');
+  l.horarioPorDia = false; l.almocoPorDia = true;
+  for (let i = 0; i < 5; i++) l.almocos[i].fechaAlmoco = { inicio: 720, fim: 750 };
+  assert.equal(textoDosErrosDaLoja(l), 'Segunda a sexta: o fechamento para o almoço precisa ter pelo menos 1h');
+  l.horarioPorDia = true;
+  assert.equal(textoDosErrosDaLoja(l).split('; ').length, 5);
+  l.horarioPorDia = false;
+  l.almocos[2].fechaAlmoco = { inicio: 720, fim: 740 };
+  assert.match(textoDosErrosDaLoja(l), /^Segunda: .*; Terça: .*; Quarta: /);
+  assert.equal(textoDosErrosDaLoja(l).split('; ').length, 5);
+});
+
+test('o mesmo almoço nos 7 dias, com erro, sai uma vez só e sem dia; cópia com almoços diferentes diz os dias', () => {
+  const l = lojaDoAtalho('loja');
+  l.almocoPorDia = false;
+  l.almocos = almocosIguais({ inicio: 720, fim: 750 }, 60);
+  assert.equal(textoDosErrosDaLoja(l), 'o fechamento para o almoço precisa ter pelo menos 1h');
+  l.almocos[4].fechaAlmoco = { inicio: 720, fim: 870 };
+  assert.match(textoDosErrosDaLoja(l), /Sexta: fechamento de mais de/);
+});

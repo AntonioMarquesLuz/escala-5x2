@@ -211,6 +211,11 @@ test('com erro na conferência, só o rascunho sai, e em imagens marcadas', asyn
   assert.ok($('saida-bloqueada').textContent.includes('Rascunho para o contador'));
 });
 
+test('a dica do toque diz o que o toque mostra e o que ele muda', () => {
+  const $ = tela();
+  assert.equal($('ajuste-dica').textContent, 'Toque no dia de uma pessoa para ver a entrada, o almoço e a saída, trocar folga e trabalho ou mudar o horário.');
+});
+
 test('sem erro, o rascunho também sai', () => {
   const $ = tela();
   assert.equal($('rascunho').hasAttribute('disabled'), false);
