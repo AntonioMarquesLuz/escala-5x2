@@ -27,7 +27,7 @@ function horarioDaLoja(loja) {
   return dias;
 }
 
-function regrasAplicadas(opcoes, config) {
+function regrasAplicadas(opcoes, config, com12x36) {
   const L = config.limites, { leituras } = config;
   const noite = `entre ${hhmm(L.noiteInicio)} e ${hhmm(L.noiteFim)}`;
   const folga = leituras.descansoFolgaHoras * 60;
@@ -46,6 +46,7 @@ function regrasAplicadas(opcoes, config) {
     `Descanso em volta da folga: um dia sem trabalho só conta como folga se houver ${h(L.descansoMin + folga)} livres em volta dele (${h(L.descansoMin)} + ${h(folga)}); dois dias seguidos, ${h(L.descansoMin + 2 * folga)}`,
     `Dias seguidos de trabalho: no máximo ${leituras.maxDiasSeguidos}`,
     'Salário: não pode ser reduzido',
+    com12x36 && `12x36: plantão de até ${h(L.plantaoMin)} de relógio e ${h(L.descanso12x36Min)} de descanso entre plantões; intervalo de ${h(L.intervalo12x36Min)}, salvo se indenizado; trecho sem intervalo medido pelo relógio; não valem o limite diário e semanal, as ${L.folgasNaSemana} folgas, o domingo do comércio e os dias seguidos; exige acordo escrito (art. 59-A da CLT)`,
   ].filter(Boolean);
 }
 
@@ -66,8 +67,13 @@ function jornadasEmUso(dados, config) {
   });
 }
 
+// Alguém na escala tem jornada 12x36 em alguma das semanas.
+const usa12x36 = (dados, config) => dados.equipe.some((p) => !p.foraDaEscala && Array.from({ length: config.limites.semanas }, (_, s) => s)
+  .some((s) => jornadaNaSemana(dados, p, s).jornada.tipo === '12x36'));
+
 export function folhaDoContador(dados, config = CONFIG) {
   const { loja, equipe, opcoes, jornadas } = dados;
+  const com12x36 = usa12x36(dados, config);
   const faltas = Array.from({ length: config.limites.semanas }, (_, s) => {
     const m = montarSemana({ loja, equipe, opcoes, jornadas }, dados.escala.turnos, s, config);
     return { semana: `Semana ${s + 1} · ${m.periodo.inicio} a ${m.periodo.fim}`, texto: m.resumo.frase };
@@ -75,8 +81,8 @@ export function folhaDoContador(dados, config = CONFIG) {
   return {
     titulo: 'Folha para o contador', loja: loja.nome || 'Loja', horario: horarioDaLoja(loja),
     jornadas: jornadasEmUso(dados, config),
-    // as duas regras da hora noturna ocupam o lugar de duas pautas: com seis, o rodapé impresso ia para outra página
-    faltas, regras: regrasAplicadas(opcoes, config), linhasEmBranco: config.noturno ? 4 : 6, custo: config.textos.custoContador,
+    // cada regra a mais ocupa o lugar de uma pauta (as duas da hora noturna, a do 12x36): com seis, o rodapé impresso ia para outra página
+    faltas, regras: regrasAplicadas(opcoes, config, com12x36), linhasEmBranco: (config.noturno ? 4 : 6) - (com12x36 ? 1 : 0), custo: config.textos.custoContador,
     rodape: { aviso: config.textos.avisoCurto, assinatura: ASSINATURA },
   };
 }

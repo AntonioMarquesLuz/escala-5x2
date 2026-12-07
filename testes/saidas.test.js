@@ -253,3 +253,17 @@ test('folha do contador: a jornada 12x36 diz o plantão e o intervalo', () => {
   Object.assign(plantao, { indenizado: true, entrada: 1140 });
   assert.equal(folhaDoContador(d).jornadas[1], 'Plantão (12x36, das 19:00 às 07:00, intervalo indenizado): 1 pessoa');
 });
+test('folha do contador: a regra do 12x36 só entra com jornada 12x36 em uso, e tira uma pauta', () => {
+  const d = dadosComEscala(), base = folhaDoContador(d);
+  assert.equal(base.regras.some((r) => r.startsWith('12x36')), false);
+  d.jornadas.push({ id: 'j2', nome: 'Plantão', tipo: '12x36', entrada: 420, indenizado: false });
+  assert.equal(folhaDoContador(d).regras.some((r) => r.startsWith('12x36')), false); // sem ninguém nela
+  d.loja.inicioDoCiclo = '2026-12-14';
+  d.equipe[1].jornadas[0].jornadaId = 'j2';
+  const f = folhaDoContador(d);
+  assert.equal(f.regras.length, base.regras.length + 1);
+  assert.equal(f.regras.at(-1), '12x36: plantão de até 12h de relógio e 36h de descanso entre plantões; intervalo de 1h, salvo se indenizado; trecho sem intervalo medido pelo relógio; não valem o limite diário e semanal, as 2 folgas, o domingo do comércio e os dias seguidos; exige acordo escrito (art. 59-A da CLT)');
+  assert.equal(f.linhasEmBranco, base.linhasEmBranco - 1);
+  assert.deepEqual(f.regras.slice(0, -1), base.regras);
+  assert.equal(folhaDoContador(d, COM_NOTURNO).linhasEmBranco, 3);
+});

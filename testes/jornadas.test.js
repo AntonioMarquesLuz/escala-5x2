@@ -1,4 +1,4 @@
-import { dadosComEscala, jornada12x36, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
+import { dadosComEscala, jornada12x36, jornadaDeCiclo, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
@@ -261,6 +261,9 @@ test('12x36: regras, avisos da loja e rótulos dos rodízios', () => {
   const semDomingo = lojaTodosOsDias('00:00', '00:00');
   semDomingo.dias[6] = { ...semDomingo.dias[6], aberto: false };
   assert.match(avisosDoCiclo(noite, semDomingo).at(-1), /plantão fora do horário da loja \(Sábado\)/);
+  const fixa = (inicio, fim) => jornadaDeCiclo('j8', [[5, 6]], { inicio, fim });
+  assert.deepEqual(avisosDoCiclo(fixa(1320, 1800), lojaTodosOsDias('00:00', '00:00')), []);
+  assert.match(avisosDoCiclo(fixa(480, 1140), lojaTodosOsDias('08:00', '18:00'))[0], /^horário fixo fora do horário da loja/);
   const d = dadosComEscala();
   d.jornadas.push(jornada12x36('j9'));
   d.loja.inicioDoCiclo = '2026-12-14';

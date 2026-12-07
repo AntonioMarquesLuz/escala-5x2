@@ -410,7 +410,7 @@ function inicioDoCiclo(ctx) {
     },
   });
   return campo('inicio-do-ciclo', 'Início do ciclo (segunda-feira)', entrada, 'campo',
-    el('p', { class: 'ajuda' }, 'Nesta semana o rodízio A está na semana 1 do ciclo, o B na semana 2, e assim por diante. Mantenha a mesma data de um mês para o outro.'), erro);
+    el('p', { class: 'ajuda' }, 'Nesta semana o rodízio A está na semana 1 do ciclo, o B na semana 2, e assim por diante. No 12x36, o rodízio A dá plantão nesta segunda e o B no dia seguinte. Mantenha a mesma data de um mês para o outro.'), erro);
 }
 
 export function montar(ctx) {

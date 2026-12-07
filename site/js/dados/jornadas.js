@@ -124,7 +124,7 @@ export function avisosDoCiclo(j, loja, config = CONFIG) {
   const trabalhado = (wd) => j.ciclo.some((folgas) => !folgas.includes(wd));
   const dias = [0, 1, 2, 3, 4, 5, 6].filter(trabalhado);
   const fechados = dias.filter((wd) => !loja.dias[wd].aberto);
-  const fora = dias.filter((wd) => loja.dias[wd].aberto && (j.horario[wd].inicio < loja.dias[wd].abre || j.horario[wd].fim > loja.dias[wd].fecha));
+  const fora = dias.filter((wd) => loja.dias[wd].aberto && !cabeNaLoja(loja, wd, j.horario[wd].inicio, j.horario[wd].fim));
   return [
     fechados.length > 0 && `o ciclo manda trabalhar em dia em que a loja fecha (${listaDeDias(fechados)}); nesse dia a pessoa fica sem turno`,
     fora.length > 0 && `horário fixo fora do horário da loja (${listaDeDias(fora)}); o turno entra como está`,
