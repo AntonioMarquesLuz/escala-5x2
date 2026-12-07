@@ -211,10 +211,35 @@ test('com erro na conferência, só o rascunho sai, e em imagens marcadas', asyn
   assert.ok($('saida-bloqueada').textContent.includes('Rascunho para o contador'));
 });
 
-test('a dica diz que o nome abre a jornada; o dia é só para ver', () => {
+test('a dica diz que o dia é para ver e o nome troca a jornada', () => {
   const $ = tela();
-  assert.equal($('ajuste-dica').textContent, 'Clique no nome de uma pessoa para trocar a jornada dela. Os horários se mudam em Jornadas.');
-  assert.deepEqual([...document.body.todos()].filter((n) => /^(celula|toque)-/.test(n.id)), []);
+  assert.equal($('ajuste-dica').textContent, 'Clique no dia de uma pessoa para ver a entrada, o almoço e a saída. Clique no nome para trocar a jornada. Os horários se mudam em Jornadas.');
+  assert.ok([...document.body.todos()].some((n) => /^toque-/.test(n.id) && n.tagName === 'BUTTON'), 'no celular a linha do cartão é botão');
+});
+
+test('no computador o dia mostra só as horas e abre o detalhe só para ver; o foco volta à célula', () => {
+  const $ = tela();
+  const t = $.ctx.dados.escala.turnos.find((x) => x.intervalo && x.dia < 7);
+  const celula = $(`celula-${t.pessoaId}-${t.dia}`);
+  assert.match(celula.textContent, /^\d+h(\d\d)?$/);
+  tocar(celula);
+  const janela = document.body.querySelector('dialog#dia');
+  assert.ok(janela);
+  const texto = janela.textContent, h = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  assert.ok($('dia-titulo').textContent.startsWith(`${$.ctx.dados.equipe.find((p) => p.id === t.pessoaId).nome} · `));
+  for (const x of [`Entrada ${h(t.inicio)}`, `Almoço ${h(t.intervalo.inicio)}–${h(t.intervalo.fim)}`, `Saída ${h(t.fim)}`]) assert.ok(texto.includes(x), x);
+  assert.equal(janela.querySelectorAll('input').length + janela.querySelectorAll('select').length, 0);
+  tocar($('dia-fechar'));
+  assert.equal($('dia'), null);
+  assert.equal(document.activeElement, celula);
+});
+
+test('o dia de folga abre o detalhe com "Folga"', () => {
+  const $ = tela();
+  const folga = [...document.body.todos()].find((n) => /^celula-/.test(n.id) && n.textContent === 'Folga');
+  tocar(folga);
+  assert.ok($('dia').textContent.includes('Folga'));
+  assert.ok(!$('dia').textContent.includes('Entrada'));
 });
 
 test('o nome abre a janela da pessoa; trocar a jornada grava, a escala fica desatualizada e o foco volta ao nome', () => {

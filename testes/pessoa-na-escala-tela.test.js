@@ -197,13 +197,13 @@ test('12x36: rodízio A ou B com os plantões da semana', () => {
   });
 });
 
-test('Simular: sem aoTocarNoNome o nome não vira botão', () => {
+test('Simular: sem aoTocarNoNome nem aoTocarNoDia, nem o nome nem o dia viram botão', () => {
   const d = dadosComEscala();
   const desinstalar = instalarDom();
   try {
     const ctx = { config: COM_NOTURNO, tela: { semana: 0, dia: 0 }, redesenhar() {} };
     document.body.append(...montarVista(ctx, { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas }, d.escala.turnos));
-    assert.deepEqual([...document.body.todos()].filter((n) => /^nome-/.test(n.id)), []);
+    assert.deepEqual([...document.body.todos()].filter((n) => /^(nome|celula|toque)-/.test(n.id)), []);
     assert.ok(document.body.textContent.includes(d.equipe[0].nome));
   } finally { desinstalar(); }
 });
