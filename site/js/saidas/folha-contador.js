@@ -81,8 +81,8 @@ export function folhaDoContador(dados, config = CONFIG) {
   return {
     titulo: 'Folha para o contador', loja: loja.nome || 'Loja', horario: horarioDaLoja(loja),
     jornadas: jornadasEmUso(dados, config),
-    // cada regra a mais ocupa o lugar de uma pauta (as duas da hora noturna, a do 12x36): com seis, o rodapé impresso ia para outra página
-    faltas, regras: regrasAplicadas(opcoes, config, com12x36), linhasEmBranco: (config.noturno ? 4 : 6) - (com12x36 ? 1 : 0), custo: config.textos.custoContador,
+    // cada regra a mais ocupa o lugar de pautas (as duas da hora noturna uma cada; a do 12x36, longa, duas): sem isso o rodapé impresso ia para outra página
+    faltas, regras: regrasAplicadas(opcoes, config, com12x36), linhasEmBranco: (config.noturno ? 4 : 6) - (com12x36 ? 2 : 0), custo: config.textos.custoContador,
     rodape: { aviso: config.textos.avisoCurto, assinatura: ASSINATURA },
   };
 }

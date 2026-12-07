@@ -263,7 +263,7 @@ test('folha do contador: a regra do 12x36 só entra com jornada 12x36 em uso, e 
   const f = folhaDoContador(d);
   assert.equal(f.regras.length, base.regras.length + 1);
   assert.equal(f.regras.at(-1), '12x36: plantão de até 12h de relógio e 36h de descanso entre plantões; intervalo de 1h, salvo se indenizado; trecho sem intervalo medido pelo relógio; não valem o limite diário e semanal, as 2 folgas, o domingo do comércio e os dias seguidos; exige acordo escrito (art. 59-A da CLT)');
-  assert.equal(f.linhasEmBranco, base.linhasEmBranco - 1);
+  assert.equal(f.linhasEmBranco, base.linhasEmBranco - 2);
   assert.deepEqual(f.regras.slice(0, -1), base.regras);
-  assert.equal(folhaDoContador(d, COM_NOTURNO).linhasEmBranco, 3);
+  assert.equal(folhaDoContador(d, COM_NOTURNO).linhasEmBranco, 2);
 });
