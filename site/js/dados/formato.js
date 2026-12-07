@@ -2,9 +2,9 @@
 // a conversão entre versões do formato e a comparação que acusa escala desatualizada.
 import { CONFIG } from '../config.js';
 import { isoDe } from '../motor/calendario.js';
-import { jornadaPadrao } from './jornadas.js';
+import { jornadaPadrao, usaInicioDoCiclo } from './jornadas.js';
 
-export const FORMATO = 3;
+export const FORMATO = 4;
 
 /** O mesmo almoço nos 7 dias, em objetos independentes. */
 export const almocosIguais = (fechaAlmoco, almocoRevezamento) =>
@@ -28,6 +28,9 @@ export const CONVERSORES = {
     const equipe = dados.equipe.map(({ carga, ...p }) => ({ ...p, jornadas: [{ desde: null, jornadaId: idDa.get(carga), rodizio: 0 }] }));
     return { ...dados, equipe, jornadas };
   },
+  // Jornada 5x2 ganha ciclo, horário e "cada dia separado"; a loja ganha o início do ciclo. A escala em dia é reassinada por converter.
+  3: (d) => ({ ...d, loja: { ...d.loja, inicioDoCiclo: null },
+    jornadas: d.jornadas.map((j) => ({ ...j, ciclo: null, horario: null, horarioPorDia: false })) }),
 };
 
 const INVALIDO = Object.freeze({ ok: false, erro: 'invalido' });
@@ -38,7 +41,7 @@ export function dadosVazios() {
     loja: {
       nome: '',
       dias: Array.from({ length: 7 }, () => ({ aberto: false, abre: 480, fecha: 1080, pessoas: 1, picos: [] })),
-      horarioPorDia: false, almocoPorDia: false, almocos: almocosIguais(null, 60),
+      horarioPorDia: false, almocoPorDia: false, almocos: almocosIguais(null, 60), inicioDoCiclo: null,
     },
     equipe: [], jornadas: [jornadaPadrao()],
     opcoes: { primeiraSemana: '', domingoComercio: true, convencao: false },
@@ -95,7 +98,7 @@ function segunda(x) {
   return isoDe(data) === x && data.getDay() === 1 ? x : falha();
 }
 
-// equipeMax, cargaMinH, jornadaMaxH e jornadasMax vêm da configuração, mas valem como limite do que já foi guardado:
+// equipeMax, cargaMinH, jornadaMaxH, jornadasMax, folgasNaSemana e cicloMaxSemanas vêm da configuração, mas valem como limite do que já foi guardado:
 // só podem alargar. Estreitar um deles torna ilegível todo dado guardado que o ultrapassa e exige um conversor.
 function lojaValida(l, lim) {
   l = objeto(l);
@@ -112,17 +115,35 @@ function lojaValida(l, lim) {
       fechaAlmoco: fa === null ? null : { inicio: inteiro(objeto(fa).inicio, 0, 1440), fim: inteiro(fa.fim, 0, 1440) },
       almocoRevezamento: [60, 90, 120].includes(a.almocoRevezamento) ? a.almocoRevezamento : falha(),
     }; }),
+    inicioDoCiclo: l.inicioDoCiclo === null ? null : segunda(l.inicioDoCiclo) || falha(),
   };
+}
+
+// ciclo: 1 a cicloMaxSemanas semanas; cada uma com as folgasNaSemana folgas, distintas e em ordem crescente.
+function cicloValido(c, lim) {
+  if (c === null) return null;
+  return lista(c, 1, lim.cicloMaxSemanas).map((semana) => {
+    const dias = lista(semana, lim.folgasNaSemana, lim.folgasNaSemana).map((x) => inteiro(x, 0, 6));
+    if (dias.some((x, i) => i > 0 && x <= dias[i - 1])) falha();
+    return dias;
+  });
+}
+function horarioValido(h) {
+  if (h === null) return null;
+  return lista(h, 7, 7).map((x) => { x = objeto(x); const inicio = inteiro(x.inicio, 0, 1439); return { inicio, fim: inteiro(x.fim, inicio + 1, 2880) }; });
 }
 
 function jornadaValida(j, lim) {
   j = objeto(j);
   const h = j.semanalH;
+  const ciclo = cicloValido(j.ciclo, lim), horario = horarioValido(j.horario);
+  if (horario && !ciclo) falha();
   return {
     id: typeof j.id === 'string' && /^j\d{1,6}$/.test(j.id) ? j.id : falha(),
     nome: limpar(j.nome, 60),
     tipo: j.tipo === '5x2' ? j.tipo : falha(),
     semanalH: typeof h === 'number' && Number.isInteger(h * 2) && h >= lim.cargaMinH && h <= lim.jornadaMaxH ? h : falha(),
+    ciclo, horario, horarioPorDia: booleano(j.horarioPorDia),
   };
 }
 
@@ -185,9 +206,11 @@ export function validarDados(obj, config = CONFIG) {
     const opcoes = { primeiraSemana: segunda(op.primeiraSemana), domingoComercio: booleano(op.domingoComercio), convencao: booleano(op.convencao) };
     const escala = escalaValida(o.escala, ids);
     if (escala && opcoes.primeiraSemana === '') falha();
+    const loja = lojaValida(o.loja, lim);
+    if (usaInicioDoCiclo(jornadas) && loja.inicioDoCiclo === null) falha();
     return { ok: true, dados: {
       formato: FORMATO, rev: inteiro(o.rev, 0, Number.MAX_SAFE_INTEGER),
-      loja: lojaValida(o.loja, lim), equipe, jornadas, opcoes, escala,
+      loja, equipe, jornadas, opcoes, escala,
       equipeAlteradaEm: instante(o.equipeAlteradaEm), copiaSalvaEm: instante(o.copiaSalvaEm),
     } };
   } catch (e) {
@@ -216,7 +239,21 @@ function assinaturaDoFormato2(dados) {
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
   ]);
 }
-const ASSINATURAS = { 1: assinaturaFormato1, 2: assinaturaDoFormato2 };
+const ASSINATURAS = { 1: assinaturaFormato1, 2: assinaturaDoFormato2, 3: assinaturaFormato3 };
+
+// Congelada: o que a escala em dia do formato 3 assinou.
+function assinaturaFormato3(dados) {
+  const { loja, equipe, opcoes, jornadas } = dados;
+  const usadas = new Set(equipe.flatMap((p) => p.jornadas.map((x) => x.jornadaId)));
+  return JSON.stringify([
+    loja.dias.map((d) => [d.aberto, d.abre, d.fecha, d.pessoas, d.picos.map((p) => [p.inicio, p.fim, p.pessoas])]),
+    loja.almocos.map((a) => [a.fechaAlmoco && [a.fechaAlmoco.inicio, a.fechaAlmoco.fim], a.almocoRevezamento]),
+    equipe.map((p) => [p.id, p.jornadas.map((x) => [x.desde, x.jornadaId, x.rodizio]), p.folgaPreferida,
+      [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
+    opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
+    jornadas.filter((j) => usadas.has(j.id)).map((j) => [j.id, j.tipo, j.semanalH]),
+  ]);
+}
 
 // O nome da jornada fica fora: renomear não desatualiza. Só entram as jornadas que algum período cita:
 // incluir, duplicar ou mexer numa jornada que ninguém usa não muda o que o gerador lê.
@@ -229,7 +266,8 @@ export function assinaturaDasEntradas(dados) {
     equipe.map((p) => [p.id, p.jornadas.map((x) => [x.desde, x.jornadaId, x.rodizio]), p.folgaPreferida,
       [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
-    jornadas.filter((j) => usadas.has(j.id)).map((j) => [j.id, j.tipo, j.semanalH]),
+    jornadas.filter((j) => usadas.has(j.id)).map((j) => [j.id, j.tipo, j.semanalH, j.ciclo, j.horario && j.horario.map((h) => [h.inicio, h.fim])]),
+    loja.inicioDoCiclo,
   ]);
 }
 

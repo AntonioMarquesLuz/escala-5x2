@@ -51,6 +51,10 @@ export function periodoDaSemana(primeiraSemana, semana) {
   return { inicio: ddmm(ini), fim: ddmm(fim), inicioCompleto: ddmmaaaa(ini), fimCompleto: ddmmaaaa(fim) };
 }
 
+export function diasEntre(de, ate) {
+  return Math.round((deIso(ate) - deIso(de)) / 86400000);
+}
+
 export function ehSegunda(iso) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const d = deIso(iso);

@@ -1,17 +1,18 @@
-import './apoio/fixtures.js';
+import { dadosComEscala } from './apoio/fixtures.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
-import { ehSegunda } from '../site/js/motor/calendario.js';
+import { diasEntre, ehSegunda } from '../site/js/motor/calendario.js';
 import { jornadaNaSemana, periodoEm, segundaDaSemana } from '../site/js/motor/jornadas.js';
 import {
-  avisosDaJornada, duplicarJornada, excluirJornada, jornadaPadrao, lerHoras, novaJornada, pessoasNaJornada,
-  podeExcluirJornada, podeIncluirJornada, regrasDaJornada, removerTroca, trocarJornada, validarJornada,
+  alternarFolga, avisosDaJornada, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, jornadaPadrao,
+  lerHoras, letraDoRodizio, mudarSemanasDoCiclo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
+  regrasDaJornada, removerTroca, rodizioSugerido, rodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
 } from '../site/js/dados/jornadas.js';
 
 const per = (desde, jornadaId) => ({ desde, jornadaId, rodizio: 0 });
 const j1 = jornadaPadrao();
-const mk = (id, h) => ({ id, nome: id, tipo: '5x2', semanalH: h });
+const mk = (id, h) => ({ id, nome: id, tipo: '5x2', semanalH: h, ciclo: null, horario: null, horarioPorDia: false });
 const j2 = mk('j2', 20), j3 = mk('j3', 30);
 const p = () => ({ jornadas: [per(null, 'j1'), per('2026-12-28', 'j2'), per('2027-01-04', 'j3')] });
 
@@ -51,9 +52,9 @@ test('lerHoras: meia hora entre 4 e 42', () => {
 });
 
 test('nova, duplicada e validada', () => {
-  assert.deepEqual(novaJornada([j1]), { id: 'j2', nome: 'Jornada 2', tipo: '5x2', semanalH: 40 });
+  assert.deepEqual(novaJornada([j1]), { id: 'j2', nome: 'Jornada 2', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
   assert.equal(novaJornada([j1, mk('j7', 30)]).id, 'j8');
-  assert.deepEqual(duplicarJornada([j1], 'j1'), { id: 'j2', nome: 'Jornada padrão (cópia)', tipo: '5x2', semanalH: 40 });
+  assert.deepEqual(duplicarJornada([j1], 'j1'), { id: 'j2', nome: 'Jornada padrão (cópia)', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
   assert.deepEqual(validarJornada({ ...j1, nome: '  ', semanalH: 43 }), ['nome-vazio', 'semanal-fora']);
   assert.deepEqual(validarJornada({ ...j1, semanalH: 37.5 }), []);
 });
@@ -117,4 +118,80 @@ test('regras da jornada 5x2 com os números da configuração', () => {
     '2 folgas por semana, no mínimo',
     '11h de descanso entre um dia de trabalho e o seguinte',
   ]);
+});
+
+test('duplicar leva o ciclo e o horário por cópia profunda', () => {
+  const origem = { ...j1, ciclo: [[5, 6]], horario: horarioPadrao(), horarioPorDia: true };
+  const copia = duplicarJornada([origem], 'j1');
+  assert.deepEqual([copia.ciclo, copia.horario, copia.horarioPorDia], [origem.ciclo, origem.horario, true]);
+  copia.ciclo[0][0] = 0; copia.horario[0].fim = 1;
+  assert.deepEqual(origem.ciclo, [[5, 6]]); assert.equal(origem.horario[0].fim, 1020);
+  assert.deepEqual(horarioPadrao(), Array(7).fill({ inicio: 480, fim: 1020 }));
+  assert.equal(usaInicioDoCiclo([j1]), false); assert.equal(usaInicioDoCiclo([j1, origem]), true);
+});
+
+test('ciclo: a 3ª folga é recusada, a semana pode ficar incompleta', () => {
+  const c = [[5, 6]];
+  assert.equal(alternarFolga(c, 0, 2), null);
+  assert.deepEqual(alternarFolga(c, 0, 6), [[5]]);
+  assert.deepEqual(c, [[5, 6]]);
+  assert.deepEqual(alternarFolga([[5]], 0, 2), [[2, 5]]);
+  assert.equal(cicloCompleto([[2, 5]]), true);
+  assert.equal(cicloCompleto([[5]]), false);
+});
+
+test('semanas do ciclo: corta ou completa com sábado e domingo, de 1 a 8', () => {
+  assert.deepEqual(mudarSemanasDoCiclo([[2, 5]], 3), [[2, 5], [5, 6], [5, 6]]);
+  assert.deepEqual(mudarSemanasDoCiclo([[2, 5], [5, 6], [0, 1]], 1), [[2, 5]]);
+  assert.equal(mudarSemanasDoCiclo([[2, 5]], 9).length, 8);
+  assert.equal(mudarSemanasDoCiclo([[2, 5], [5, 6]], 0).length, 1);
+});
+
+test('folga fixa aos domingos', () => {
+  assert.deepEqual(comDomingo([[2, 5], [3, 6], [4]], true), [[2, 6], [3, 6], [4, 6]]);
+  assert.deepEqual(comDomingo([[2, 6], [3, 6]], false), [[2], [3]]);
+});
+
+test('comCiclo grava ciclo, horário padrão e o início do ciclo uma vez só', () => {
+  const d = dadosComEscala();
+  d.loja.inicioDoCiclo = null;
+  comCiclo(d, 'j1', new Date(2026, 11, 9));
+  assert.deepEqual(d.jornadas[0].ciclo, [[5, 6]]);
+  assert.deepEqual(d.jornadas[0].horario, horarioPadrao());
+  assert.equal(d.jornadas[0].horarioPorDia, false);
+  assert.equal(d.loja.inicioDoCiclo, '2026-12-14');
+  const e = dadosComEscala(); e.opcoes.primeiraSemana = ''; comCiclo(e, 'j1', new Date(2026, 11, 9));
+  assert.equal(e.loja.inicioDoCiclo, '2026-12-07');
+  const f = dadosComEscala(); f.loja.inicioDoCiclo = '2026-12-21'; comCiclo(f, 'j1', new Date(2026, 11, 9));
+  assert.equal(f.loja.inicioDoCiclo, '2026-12-21');
+  semCiclo(f, 'j1');
+  assert.deepEqual([f.jornadas[0].ciclo, f.jornadas[0].horario, f.jornadas[0].horarioPorDia, f.loja.inicioDoCiclo], [null, null, false, '2026-12-21']);
+});
+
+test('validarJornada: ciclo incompleto e ciclo sem horário', () => {
+  assert.deepEqual(validarJornada({ ...j1, ciclo: [[5]], horario: horarioPadrao() }), ['ciclo-incompleto']);
+  assert.deepEqual(validarJornada({ ...j1, ciclo: [[5, 6]], horario: null }), ['ciclo-sem-horario']);
+  assert.deepEqual(validarJornada({ ...j1, ciclo: [[5, 6]], horario: horarioPadrao() }), []);
+});
+
+test('rodízio sugerido: o com menos gente na escala', () => {
+  const j = { ...j1, id: 'j9', ciclo: [[5, 6], [2, 6], [0, 6]] };
+  const em = (id, rodizio, extra = {}) => ({ id, foraDaEscala: false, jornadas: [{ desde: null, jornadaId: 'j9', rodizio }], ...extra });
+  const equipe = [em('p1', 0), em('p2', 0), em('p3', 5), em('p4', 1, { foraDaEscala: true })];
+  assert.deepEqual(pessoasNoRodizio(equipe, 'j9', 3), [2, 0, 1]);
+  assert.equal(rodizioSugerido(equipe, j), 1);
+  assert.equal(rodizioSugerido(equipe, j, 'p1'), 1);
+  assert.equal(rodizios(j), 3); assert.equal(rodizios(j1), 1);
+  assert.equal(letraDoRodizio(0), 'A'); assert.equal(letraDoRodizio(2), 'C');
+});
+
+test('troca de jornada leva o rodízio; folga preferida só com algum período sem ciclo', () => {
+  const j9 = { ...j1, id: 'j9', ciclo: [[5, 6], [2, 6], [0, 6]] };
+  const q = { jornadas: [per(null, 'j1')] };
+  trocarJornada(q, '2026-12-28', 'j9', 2);
+  assert.deepEqual(q.jornadas[1], { desde: '2026-12-28', jornadaId: 'j9', rodizio: 2 });
+  trocarJornada(q, '2026-12-28', 'j9', 1);
+  assert.equal(q.jornadas[1].rodizio, 1);
+  assert.equal(usaFolgaPreferida(q, [j1, j9]), true);
+  assert.equal(usaFolgaPreferida({ jornadas: [per(null, 'j9')] }, [j1, j9]), false);
 });

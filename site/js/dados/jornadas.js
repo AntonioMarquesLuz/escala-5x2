@@ -1,22 +1,23 @@
 // Regras e edição das jornadas. Puro: só mexe no que recebe.
 import { CONFIG } from '../config.js';
-import { ehSegunda, somarDias } from '../motor/calendario.js';
+import { ehSegunda, segundaEmCurso, somarDias } from '../motor/calendario.js';
 import { formatarMinutos as h } from '../motor/tempo.js';
 
 const ddmmaaaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const numeroDe = (id) => Number(id.slice(1));
 
 export const jornadaPadrao = (config = CONFIG) =>
-  ({ id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: config.limites.tempoIntegralH });
+  ({ id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: config.limites.tempoIntegralH, ciclo: null, horario: null, horarioPorDia: false });
 
 export function novaJornada(jornadas, config = CONFIG) {
   const maior = jornadas.reduce((m, j) => Math.max(m, numeroDe(j.id)), 0);
-  return { id: `j${maior + 1}`, nome: `Jornada ${jornadas.length + 1}`, tipo: '5x2', semanalH: config.limites.tempoIntegralH };
+  return { id: `j${maior + 1}`, nome: `Jornada ${jornadas.length + 1}`, tipo: '5x2', semanalH: config.limites.tempoIntegralH,
+    ciclo: null, horario: null, horarioPorDia: false };
 }
 
 export function duplicarJornada(jornadas, id) {
   const origem = jornadas.find((j) => j.id === id);
-  return { ...origem, id: novaJornada(jornadas).id, nome: `${origem.nome} (cópia)`.slice(0, 60) };
+  return { ...structuredClone(origem), id: novaJornada(jornadas).id, nome: `${origem.nome} (cópia)`.slice(0, 60) };
 }
 
 const meiaHoraEntre = (n, config) => Number.isFinite(n) && n * 2 === Math.floor(n * 2)
@@ -33,8 +34,70 @@ export function validarJornada(j, config = CONFIG) {
   const erros = [];
   if (j.nome.trim() === '') erros.push('nome-vazio');
   if (typeof j.semanalH !== 'number' || !meiaHoraEntre(j.semanalH, config)) erros.push('semanal-fora');
+  if (j.ciclo) {
+    if (!cicloCompleto(j.ciclo, config)) erros.push('ciclo-incompleto');
+    if (!j.horario) erros.push('ciclo-sem-horario');
+  }
   return erros;
 }
+
+// ---- ciclo de folgas: cada semana lista os dias de folga (0 = segunda … 6 = domingo), em ordem crescente
+export const horarioPadrao = () => Array.from({ length: 7 }, () => ({ inicio: 480, fim: 1020 }));
+
+export const usaInicioDoCiclo = (jornadas) => jornadas.some((j) => j.ciclo);
+
+export function comCiclo(d, id, hoje) {
+  const j = d.jornadas.find((x) => x.id === id);
+  j.ciclo = [[5, 6]]; j.horario = horarioPadrao(); j.horarioPorDia = false;
+  if (d.loja.inicioDoCiclo === null) d.loja.inicioDoCiclo = d.opcoes.primeiraSemana || segundaEmCurso(hoje);
+}
+
+export function semCiclo(d, id) {
+  Object.assign(d.jornadas.find((x) => x.id === id), { ciclo: null, horario: null, horarioPorDia: false });
+}
+
+export function mudarSemanasDoCiclo(ciclo, n, config = CONFIG) {
+  const k = Math.min(config.limites.cicloMaxSemanas, Math.max(1, Math.trunc(n) || 1));
+  return Array.from({ length: k }, (_, i) => (ciclo[i] ? [...ciclo[i]] : [5, 6]));
+}
+
+export function alternarFolga(ciclo, semana, dia, config = CONFIG) {
+  const atual = ciclo[semana];
+  let nova;
+  if (atual.includes(dia)) nova = atual.filter((x) => x !== dia);
+  else if (atual.length >= config.limites.folgasNaSemana) return null;
+  else nova = [...atual, dia].sort((a, b) => a - b);
+  return ciclo.map((s, i) => (i === semana ? nova : [...s]));
+}
+
+export const cicloCompleto = (ciclo, config = CONFIG) => ciclo.every((s) => s.length === config.limites.folgasNaSemana);
+
+export const comDomingo = (ciclo, marcado) => ciclo.map((s) => {
+  if (!marcado) return s.filter((x) => x !== 6);
+  return s.includes(6) ? [...s] : [...s.slice(0, 1), 6];
+});
+
+export const rodizios = (j) => (j.ciclo ? j.ciclo.length : 1);
+
+export function pessoasNoRodizio(equipe, jornadaId, n) {
+  const contagem = Array(n).fill(0);
+  for (const p of equipe) {
+    if (p.foraDaEscala) continue;
+    const doRodizio = new Set(p.jornadas.filter((x) => x.jornadaId === jornadaId).map((x) => x.rodizio % n));
+    for (const r of doRodizio) contagem[r]++;
+  }
+  return contagem;
+}
+
+export function rodizioSugerido(equipe, j, excetoId = null) {
+  const contagem = pessoasNoRodizio(equipe.filter((p) => p.id !== excetoId), j.id, rodizios(j));
+  return contagem.indexOf(Math.min(...contagem));
+}
+
+export const letraDoRodizio = (r) => String.fromCharCode(65 + r);
+
+export const usaFolgaPreferida = (pessoa, jornadas) =>
+  pessoa.jornadas.some((per) => !jornadas.find((j) => j.id === per.jornadaId)?.ciclo);
 
 export const pessoasNaJornada = (equipe, id) =>
   equipe.filter((p) => p.jornadas.some((per) => per.jornadaId === id)).length;
@@ -50,12 +113,12 @@ export function excluirJornada(d, id) {
   return true;
 }
 
-export function trocarJornada(pessoa, desde, jornadaId) {
+export function trocarJornada(pessoa, desde, jornadaId, rodizio = 0) {
   if (!ehSegunda(desde)) return 'troca-fora-da-segunda';
   const existente = pessoa.jornadas.find((p) => p.desde === desde);
-  if (existente) existente.jornadaId = jornadaId;
+  if (existente) Object.assign(existente, { jornadaId, rodizio });
   else {
-    pessoa.jornadas.push({ desde, jornadaId, rodizio: 0 });
+    pessoa.jornadas.push({ desde, jornadaId, rodizio });
     pessoa.jornadas.sort((a, b) => (a.desde ?? '').localeCompare(b.desde ?? ''));
   }
   return null;

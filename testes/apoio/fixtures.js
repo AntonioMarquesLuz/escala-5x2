@@ -15,7 +15,7 @@ export function comLeitura(chave, valor) {
 const minutos = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 const dia = (aberto, abre, fecha, pessoas) => ({ aberto, abre, fecha, pessoas, picos: [] });
-const loja = (dias, horarioPorDia) => ({ nome: 'Loja de teste', dias, horarioPorDia, almocoPorDia: false, almocos: almocosIguais(null, 60) });
+const loja = (dias, horarioPorDia) => ({ nome: 'Loja de teste', dias, horarioPorDia, almocoPorDia: false, almocos: almocosIguais(null, 60), inicioDoCiclo: null });
 
 export function lojaTodosOsDias(abre, fecha, pessoas = 1) {
   const a = minutos(abre), f = minutos(fecha);
@@ -36,8 +36,9 @@ export function pessoa(id, { carga = 40, ...extras } = {}) {
 // As jornadas que a equipe usa, na ordem em que aparecem: 'j1' é a padrão de 40 h, 'jN' é a de N horas.
 export function jornadasDe(equipe) {
   const ids = [...new Set(equipe.flatMap((p) => p.jornadas.map((x) => x.jornadaId)))];
-  return ids.map((id) => (id === 'j1' ? { id, nome: 'Jornada padrão', tipo: '5x2', semanalH: 40 }
-    : { id, nome: `5x2 (${id.slice(1)}h)`, tipo: '5x2', semanalH: Number(id.slice(1)) }));
+  const sem = { ciclo: null, horario: null, horarioPorDia: false };
+  return ids.map((id) => (id === 'j1' ? { id, nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ...sem }
+    : { id, nome: `5x2 (${id.slice(1)}h)`, tipo: '5x2', semanalH: Number(id.slice(1)), ...sem }));
 }
 
 export function entradas(loja, equipe, opcoes = {}) {

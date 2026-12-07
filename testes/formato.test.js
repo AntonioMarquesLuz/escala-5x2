@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONVERSORES, FORMATO, almocosIguais, assinaturaDasEntradas, converter, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { abrirCopia } from '../site/js/dados/copia.js';
+import { horarioPadrao } from '../site/js/dados/jornadas.js';
 import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { dadosComEscala, jornadasDe, pessoa } from './apoio/fixtures.js';
 
@@ -24,6 +25,17 @@ test('jornada nova que ninguém usa não desatualiza; mudar a horas de jornada u
   assert.equal(escalaDesatualizada(d), false);
   d.jornadas[0].semanalH = 30; assert.equal(escalaDesatualizada(d), true);
 });
+test('jornada nova com ciclo que ninguém usa não desatualiza', () => {
+  const d = dadosComEscala();
+  d.jornadas.push({ id: 'j9', nome: 'Nova', tipo: '5x2', semanalH: 30, ciclo: [[5, 6]], horario: horarioPadrao(), horarioPorDia: false });
+  assert.equal(escalaDesatualizada(d), false);
+  d.loja.inicioDoCiclo = '2026-12-14';
+  assert.equal(escalaDesatualizada(d), true);   // o início do ciclo entra na assinatura
+});
+const comCicloUsado = (d, ciclo = [[5, 6]]) => {
+  Object.assign(d.jornadas[0], { ciclo, horario: horarioPadrao() });
+  d.loja.inicioDoCiclo = '2026-12-14';
+};
 const MUDANCAS = [
   (d) => { d.loja.dias[0].fecha = 1140; }, (d) => { d.loja.dias[0].pessoas = 2; },
   (d) => { d.loja.dias[0].picos = [{ inicio: 660, fim: 900, pessoas: 2 }]; },
@@ -35,10 +47,19 @@ const MUDANCAS = [
   (d) => { d.opcoes.primeiraSemana = '2026-12-21'; },
   (d) => { d.jornadas[0].semanalH = 30; },
   (d) => { d.equipe[0].jornadas.push({ desde: '2026-12-28', jornadaId: 'j1', rodizio: 0 }); },   // só o histórico muda
+  (d) => { comCicloUsado(d); },
+  (d) => { comCicloUsado(d, [[2, 6]]); },
+  (d) => { comCicloUsado(d); d.jornadas[0].horario[3].fim = 1050; },
+  (d) => { comCicloUsado(d); d.loja.inicioDoCiclo = '2026-12-21'; },
+  (d) => { d.equipe[0].jornadas[0].rodizio = 1; },
 ];
 MUDANCAS.forEach((mudar, i) => test(`o que o gerador lê desatualiza a escala (${i})`, () => {
   const d = dadosComEscala(); mudar(d); assert.equal(escalaDesatualizada(d), true);
 }));
+test('"Cada dia separado" do horário não desatualiza', () => {
+  const d = dadosComEscala(); d.jornadas[0].horarioPorDia = true;
+  assert.equal(escalaDesatualizada(d), false);
+});
 test('almocoPorDia não desatualiza', () => {
   const d = dadosComEscala(); d.loja.almocoPorDia = true; assert.equal(escalaDesatualizada(d), false);
 });
@@ -111,6 +132,40 @@ for (const [nome, errar] of Object.entries(INVALIDOS)) test(`inválido: ${nome}`
   const d = dadosVazios(); const r = errar(d);
   assert.deepEqual(validarDados(r === undefined ? d : r), { ok: false, erro: 'invalido' });
 });
+const comCiclo = (d, mudar) => {
+  d.equipe = [pessoa('p1')];
+  Object.assign(d.jornadas[0], { ciclo: [[5, 6]], horario: horarioPadrao(), horarioPorDia: false });
+  d.loja.inicioDoCiclo = '2026-12-14';
+  mudar?.(d);
+};
+const INVALIDOS_CICLO = {
+  'ciclo vazio': (d) => { d.jornadas[0].ciclo = []; },
+  'ciclo de 9 semanas': (d) => { d.jornadas[0].ciclo = Array.from({ length: 9 }, () => [5, 6]); },
+  'semana com 1 folga': (d) => { d.jornadas[0].ciclo = [[5]]; },
+  'semana fora de ordem': (d) => { d.jornadas[0].ciclo = [[6, 5]]; },
+  'folgas repetidas': (d) => { d.jornadas[0].ciclo = [[5, 5]]; },
+  'dia 7': (d) => { d.jornadas[0].ciclo = [[5, 7]]; },
+  'horário com 6 dias': (d) => { d.jornadas[0].horario.pop(); },
+  'fim igual ao início': (d) => { d.jornadas[0].horario[0].fim = d.jornadas[0].horario[0].inicio; },
+  'fim 2881': (d) => { d.jornadas[0].horario[0].fim = 2881; },
+  'início 1440': (d) => { d.jornadas[0].horario[0].inicio = 1440; },
+  'horário sem ciclo': (d) => { d.jornadas[0].ciclo = null; },
+  'ciclo sem início do ciclo': (d) => { d.loja.inicioDoCiclo = null; },
+  'início do ciclo numa terça': (d) => { d.loja.inicioDoCiclo = '2026-12-15'; },
+  'início do ciclo vazio': (d) => { d.loja.inicioDoCiclo = ''; },
+  'horarioPorDia 1': (d) => { d.jornadas[0].horarioPorDia = 1; },
+};
+for (const [nome, errar] of Object.entries(INVALIDOS_CICLO)) test(`inválido: ${nome}`, () => {
+  const d = dadosVazios(); comCiclo(d, errar);
+  assert.deepEqual(validarDados(d), { ok: false, erro: 'invalido' });
+});
+test('ciclo válido: 8 semanas, horário livre (ciclo sem horário) e fim depois da meia-noite', () => {
+  const ok = (mudar) => { const d = dadosVazios(); comCiclo(d, mudar); assert.deepEqual(validarDados(d), { ok: true, dados: d }); };
+  ok();
+  ok((d) => { d.jornadas[0].ciclo = Array.from({ length: 8 }, () => [5, 6]); });
+  ok((d) => { d.jornadas[0].horario = null; });
+  ok((d) => { d.jornadas[0].horario[0].fim = 1860; });
+});
 const TURNO_RUIM = {
   'dia 28': (t) => { t.dia = 28; },
   'fim igual ao início': (t) => { t.fim = t.inicio; },
@@ -142,7 +197,7 @@ test('limites do formato só podem alargar: equipe de 30, jornadas de 4 h e de 4
   d.jornadas = jornadasDe(d.equipe);
   d.loja.dias[0] = { aberto: true, abre: 480, fecha: 1080, pessoas: 30, picos: [{ inicio: 600, fim: 720, pessoas: 30 }] };
   assert.equal(validarDados(d).ok, true);
-  d.jornadas.push(...Array.from({ length: 28 }, (_, i) => ({ id: `j${100 + i}`, nome: 'x', tipo: '5x2', semanalH: 20 })));
+  d.jornadas.push(...Array.from({ length: 28 }, (_, i) => ({ id: `j${100 + i}`, nome: 'x', tipo: '5x2', semanalH: 20, ciclo: null, horario: null, horarioPorDia: false })));
   assert.equal(validarDados(d).ok, true);
 });
 test('naoPode sai em ordem, sem repetição', () => {
@@ -171,9 +226,9 @@ test('converter: entradas inválidas, passo sem função, função que falha, n�
   const r = converter(original, { formatoAtual: 4, conversores: { 1: (d) => ({ ...d }), 2: (d) => ({ ...d }), 3: (d) => ({ ...d }) } });
   assert.equal(r.dados.formato, 4); assert.equal(original.formato, 1);
 });
-test('formato 3: os conversores do 1 e do 2', () => {
-  assert.equal(FORMATO, 3);
-  assert.deepEqual(Object.keys(CONVERSORES), ['1', '2']);
+test('formato 4: os conversores do 1, do 2 e do 3', () => {
+  assert.equal(FORMATO, 4);
+  assert.deepEqual(Object.keys(CONVERSORES), ['1', '2', '3']);
 });
 const formato1 = (d, fechaAlmoco, almocoRevezamento) => {
   const { almocos, almocoPorDia, ...loja } = d.loja;
@@ -182,13 +237,25 @@ const formato1 = (d, fechaAlmoco, almocoRevezamento) => {
 };
 test('conversor 1 → 2: o almoço único vira o mesmo nos 7 dias', () => {
   const r = converter(formato1(dadosVazios(), { inicio: 720, fim: 780 }, 90));
-  assert.equal(r.ok, true); assert.equal(r.dados.formato, 3);
+  assert.equal(r.ok, true); assert.equal(r.dados.formato, 4);
   assert.deepEqual(r.dados.loja.almocos, almocosIguais({ inicio: 720, fim: 780 }, 90));
   assert.equal(r.dados.loja.almocoPorDia, false);
   assert.equal('fechaAlmoco' in r.dados.loja, false); assert.equal('almocoRevezamento' in r.dados.loja, false);
   assert.equal(validarDados(r.dados).ok, true);
   assert.notEqual(r.dados.loja.almocos[0], r.dados.loja.almocos[1]);
   assert.notEqual(r.dados.loja.almocos[0].fechaAlmoco, r.dados.loja.almocos[1].fechaAlmoco);
+});
+const copiaFormato3 = () => readFileSync(new URL('./apoio/copia-formato-3.json', import.meta.url), 'utf8');
+test('cópia do formato 3 abre em dia, com o ajuste manual, e gera a mesma escala', () => {
+  const texto = copiaFormato3(), r = abrirCopia(texto, texto.length);
+  assert.equal(r.ok, true);
+  assert.equal(r.dados.formato, 4);
+  assert.equal(r.dados.loja.inicioDoCiclo, null);
+  for (const j of r.dados.jornadas) assert.deepEqual([j.ciclo, j.horario, j.horarioPorDia], [null, null, false]);
+  assert.equal(escalaDesatualizada(r.dados), false);
+  assert.equal(r.dados.escala.turnos[0].manual, true);
+  const antes = JSON.parse(texto).dados.escala.turnos.map((t) => ({ ...t, manual: false }));
+  assert.deepEqual(gerarEscala(r.dados), antes);
 });
 const copiaFormato1 = (nome) => readFileSync(new URL(`./apoio/copia-formato-1-${nome}.json`, import.meta.url), 'utf8');
 test('cópia do formato 1 abre em dia e gera a mesma escala', () => {

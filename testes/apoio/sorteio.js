@@ -74,7 +74,7 @@ export function entradasSorteadas(semente, { noturno = false } = {}) {
     const inicio = naGrade(660, 780);
     fechaAlmoco = { inicio, fim: inicio + DURACOES[inteiro(0, 2)] };
   }
-  const loja = { nome: 'Loja sorteada', dias, horarioPorDia, almocoPorDia: false, almocos: almocosIguais(fechaAlmoco, DURACOES[inteiro(0, 2)]) };
+  const loja = { nome: 'Loja sorteada', dias, horarioPorDia, almocoPorDia: false, almocos: almocosIguais(fechaAlmoco, DURACOES[inteiro(0, 2)]), inicioDoCiclo: null };
 
   // Com o pico maior que a equipe, a equipe fica em 29 no máximo: o pico (equipe + 1) não passa de 30 pessoas.
   const tamanho = forcada === 'equipe-de-1' ? 1 : Math.min(1 + Math.floor(30 * r() ** 2), forcada === 'pico-maior-que-a-equipe' ? 29 : 30);

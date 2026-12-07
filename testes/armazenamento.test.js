@@ -21,7 +21,7 @@ test('dado do formato 1 guardado no aparelho abre em dia', () => {
   const copia = readFileSync(new URL('./apoio/copia-formato-1-revezamento.json', import.meta.url), 'utf8');
   const s = memoria(); s.setItem('escala5x2:dados', JSON.stringify(JSON.parse(copia).dados));
   const lido = criarArmazenamento(s).ler();
-  assert.equal(lido.estado, 'ok'); assert.equal(lido.dados.formato, 3);
+  assert.equal(lido.estado, 'ok'); assert.equal(lido.dados.formato, 4);
   assert.equal(escalaDesatualizada(lido.dados), false);
 });
 test('formato mais novo se distingue do texto quebrado, e o guardado continua intacto', () => {

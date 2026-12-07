@@ -33,7 +33,8 @@ test('a escala de dados convertidos é a mesma de antes, em todos os casos de re
 
 test('conversor: uma jornada por carga, a de 40 h é a Jornada padrão e vem primeiro', () => {
   const d = abrir(caso('cargas-20-40-40').dados);
-  assert.deepEqual(d.jornadas, [{ id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40 }, { id: 'j2', nome: '5x2 (20h)', tipo: '5x2', semanalH: 20 }]);
+  assert.deepEqual(d.jornadas, [{ id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false },
+    { id: 'j2', nome: '5x2 (20h)', tipo: '5x2', semanalH: 20, ciclo: null, horario: null, horarioPorDia: false }]);
   assert.deepEqual(d.equipe[0].jornadas, [{ desde: null, jornadaId: 'j2', rodizio: 0 }]);
   assert.deepEqual(d.equipe[1].jornadas, [{ desde: null, jornadaId: 'j1', rodizio: 0 }]);
   assert.equal('carga' in d.equipe[0], false);
@@ -42,7 +43,7 @@ test('conversor: uma jornada por carga, a de 40 h é a Jornada padrão e vem pri
 });
 
 test('conversor: sem ninguém de 40 h não cria a Jornada padrão; equipe vazia ganha só ela', () => {
-  assert.deepEqual(abrir(caso('todos-30h').dados).jornadas, [{ id: 'j1', nome: '5x2 (30h)', tipo: '5x2', semanalH: 30 }]);
+  assert.deepEqual(abrir(caso('todos-30h').dados).jornadas, [{ id: 'j1', nome: '5x2 (30h)', tipo: '5x2', semanalH: 30, ciclo: null, horario: null, horarioPorDia: false }]);
   const vazia = caso('cargas-20-40-40').dados;
   vazia.equipe = []; vazia.escala = null;
   assert.deepEqual(abrir(vazia).jornadas, [jornadaPadrao()]);

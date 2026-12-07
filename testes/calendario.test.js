@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { segundaPadrao, segundaEmCurso, dataDoDia, feriadosDoPeriodo, isoDe, somarDias, rotuloDoDia, periodoDaSemana }
+import { diasEntre, segundaPadrao, segundaEmCurso, dataDoDia, feriadosDoPeriodo, isoDe, somarDias, rotuloDoDia, periodoDaSemana }
   from '../site/js/motor/calendario.js';
 
 // rodam em fuso negativo (Brasil; na publicação, TZ=America/Belem)
@@ -27,4 +27,9 @@ test('rótulo do dia e período da semana', () => {
   assert.deepEqual(periodoDaSemana('2026-12-14', 0),
     { inicio: '14/12', fim: '20/12', inicioCompleto: '14/12/2026', fimCompleto: '20/12/2026' });
   assert.equal(periodoDaSemana('2026-12-14', 3).fimCompleto, '10/01/2027');
+});
+test('diasEntre: dias de uma data local até a outra, negativo se for para trás', () => {
+  assert.equal(diasEntre('2026-12-14', '2026-12-28'), 14);
+  assert.equal(diasEntre('2026-12-28', '2026-12-14'), -14);
+  assert.equal(diasEntre('2027-02-22', '2027-03-01'), 7);
 });

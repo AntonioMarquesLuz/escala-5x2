@@ -59,7 +59,7 @@ test('42 h sem convenção mostra o aviso do acordo, sem impedir salvar', () => 
 
 test('Duplicar cria a cópia', () => {
   clicar('duplicar-jornada-j1');
-  assert.deepEqual(ctx.dados.jornadas[1], { id: 'j2', nome: 'Jornada padrão (cópia)', tipo: '5x2', semanalH: 40 });
+  assert.deepEqual(ctx.dados.jornadas[1], { id: 'j2', nome: 'Jornada padrão (cópia)', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
 });
 
 test('quatro passos, Jornadas em segundo', () => {

@@ -21,7 +21,8 @@ test('pessoa e entradas', () => {
     folgaPreferida: null, naoPode: [], naoTrabalhaNoite: false, foraDaEscala: false });
   assert.deepEqual(pessoa('p2', { carga: 30 }).jornadas, [{ desde: null, jornadaId: 'j30', rodizio: 0 }]);
   assert.deepEqual(jornadasDe([pessoa('p1'), pessoa('p2', { carga: 30 })]), [
-    { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40 }, { id: 'j30', nome: '5x2 (30h)', tipo: '5x2', semanalH: 30 }]);
+    { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false },
+    { id: 'j30', nome: '5x2 (30h)', tipo: '5x2', semanalH: 30, ciclo: null, horario: null, horarioPorDia: false }]);
   const e = entradas(lojaTodosOsDias('08:00', '18:00'), [pessoa('p1')], { convencao: true });
   assert.deepEqual(e.opcoes, { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: true });
   assert.deepEqual(e.jornadas, jornadasDe(e.equipe));

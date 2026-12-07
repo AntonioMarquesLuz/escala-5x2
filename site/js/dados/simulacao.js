@@ -15,7 +15,7 @@ export const simulacaoVazia = () => ({ dias: dadosVazios().loja.dias, horarioPor
 const lojaDaSimulacao = (sim, config) => ({
   nome: '',
   dias: sim.dias.map((d) => ({ ...structuredClone(d), pessoas: sim.pessoas, picos: [] })),
-  horarioPorDia: sim.horarioPorDia, almocoPorDia: false, almocos: almocosIguais(sim.fechaAlmoco, config.limites.almocoMin),
+  horarioPorDia: sim.horarioPorDia, almocoPorDia: false, almocos: almocosIguais(sim.fechaAlmoco, config.limites.almocoMin), inicioDoCiclo: null,
 });
 
 export function validarSimulacao(sim, config = CONFIG) {
