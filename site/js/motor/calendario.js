@@ -50,3 +50,9 @@ export function periodoDaSemana(primeiraSemana, semana) {
   const ini = dataDoDia(primeiraSemana, semana * 7), fim = dataDoDia(primeiraSemana, semana * 7 + 6);
   return { inicio: ddmm(ini), fim: ddmm(fim), inicioCompleto: ddmmaaaa(ini), fimCompleto: ddmmaaaa(fim) };
 }
+
+export function ehSegunda(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d = deIso(iso);
+  return isoDe(d) === iso && d.getDay() === 1;
+}
