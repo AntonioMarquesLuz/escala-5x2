@@ -2,10 +2,10 @@
 import { CONFIG } from '../config.js';
 import { lojaTemNoturno } from './loja.js';
 
-export function novaPessoa(equipe) {
+export function novaPessoa(equipe, jornadas) {
   const maior = equipe.reduce((m, p) => Math.max(m, Number(p.id.slice(1)) || 0), 0);
   return {
-    id: 'p' + (maior + 1), nome: '', funcao: '', carga: CONFIG.limites.tempoIntegralH, folgaPreferida: null,
+    id: 'p' + (maior + 1), nome: '', funcao: '', jornadas: [{ desde: null, jornadaId: jornadas[0].id, rodizio: 0 }], folgaPreferida: null,
     naoPode: [], naoTrabalhaNoite: false, foraDaEscala: false,
   };
 }
@@ -20,11 +20,7 @@ export function removerPessoa(d, id) {
 export const podeAdicionar = (equipe, config = CONFIG) => equipe.length < config.limites.equipeMax;
 
 export function validarPessoa(pessoa, config = CONFIG) {
-  const { cargaMinH, cargaMaxH } = config.limites;
-  const erros = [];
-  if (pessoa.nome.trim() === '') erros.push('nome-vazio');
-  if (!Number.isInteger(pessoa.carga) || pessoa.carga < cargaMinH || pessoa.carga > cargaMaxH) erros.push('carga-fora');
-  return erros;
+  return pessoa.nome.trim() === '' ? ['nome-vazio'] : [];
 }
 
 export const mostraCampoDaNoite = (loja, config = CONFIG) => config.noturno && lojaTemNoturno(loja, config);

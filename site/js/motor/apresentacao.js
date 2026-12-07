@@ -57,7 +57,7 @@ export function montarSemana(entradas, turnos, semana, config = CONFIG) {
     const total = totalDaSemana(daSemana, config);
     return {
       pessoaId: p.id, nome: p.nome, trabalhoSetimos, trabalho: formatarTrabalho(trabalhoSetimos),
-      cargaEfetivaMin: cargaEfetivaMin(p, opcoes, semana, config),
+      cargaEfetivaMin: cargaEfetivaMin(p, entradas, semana, config),
       folgas: r.folgasPorSemana[semana],
       domingosDeFolga: Array.from({ length: config.limites.semanas }, (_, s) => 7 * s + 6).filter((d) => r.conta[d]).length,
       linhaNoturna: total.reduzidosMin > 0 ? total.texto : null,

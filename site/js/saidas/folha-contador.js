@@ -48,9 +48,9 @@ function regrasAplicadas(opcoes, config) {
 }
 
 export function folhaDoContador(dados, config = CONFIG) {
-  const { loja, equipe, opcoes } = dados;
+  const { loja, equipe, opcoes, jornadas } = dados;
   const faltas = Array.from({ length: config.limites.semanas }, (_, s) => {
-    const m = montarSemana({ loja, equipe, opcoes }, dados.escala.turnos, s, config);
+    const m = montarSemana({ loja, equipe, opcoes, jornadas }, dados.escala.turnos, s, config);
     return { semana: `Semana ${s + 1} · ${m.periodo.inicio} a ${m.periodo.fim}`, texto: m.resumo.frase };
   });
   return {

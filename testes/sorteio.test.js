@@ -6,6 +6,8 @@ const SEMENTES = Array.from({ length: 300 }, (_, i) => i + 1);
 const naGrade = (m) => Number.isInteger(m) && m % 30 === 0;
 
 // O que a ferramenta aceita (horário, equipe e opções), mais a faixa diurna quando o noturno está desligado.
+const horas = (e, p) => e.jornadas.find((j) => j.id === p.jornadas[0].jornadaId).semanalH;
+
 function assertValidas(e, noturno) {
   const { loja, equipe, opcoes } = e;
   assert.equal(loja.dias.length, 7);
@@ -34,7 +36,7 @@ function assertValidas(e, noturno) {
   assert.ok(equipe.length >= 1 && equipe.length <= 30, 'tamanho da equipe');
   equipe.forEach((p, i) => {
     assert.equal(p.id, 'p' + (i + 1));
-    assert.ok(Number.isInteger(p.carga) && p.carga >= 4 && p.carga <= 40, `carga de ${p.id}`);
+    assert.ok(Number.isInteger(horas(e, p)) && horas(e, p) >= 4 && horas(e, p) <= 40, `carga de ${p.id}`);
     assert.ok(p.naoPode.every((w) => Number.isInteger(w) && w >= 0 && w <= 6), `naoPode de ${p.id}`);
     assert.ok(p.folgaPreferida === null || (p.folgaPreferida >= 0 && p.folgaPreferida <= 6), `folgaPreferida de ${p.id}`);
     assert.equal(typeof p.naoTrabalhaNoite, 'boolean');
@@ -62,7 +64,7 @@ test('sorteio diurno: as duas formas de loja e as cinco situações forçadas ap
   const situacoes = {
     'mesmo-nao-pode': (e) => abertos(e).some((w) => e.equipe.every((p) => p.naoPode.includes(w))),
     'dia-de-2h': (e) => abertos(e).some((w) => e.loja.dias[w].fecha - e.loja.dias[w].abre === 120),
-    'carga-4': (e) => e.equipe.every((p) => p.carga === 4),
+    'carga-4': (e) => e.equipe.every((p) => horas(e, p) === 4),
     'pico-maior-que-a-equipe': (e) => e.loja.dias.some((d) => d.picos.some((p) => p.pessoas > e.equipe.length)),
     'equipe-de-1': (e) => e.equipe.length === 1,
   };

@@ -5,12 +5,15 @@ import { almocosIguais, dadosVazios } from '../site/js/dados/formato.js';
 import {
   simulacaoVazia, validarSimulacao, entradasDaSimulacao, simular, levarParaALoja, simulacaoDe,
 } from '../site/js/dados/simulacao.js';
+import { jornadaPadrao } from '../site/js/dados/jornadas.js';
 
 const hoje = new Date(2026, 11, 14, 22, 30);
 const sim = (id, equipe) => ({ ...simulacaoVazia(), dias: lojaDoAtalho(id).dias, pessoas: 1, equipe });
 test('a simulação usa os padrões da spec', () => {
   const e = entradasDaSimulacao(sim('escritorio', 2), hoje);
-  assert.deepEqual(e.equipe.map((p) => [p.nome, p.carga]), [['Pessoa 1', 40], ['Pessoa 2', 40]]);
+  assert.deepEqual(e.equipe.map((p) => p.nome), ['Pessoa 1', 'Pessoa 2']);
+  assert.deepEqual(e.jornadas, [jornadaPadrao()]);
+  assert.ok(e.equipe.every((p) => p.jornadas[0].jornadaId === 'j1'));
   assert.deepEqual(e.opcoes, { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false });
   assert.ok(e.loja.almocos.every((a) => a.almocoRevezamento === 60));
 });

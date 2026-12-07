@@ -203,7 +203,7 @@ function montarEntrada(ctx) {
       mostrarBotao();
       return false;
     }
-    const nova = { ...novaPessoa(ctx.dados.equipe), nome: nome.value };
+    const nova = { ...novaPessoa(ctx.dados.equipe, ctx.dados.jornadas), nome: nome.value };
     if (validarPessoa(nova, ctx.config).includes('nome-vazio')) {
       erro.textContent = SEM_NOME;
       marcarErro(nome, true, erro.id);

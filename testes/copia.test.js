@@ -51,7 +51,7 @@ test('montarCopia: chaves, ordem e conteúdo', () => {
   assert.equal(t, JSON.stringify(o));
 });
 test('montarCopia recusa dado inválido e não mexe no recebido', () => {
-  const ruim = dadosComEscala(); ruim.equipe[0].carga = 41;
+  const ruim = dadosComEscala(); ruim.equipe[0].jornadas[0].jornadaId = 'j9';
   assert.throws(() => montarCopia(ruim, new Date()), TypeError);
   const d = dadosComEscala(); d.loja.nome = '  Loja\u0007  '; const antes = structuredClone(d);
   montarCopia(d, new Date()); assert.deepEqual(d, antes);
@@ -70,7 +70,7 @@ test('abrirCopia: formato do envelope', () => {
   assert.deepEqual(abrir(envelope({ dados: { ...dadosVazios(), formato: FORMATO + 1 } })), { ok: false, erro: 'formato-novo' });
 });
 test('abrirCopia: campos', () => {
-  const d = dadosComEscala(); d.equipe[0].carga = 41;
+  const d = dadosComEscala(); d.jornadas[0].semanalH = 43;
   assert.deepEqual(abrir(envelope({ dados: d })), { ok: false, erro: 'invalido' });
   const x = dadosVazios(); x.intruso = 1; x.loja.nome = 'Lo\u0001ja';
   const r = abrir(envelope({ dados: x }));

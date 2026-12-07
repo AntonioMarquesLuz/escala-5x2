@@ -6,7 +6,7 @@ import { segundaEmCurso, segundaPadrao } from '../motor/calendario.js';
 import { assinaturaDasEntradas, escalaDesatualizada } from './formato.js';
 import { lojaTemNoturno, validarLoja } from './loja.js';
 
-const entradasDe = ({ loja, equipe, opcoes }) => ({ loja, equipe, opcoes });
+const entradasDe = ({ loja, equipe, opcoes, jornadas }) => ({ loja, equipe, opcoes, jornadas });
 
 export function situacaoDaEscala(dados, hoje, config = CONFIG) {
   const suspenso = !config.noturno && lojaTemNoturno(dados.loja, config);

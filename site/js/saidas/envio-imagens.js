@@ -10,7 +10,7 @@ import { desenharFolha, desenharFolhaDoContador, medidaDaImagem, prepararImagem 
  * Com `rascunho` (`{ erros, avisos }`): contador, conferência e semanas, todas marcadas, arquivos com prefixo "rascunho-".
  * `medir` deve ser a mesma medida do desenho, senão uma parte pode não caber na folha. */
 export function itensDoEnvio(dados, { comContador, rascunho = null }, config = CONFIG, medir = larguraAproximada) {
-  const entradas = { loja: dados.loja, equipe: dados.equipe, opcoes: dados.opcoes };
+  const entradas = { loja: dados.loja, equipe: dados.equipe, opcoes: dados.opcoes, jornadas: dados.jornadas };
   const nome = dados.loja.nome || 'Loja';
   const semanas = Array.from({ length: config.limites.semanas }, (_, s) =>
     partirEmPartes(folhaDaSemana(nome, montarSemana(entradas, dados.escala.turnos, s, config), s, config), medir)

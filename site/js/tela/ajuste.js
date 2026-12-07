@@ -104,8 +104,8 @@ export function abrirAjuste(ctx, pessoaId, dia) {
     const antes = situacaoDaEscala(dados, ctx.hoje(), config).achados;
     if (!ctx.mudar((d) => { d.escala = escala; })) return;
     const novos = errosNovos(antes, situacaoDaEscala(ctx.dados, ctx.hoje(), config).achados);
-    const { loja, equipe, opcoes } = ctx.dados;
-    if (novos.length > 0) ctx.avisar(textoDosErrosNovos(novos, { loja, equipe, opcoes }, config), 'erro');
+    const { loja, equipe, opcoes, jornadas } = ctx.dados;
+    if (novos.length > 0) ctx.avisar(textoDosErrosNovos(novos, { loja, equipe, opcoes, jornadas }, config), 'erro');
   }
 
   function salvar() {

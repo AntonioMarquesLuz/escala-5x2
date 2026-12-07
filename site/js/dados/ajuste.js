@@ -54,7 +54,7 @@ export function turnoSugerido(dados, pessoaId, dia, config = CONFIG) {
   } else {
     const { abre, fecha } = loja.dias[dia % 7];
     const pessoa = dados.equipe.find((p) => p.id === pessoaId);
-    const teto = tetoDiarioMin(pessoa, dados.opcoes, semana, config);
+    const teto = tetoDiarioMin(pessoa, dados, semana, config);
     const trabalho = Math.floor(teto / gradeMin) * gradeMin;
     inicio = abre;
     fim = inicio + trabalho + loja.almocos[dia % 7].almocoRevezamento;

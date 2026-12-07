@@ -18,7 +18,8 @@ const REGRAS = Object.keys(NIVEIS), ORDEM_DO_NIVEL = ['erro', 'aviso', 'info'];
 const inicioAbs = (t) => t.dia * 1440 + t.inicio;
 const fimAbs = (t) => t.dia * 1440 + t.fim;
 
-function conferirPessoa(p, turnos, opcoes, config, achar) {
+function conferirPessoa(p, turnos, entradas, config, achar) {
+  const { opcoes } = entradas;
   const { semanas, descansoMin, almocoMin, almocoMaxMin, seguidasMaxMin, pausaAcimaDeMin,
           folgasNaSemana, domingosSeguidosMax } = config.limites;
   const { intervaloPelaHoraConvertida, maxDiasSeguidos } = config.leituras;
@@ -30,13 +31,13 @@ function conferirPessoa(p, turnos, opcoes, config, achar) {
   const porDia = new Array(nDias).fill(0);
   for (const t of turnos) porDia[t.dia] += medirTurno(t, config).setimos;
   porDia.forEach((trabalho, dia) => {
-    const tetoMin = tetoDiarioMin(p, opcoes, semanaDe(dia), config);
+    const tetoMin = tetoDiarioMin(p, entradas, semanaDe(dia), config);
     if (trabalho > tetoMin * 7) noDia('limite-diario', dia, { trabalhoSetimos: trabalho, tetoMin });
   });
   const folgas = folgasDaPessoa(turnos, p, config);
   for (let s = 0; s < semanas; s++) {
     const trabalho = porDia.slice(7 * s, 7 * s + 7).reduce((a, b) => a + b, 0);
-    const limiteMin = limiteSemanalMin(opcoes.primeiraSemana, s, config), cargaMin = cargaEfetivaMin(p, opcoes, s, config);
+    const limiteMin = limiteSemanalMin(opcoes.primeiraSemana, s, config), cargaMin = cargaEfetivaMin(p, entradas, s, config);
     if (folgas.folgasPorSemana[s] < folgasNaSemana) naSemana('repouso-semanal', s, { folgas: folgas.folgasPorSemana[s] });
     if (trabalho > limiteMin * 7) naSemana('limite-semanal', s, { trabalhoSetimos: trabalho, limiteMin });
     else if (trabalho > cargaMin * 7) naSemana('acima-da-carga', s, { trabalhoSetimos: trabalho, cargaEfetivaMin: cargaMin });
@@ -123,7 +124,7 @@ export function conferir(entradas, turnos, config = CONFIG) {
 
   for (const p of pessoas) {
     const meus = considerados.filter((t) => t.pessoaId === p.id).sort((a, b) => inicioAbs(a) - inicioAbs(b));
-    conferirPessoa(p, meus, opcoes, config, achar);
+    conferirPessoa(p, meus, entradas, config, achar);
   }
   calcularCobertura(loja, considerados, config).dias.forEach(({ dia, faltas }) => {
     for (const { inicio, fim, faltam } of faltas) achar('falta-cobertura', Math.floor(dia / 7), dia, null, { inicio, fim, faltam });

@@ -27,13 +27,22 @@ export function lojaDoAtalho(id, pessoas = 1) {
   return loja(dias.map((d) => (d ? dia(true, d[0], d[1], pessoas) : dia(false, 480, 1080, pessoas))), true);
 }
 
-export function pessoa(id, extras = {}) {
-  return { id, nome: id, funcao: '', carga: 40, folgaPreferida: null, naoPode: [],
-           naoTrabalhaNoite: false, foraDaEscala: false, ...extras };
+// `carga` é só um atalho dos testes (horas inteiras): vira a jornada 'j1' (40 h) ou 'j' + carga.
+export function pessoa(id, { carga = 40, ...extras } = {}) {
+  return { id, nome: id, funcao: '', jornadas: [{ desde: null, jornadaId: carga === 40 ? 'j1' : 'j' + carga, rodizio: 0 }],
+           folgaPreferida: null, naoPode: [], naoTrabalhaNoite: false, foraDaEscala: false, ...extras };
+}
+
+// As jornadas que a equipe usa, na ordem em que aparecem: 'j1' é a padrão de 40 h, 'jN' é a de N horas.
+export function jornadasDe(equipe) {
+  const ids = [...new Set(equipe.flatMap((p) => p.jornadas.map((x) => x.jornadaId)))];
+  return ids.map((id) => (id === 'j1' ? { id, nome: 'Jornada padrão', tipo: '5x2', semanalH: 40 }
+    : { id, nome: `5x2 (${id.slice(1)}h)`, tipo: '5x2', semanalH: Number(id.slice(1)) }));
 }
 
 export function entradas(loja, equipe, opcoes = {}) {
-  return { loja, equipe, opcoes: { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false, ...opcoes } };
+  return { loja, equipe, opcoes: { primeiraSemana: '2026-12-14', domingoComercio: true, convencao: false, ...opcoes },
+           jornadas: jornadasDe(equipe) };
 }
 
 export function turno(pessoaId, dia, inicio, fim, almoco = null) {
@@ -80,6 +89,7 @@ export function dadosComEscala() {
   d.loja = lojaDoAtalho('loja');
   d.equipe = [pessoa('p1'), pessoa('p2')];
   d.opcoes.primeiraSemana = '2026-12-14';
+  d.jornadas = jornadasDe(d.equipe);
   d.escala = { entradas: assinaturaDasEntradas(d), turnos: gerarEscala(d) };
   return d;
 }

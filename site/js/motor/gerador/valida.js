@@ -30,12 +30,12 @@ function diaDeFuncionamento(loja, diaSemana, config) {
 
 // Contexto comum ao gerador e à melhoria: dias de funcionamento, pedido e presença por minuto absoluto.
 export function novoContexto(entradas, config) {
-  const { loja, equipe, opcoes } = entradas;
+  const { loja, equipe, opcoes, jornadas } = entradas;
   const pessoas = equipe.filter((p) => !p.foraDaEscala);
   const nDias = config.limites.semanas * 7;
   const porDiaDaSemana = Array.from({ length: 7 }, (_, wd) => diaDeFuncionamento(loja, wd, config));
   const ctx = {
-    config, loja, opcoes, pessoas,
+    config, loja, opcoes, jornadas, pessoas,
     dias: Array.from({ length: nDias }, (_, d) => porDiaDaSemana[d % 7]),
     estados: pessoas.map(() => novoEstado(config)),
     demanda: new Int16Array((nDias + 2) * 1440),
@@ -135,8 +135,8 @@ export function limitesDoDia(ctx, i, dia, livresDepois, reservaMin) {
   const inicioMin = Math.max(dd.abre, inicioMinimoAbs(ctx, est, dia, livresDepois) - dia * 1440);
   // O dia em que a pessoa não pode vai da 0h às 24h (§7.5): o turno pode terminar à 0h dele, não depois.
   const fimMax = pessoa.naoPode.includes((dia + 1) % 7) ? Math.min(dd.fecha, 1440) : dd.fecha;
-  const tetoMin = tetoDiarioMin(pessoa, opcoes, semana, config);
-  const sobra7 = cargaEfetivaMin(pessoa, opcoes, semana, config) * 7 - est.semana7[semana];
+  const tetoMin = tetoDiarioMin(pessoa, ctx, semana, config);
+  const sobra7 = cargaEfetivaMin(pessoa, ctx, semana, config) * 7 - est.semana7[semana];
   const minTrab7 = dd.minTrabMin * 7;
   const maxTrab7 = Math.min(tetoMin * 7, Math.max(sobra7 - reservaMin * 7, Math.min(sobra7, minTrab7)));
   if (maxTrab7 < minTrab7 || inicioMin + dd.minTrabMin > fimMax) return null;

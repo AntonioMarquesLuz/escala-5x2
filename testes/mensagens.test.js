@@ -128,7 +128,7 @@ test('textos da conferência: erros com a semana, avisos com a semana, sem falta
   const d = dadosComEscala();
   const t = d.escala.turnos.find((x) => x.intervalo);
   t.fim = t.inicio + 630;
-  const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes };
+  const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas };
   const achados = conferir(e, d.escala.turnos);
   const r = textosDaConferencia(achados, e);
   assert.deepEqual(r.erros, achados.filter((a) => a.nivel === 'erro').map((a) => textoDoAchado(a, e)));

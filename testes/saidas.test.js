@@ -42,7 +42,7 @@ test('folha do contador: loja, horário, equipe e faltas da escala de teste', ()
     'Sexta: 08:00 às 18:00, 1 pessoa ao mesmo tempo', 'Sábado: 08:00 às 12:00, 1 pessoa ao mesmo tempo', 'Domingo: fechada']);
   assert.equal(f.equipe, '2 pessoas na escala');
   assert.deepEqual(f.faltas.map((x) => x.semana), ['Semana 1 · 14/12 a 20/12', 'Semana 2 · 21/12 a 27/12', 'Semana 3 · 28/12 a 03/01', 'Semana 4 · 04/01 a 10/01']);
-  const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes };
+  const e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas };
   assert.deepEqual(f.faltas.map((x) => x.texto), [0, 1, 2, 3].map((s) => montarSemana(e, d.escala.turnos, s).resumo.frase));
   assert.equal(f.faltas[0].texto, 'falta pequena: 2h por semana');
   assert.equal(f.linhasEmBranco, 6);
@@ -138,7 +138,7 @@ test('folha impressa sem logo e com o cabeçalho novo', () => {
   const noite = entradas(lojaTodosOsDias('00:00', '00:00'), [pessoa('p1', { nome: 'Maria Aparecida dos Santos' })]);
   noite.loja.nome = 'Boteco Teste';
   const turnos = [0, 1, 2, 3, 4].map((d) => turno('p1', d, '18:00', '02:00', ['21:00', '22:00']));
-  const dados = { loja: noite.loja, equipe: noite.equipe, opcoes: noite.opcoes, escala: { turnos } };
+  const dados = { loja: noite.loja, equipe: noite.equipe, opcoes: noite.opcoes, jornadas: noite.jornadas, escala: { turnos } };
   comDomFalso(() => {
     const raiz = montarImpressao(dados, { comFolhaDoContador: true }, COM_NOTURNO);
     assert.equal(achar(raiz, (n) => n.tag === 'img').length, 0);

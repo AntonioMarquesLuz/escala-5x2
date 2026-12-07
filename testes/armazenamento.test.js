@@ -21,7 +21,7 @@ test('dado do formato 1 guardado no aparelho abre em dia', () => {
   const copia = readFileSync(new URL('./apoio/copia-formato-1-revezamento.json', import.meta.url), 'utf8');
   const s = memoria(); s.setItem('escala5x2:dados', JSON.stringify(JSON.parse(copia).dados));
   const lido = criarArmazenamento(s).ler();
-  assert.equal(lido.estado, 'ok'); assert.equal(lido.dados.formato, 2);
+  assert.equal(lido.estado, 'ok'); assert.equal(lido.dados.formato, 3);
   assert.equal(escalaDesatualizada(lido.dados), false);
 });
 test('formato mais novo se distingue do texto quebrado, e o guardado continua intacto', () => {
@@ -60,7 +60,7 @@ test('dados inválidos são recusados e o guardado fica', () => {
   const s = memoria(), a = criarArmazenamento(s);
   a.ler(); a.gravar(dadosVazios());
   const antes = s.getItem('escala5x2:dados');
-  const d = dadosVazios(); d.equipe = [{ ...dadosComEscala().equipe[0], carga: 41 }];
+  const d = dadosVazios(); d.equipe = [{ ...dadosComEscala().equipe[0], jornadas: [{ desde: null, jornadaId: 'j9', rodizio: 0 }] }];
   assert.deepEqual(a.gravar(d), { ok: false, motivo: 'invalido' });
   assert.equal(s.getItem('escala5x2:dados'), antes);
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COM_NOTURNO, dadosComEscala, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
+import { COM_NOTURNO, dadosComEscala, jornadasDe, lojaDoAtalho, pessoa } from './apoio/fixtures.js';
 import { almocosIguais, assinaturaDasEntradas, dadosVazios, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { gerar, situacaoDaEscala } from '../site/js/dados/situacao.js';
 import { virarFolga } from '../site/js/dados/ajuste.js';
@@ -22,7 +22,7 @@ test('noturno desligado: a loja com horário entre 22h e 5h fica guardada e com 
   assert.equal(situacaoDaEscala(d, dia14, COM_NOTURNO).porQueNao, null);
 });
 test('escala desatualizada: não ajusta, não sai, só gera de novo', () => {
-  const d = dadosComEscala(); d.equipe[0].carga = 30;
+  const d = dadosComEscala(); d.equipe[0] = pessoa('p1', { carga: 30 }); d.jornadas = jornadasDe(d.equipe);
   const s = situacaoDaEscala(d, dia14);
   assert.deepEqual([s.desatualizada, s.podeAjustar, s.podeSair, s.podeGerar], [true, false, false, true]);
   assert.deepEqual(s.bloqueios, ['desatualizada']);
@@ -142,6 +142,7 @@ function sortearDados(semente, solto) {
   d.opcoes.primeiraSemana = '2026-12-14';
   d.equipe = Array.from({ length: int(1, 5) }, (_, i) => pessoa('p' + (i + 1), {
     carga: int(4, 40), folgaPreferida: sim() ? null : int(0, 6), naoPode: [0, 1, 2, 3, 4, 5, 6].filter(() => sim(0.2)), naoTrabalhaNoite: sim(0.3), foraDaEscala: sim(0.2) }));
+  d.jornadas = jornadasDe(d.equipe);
   const turnos = [];
   for (const p of d.equipe) for (let dia = 0; dia < 28; dia++) {
     if (!sim(0.6)) continue;
@@ -158,7 +159,7 @@ test('tudo o que o formato aceita pode ser desenhado: situacaoDaEscala e montarS
     const v = validarDados(sortearDados(semente, solto));
     if (!v.ok) continue;
     aceitos++;
-    const d = v.dados, e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes };
+    const d = v.dados, e = { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas };
     for (const config of [undefined, COM_NOTURNO]) {
       const nome = `semente ${semente} ${solto ? 'solta' : 'na grade'}${config ? ' com noturno' : ''}`;
       let s; assert.doesNotThrow(() => { s = situacaoDaEscala(d, dia14, config); }, nome);

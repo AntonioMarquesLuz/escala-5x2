@@ -71,10 +71,10 @@ function folhaDoContadorImpressa(c, classe = 'folha contador') {
 /** Um nó solto com as quatro semanas (e, se pedido, a folha do contador); quem chama o põe na página.
  * Com `rascunho` (`{ erros, avisos }`): contador, conferência e as quatro semanas, nessa ordem, todas marcadas. */
 export function montarImpressao(dados, { comFolhaDoContador, rascunho = null }, config = CONFIG) {
-  const { loja, equipe, opcoes } = dados;
+  const { loja, equipe, opcoes, jornadas } = dados;
   const marcar = rascunho ? comoRascunho : (f) => f;
   const semanas = Array.from({ length: config.limites.semanas }, (_, s) =>
-    folhaDaSemanaImpressa(marcar(folhaDaSemana(loja.nome || 'Loja', montarSemana({ loja, equipe, opcoes }, dados.escala.turnos, s, config), s, config))));
+    folhaDaSemanaImpressa(marcar(folhaDaSemana(loja.nome || 'Loja', montarSemana({ loja, equipe, opcoes, jornadas }, dados.escala.turnos, s, config), s, config))));
   if (rascunho) {
     return el('div', { id: 'impressao' }, folhaDoContadorImpressa(marcar(folhaDoContador(dados, config))),
       ...folhasDaConferencia(dados, rascunho, config).map((f) => folhaDoContadorImpressa(marcar(f), 'folha contador conferencia')), ...semanas);

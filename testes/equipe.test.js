@@ -4,18 +4,21 @@ import { COM_NOTURNO, lojaTodosOsDias, pessoa } from './apoio/fixtures.js';
 import { lerTexto } from './apoio/arquivos.js';
 import { dadosVazios, validarDados } from '../site/js/dados/formato.js';
 import { mostraCampoDaNoite, novaPessoa, podeAdicionar, validarPessoa } from '../site/js/dados/equipe.js';
+import { jornadaPadrao } from '../site/js/dados/jornadas.js';
+
+const J = [jornadaPadrao()];
 
 test('cada pessoa nova tem um id só dela, mesmo com nomes iguais', () => {
   const equipe = [pessoa('p1', { nome: 'Ana' }), pessoa('p4', { nome: 'Ana' })];
-  assert.equal(novaPessoa(equipe).id, 'p5'); assert.equal(novaPessoa([]).id, 'p1'); assert.equal(novaPessoa([]).carga, 40);
+  assert.equal(novaPessoa(equipe, J).id, 'p5'); assert.equal(novaPessoa([], J).id, 'p1');
+  assert.deepEqual(novaPessoa([], J).jornadas, [{ desde: null, jornadaId: 'j1', rodizio: 0 }]);
 });
 test('limite de 30 pessoas', () => {
   const trinta = Array.from({ length: 30 }, (_, i) => pessoa('p' + (i + 1)));
   assert.equal(podeAdicionar(trinta), false); assert.equal(podeAdicionar(trinta.slice(1)), true);
 });
-test('nome e carga', () => {
+test('nome', () => {
   assert.deepEqual(validarPessoa(pessoa('p1', { nome: '   ' })), ['nome-vazio']);
-  for (const carga of [3, 41, 4.5]) assert.deepEqual(validarPessoa(pessoa('p1', { carga })), ['carga-fora']);
   assert.deepEqual(validarPessoa(pessoa('p1', { carga: 4 })), []);
 });
 test('o campo da noite só aparece com a chave ligada e loja noturna', () => {
@@ -28,18 +31,19 @@ test('campos de nome sem preenchimento automático', () => {
 });
 
 test('a pessoa nova começa em tempo integral, sem restrição, e o armazenamento a aceita', () => {
-  assert.deepEqual(novaPessoa([]), {
-    id: 'p1', nome: '', funcao: '', carga: 40, folgaPreferida: null, naoPode: [], naoTrabalhaNoite: false, foraDaEscala: false,
+  assert.deepEqual(novaPessoa([], J), {
+    id: 'p1', nome: '', funcao: '', jornadas: [{ desde: null, jornadaId: 'j1', rodizio: 0 }],
+    folgaPreferida: null, naoPode: [], naoTrabalhaNoite: false, foraDaEscala: false,
   });
-  assert.equal(validarDados({ ...dadosVazios(), equipe: [{ ...novaPessoa([]), nome: 'Ana' }] }).ok, true);
+  assert.equal(validarDados({ ...dadosVazios(), equipe: [{ ...novaPessoa([], J), nome: 'Ana' }] }).ok, true);
 });
 test('o id novo compara números, não texto, e a equipe não muda', () => {
   const equipe = [pessoa('p2'), pessoa('p10')], antes = structuredClone(equipe);
-  assert.equal(novaPessoa(equipe).id, 'p11');
+  assert.equal(novaPessoa(equipe, J).id, 'p11');
   assert.deepEqual(equipe, antes);
 });
-test('nome vazio e carga fora vêm juntos, nessa ordem', () => {
-  assert.deepEqual(validarPessoa(pessoa('p1', { nome: '', carga: 50 })), ['nome-vazio', 'carga-fora']);
+test('a pessoa só tem o erro do nome vazio', () => {
+  assert.deepEqual(validarPessoa(pessoa('p1', { nome: '' })), ['nome-vazio']);
   assert.deepEqual(validarPessoa(pessoa('p1', { carga: 40 })), []);
 });
 test('as duas telas carregam sem DOM', async () => {
@@ -56,7 +60,7 @@ test('trocar a última pessoa por outra não deixa a escala "em dia"', async () 
   removerPessoa(d, 'p2');
   assert.equal(d.equipe.some((p) => p.id === 'p2'), false);
   assert.equal(d.escala.turnos.some((t) => t.pessoaId === 'p2'), false);
-  d.equipe.push({ ...novaPessoa(d.equipe), nome: 'Bia' });      // reaproveita o id p2
+  d.equipe.push({ ...novaPessoa(d.equipe, d.jornadas), nome: 'Bia' });      // reaproveita o id p2
   const s = situacaoDaEscala(d, hoje);
   assert.equal(s.desatualizada, true); assert.equal(s.podeSair, false);
 });

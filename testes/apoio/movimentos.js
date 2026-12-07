@@ -72,8 +72,8 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
     const semana = Math.floor(novo.dia / 7);
     const meus = turnos.filter((t) => t.pessoaId === p.id && t !== velho);
     const feito = meus.filter((t) => Math.floor(t.dia / 7) === semana).reduce((s, t) => s + medirTurno(t, config).setimos, 0);
-    if (feito + medirTurno(novo, config).setimos > cargaEfetivaMin(p, opcoes, semana, config) * 7) return null;
-    const erros = conferir({ loja: lojaFechada, equipe: [p], opcoes }, [...meus, novo], config).filter(ehErro);
+    if (feito + medirTurno(novo, config).setimos > cargaEfetivaMin(p, entradas, semana, config) * 7) return null;
+    const erros = conferir({ loja: lojaFechada, equipe: [p], opcoes, jornadas: entradas.jornadas }, [...meus, novo], config).filter(ehErro);
     if (erros.length > 0) return erros;
     const novos = velho ? turnos.map((t) => (t === velho ? novo : t)) : [...turnos, novo];
     return calcularCobertura(loja, novos).faltaTotalMin < antes.faltaTotalMin ? { novos } : null;
@@ -103,7 +103,7 @@ export function movimentoFacil(entradas, turnos, config = CONFIG) {
       const jornada = jornadaDoDia(loja, w), f = fechamentoDoDia(loja, w);
       // Cada minuto de trabalho vale ao menos 7 sétimos: sem carga livre para o menor turno, nenhum cabe.
       const semana = Math.floor(dia / 7);
-      const livre = cargaEfetivaMin(p, opcoes, semana, config) * 7
+      const livre = cargaEfetivaMin(p, entradas, semana, config) * 7
         - meus.filter((t) => Math.floor(t.dia / 7) === semana).reduce((s, t) => s + medirTurno(t, config).setimos, 0);
       if (livre < Math.min(turnoMinimoMin, jornada) * 7) continue;
 

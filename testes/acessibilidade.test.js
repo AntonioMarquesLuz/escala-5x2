@@ -52,7 +52,7 @@ test('na tabela, o botão da célula com erro leva o motivo do erro no nome; o c
   globalThis.document = { createElement: cria, createElementNS: (_, tag) => cria(tag) };
   try {
     const ctx = { config: CONFIG, tela: { semana: Math.floor(t.dia / 7), dia: 0 }, redesenhar() {} };
-    const nos = montarVista(ctx, { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes }, d.escala.turnos, { aoTocarNoDia() {}, achados });
+    const nos = montarVista(ctx, { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas }, d.escala.turnos, { aoTocarNoDia() {}, achados });
     const achar = (no, teste) => (typeof no === 'string' ? [] : [...(teste(no) ? [no] : []), ...no.filhos.flatMap((f) => achar(f, teste))]);
     const celula = nos.flatMap((n) => achar(n, (x) => x.atributos.id === `celula-${t.pessoaId}-${t.dia % 7}`));
     assert.equal(celula.length, 1);

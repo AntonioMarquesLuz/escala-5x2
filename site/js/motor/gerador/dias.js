@@ -8,10 +8,10 @@ const temDia = (mask, wd) => (mask >> wd) & 1;
 const contar = (mask) => { let c = 0; for (let b = mask; b; b &= b - 1) c++; return c; };
 
 function perfil(ctx, i, semana) {
-  const { config, opcoes } = ctx;
+  const { config } = ctx;
   const pessoa = ctx.pessoas[i], est = ctx.estados[i], d0 = semana * 7;
-  const carga = cargaEfetivaMin(pessoa, opcoes, semana, config);
-  const teto = tetoDiarioMin(pessoa, opcoes, semana, config);
+  const carga = cargaEfetivaMin(pessoa, ctx, semana, config);
+  const teto = tetoDiarioMin(pessoa, ctx, semana, config);
   const cap = [];
   let permitidos = 0;
   for (let wd = 0; wd < 7; wd++) {
@@ -129,7 +129,7 @@ export function planejarSemana(ctx, semana, ordem) {
       // de domingo que já tinha no primeiro plano: a cobertura (prioridade 2) vem antes da repartição.
       const grupos = new Map();
       for (const pf of livres) {
-        const p = ctx.pessoas[pf.i], chave = JSON.stringify([p.naoPode, p.naoTrabalhaNoite, p.carga]);
+        const p = ctx.pessoas[pf.i], chave = JSON.stringify([p.naoPode, p.naoTrabalhaNoite, cargaEfetivaMin(p, ctx, semana, config)]);
         grupos.set(chave, [...(grupos.get(chave) ?? []), pf]);
       }
       for (const g of grupos.values()) repartir(g, g.filter((pf) => !(primeira.get(pf.i) & DOMINGO)).length);

@@ -233,7 +233,7 @@ function resultado(ctx, s, entradas) {
 export function montar(ctx) {
   const s = situacaoDaEscala(ctx.dados, ctx.hoje(), ctx.config);
   const { opcoes, escala } = ctx.dados;
-  const entradas = { loja: ctx.dados.loja, equipe: ctx.dados.equipe, opcoes };
+  const entradas = { loja: ctx.dados.loja, equipe: ctx.dados.equipe, opcoes, jornadas: ctx.dados.jornadas };
   // só mostra a semana sugerida; ela é gravada quando a pessoa gera ou escolhe outra
   const primeira = escala === null && (opcoes.primeiraSemana === '' || opcoes.primeiraSemana < segundaEmCurso(ctx.hoje())) ? s.semanaSugerida : opcoes.primeiraSemana;
   return [

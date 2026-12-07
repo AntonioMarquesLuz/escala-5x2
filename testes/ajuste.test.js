@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
-import { COM_NOTURNO, dadosComEscala, lojaTodosOsDias, turno } from './apoio/fixtures.js';
+import { COM_NOTURNO, dadosComEscala, jornadasDe, lojaTodosOsDias, pessoa, turno } from './apoio/fixtures.js';
 import { almocoPadrao, gradeDoAjuste, mudarTurno, rascunhoDoDia, turnoSugerido, virarFolga, virarTrabalho } from '../site/js/dados/ajuste.js';
 import { almocosIguais, assinaturaDasEntradas, escalaDesatualizada, validarDados } from '../site/js/dados/formato.js';
 import { conferir } from '../site/js/motor/conferencia.js';
@@ -77,7 +77,7 @@ test('turno sugerido: com até 6 horas de trabalho, sem intervalo e de um lado d
   const sem = (abre, fecha, fechaAlmoco = null, carga = 40) => {
     const d = dadosComEscala(); d.escala.turnos = d.escala.turnos.filter((t) => t.pessoaId !== 'p1');
     Object.assign(d.loja.dias[0], { abre, fecha }); d.loja.almocos = almocosIguais(fechaAlmoco, 60);
-    d.equipe[0].carga = carga;
+    d.equipe[0] = pessoa('p1', { carga }); d.jornadas = jornadasDe(d.equipe);
     return d;
   };
   const doTurno = (d, dia = 0) => { const t = turnoSugerido(d, 'p1', dia); return [t.inicio, t.fim, t.intervalo]; };

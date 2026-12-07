@@ -13,7 +13,7 @@ const trechosDe = (t) => (t.intervalo ? [[t.inicio, t.intervalo.inicio], [t.inte
 // `turnos`: a escala do gerador, só de pessoas com foraDaEscala falso.
 export function melhorar(entradas, turnos, config = CONFIG) {
   const ctx = novoContexto(entradas, config);
-  const { pessoas, opcoes } = ctx;
+  const { pessoas } = ctx;
   const { gradeMin: g, descansoMin, semanas } = config.limites;
   const nDias = semanas * 7, semanaDe = (dia) => Math.floor(dia / 7);
   const setimos = (t) => medirTurno(t, config).setimos;
@@ -82,7 +82,7 @@ export function melhorar(entradas, turnos, config = CONFIG) {
   const tentarNovo = (i, dia) => {
     const dd = ctx.dias[dia], pessoa = pessoas[i], semana = semanaDe(dia), lista = deles[i];
     if (!dd.aberto || pessoa.naoPode.includes(dia % 7)) return false;
-    const carga7 = cargaEfetivaMin(pessoa, opcoes, semana, config) * 7;
+    const carga7 = cargaEfetivaMin(pessoa, ctx, semana, config) * 7;
     const daSemana = lista.filter((t) => semanaDe(t.dia) === semana);
     if (carga7 - daSemana.reduce((s, t) => s + setimos(t), 0) < dd.minTrabMin * 7) return false;
     const { U, F } = descobertos(dia);

@@ -32,7 +32,7 @@ function assertTurnoNaGrade(t, e, config = CONFIG) {
 
 // A escala gerada é uma que o aparelho consegue guardar.
 const guardavel = (e, turnos) =>
-  validarDados({ ...dadosVazios(), loja: e.loja, equipe: e.equipe, opcoes: e.opcoes, escala: { entradas: '', turnos } }).ok;
+  validarDados({ ...dadosVazios(), loja: e.loja, equipe: e.equipe, opcoes: e.opcoes, jornadas: e.jornadas, escala: { entradas: '', turnos } }).ok;
 
 const N = Number(process.env.SORTEIOS ?? 500);
 for (let s = 1; s <= N; s++) test(`sorteio ${s}`, () => {
@@ -41,7 +41,7 @@ for (let s = 1; s <= N; s++) test(`sorteio ${s}`, () => {
   for (const p of e.equipe) for (let sem = 0; sem < 4; sem++) {
     const feito = turnos.filter((t) => t.pessoaId === p.id && Math.floor(t.dia / 7) === sem)
       .reduce((soma, t) => soma + medirTurno(t).setimos, 0);
-    assert.ok(feito <= cargaEfetivaMin(p, e.opcoes, sem) * 7, `${p.id}, semana ${sem}`);
+    assert.ok(feito <= cargaEfetivaMin(p, e, sem) * 7, `${p.id}, semana ${sem}`);
   }
   assert.deepEqual(gerarEscala(e), turnos);
   assert.equal(movimentoFacil(e, turnos), null, 'sobrou cobertura fácil');
@@ -57,7 +57,7 @@ for (let s = 1; s <= NN; s++) test(`sorteio noturno ${s}`, () => {
   for (const p of e.equipe) for (let sem = 0; sem < 4; sem++) {
     const feito = turnos.filter((t) => t.pessoaId === p.id && Math.floor(t.dia / 7) === sem)
       .reduce((soma, t) => soma + medirTurno(t, COM_NOTURNO).setimos, 0);
-    assert.ok(feito <= cargaEfetivaMin(p, e.opcoes, sem, COM_NOTURNO) * 7, `${p.id}, semana ${sem}`);
+    assert.ok(feito <= cargaEfetivaMin(p, e, sem, COM_NOTURNO) * 7, `${p.id}, semana ${sem}`);
   }
   assert.deepEqual(gerarEscala(e, COM_NOTURNO), turnos);
   assert.equal(movimentoFacil(e, turnos, COM_NOTURNO), null, 'sobrou cobertura fácil');

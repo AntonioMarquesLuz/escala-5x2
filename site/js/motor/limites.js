@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { dataDoDia } from './calendario.js';
+import { jornadaNaSemana } from './jornadas.js';
 
 // A semana usa o limite menor se contém a data da virada ou vem depois: domingo dela >= virada.
 export function limiteSemanalMin(primeiraSemana, semana, config = CONFIG) {
@@ -7,19 +8,26 @@ export function limiteSemanalMin(primeiraSemana, semana, config = CONFIG) {
   return dataDoDia(primeiraSemana, semana * 7 + 6) >= viradaDoLimite ? semanalDepoisMin : semanalMin;
 }
 
-// Convenção: tempo integral pode 42h e 8h24 por dia, só enquanto a semana vale o limite de 42h.
-function convencaoVale(pessoa, opcoes, semana, config) {
+// Convenção: jornada de tempo integral ou mais pode 8h24 por dia, só enquanto a semana vale o limite de 42h.
+function convencaoVale(semanalH, opcoes, semana, config) {
   const { tempoIntegralH, semanalMin } = config.limites;
-  return opcoes.convencao && pessoa.carga === tempoIntegralH
+  return opcoes.convencao && semanalH >= tempoIntegralH
     && limiteSemanalMin(opcoes.primeiraSemana, semana, config) === semanalMin;
 }
 
-export function cargaEfetivaMin(pessoa, opcoes, semana, config = CONFIG) {
-  const limite = limiteSemanalMin(opcoes.primeiraSemana, semana, config);
-  return convencaoVale(pessoa, opcoes, semana, config) ? config.limites.semanalMin : Math.min(pessoa.carga * 60, limite);
+const semanalHDe = (pessoa, entradas, semana) => jornadaNaSemana(entradas, pessoa, semana).jornada.semanalH;
+
+export function tetoDiarioMin(pessoa, entradas, semana, config = CONFIG) {
+  const { diarioMin, diarioConvencaoMin } = config.limites;
+  return convencaoVale(semanalHDe(pessoa, entradas, semana), entradas.opcoes, semana, config) ? diarioConvencaoMin : diarioMin;
 }
 
-export function tetoDiarioMin(pessoa, opcoes, semana, config = CONFIG) {
-  const { diarioMin, diarioConvencaoMin } = config.limites;
-  return convencaoVale(pessoa, opcoes, semana, config) ? diarioConvencaoMin : diarioMin;
+// A de 40h exatas sobe para 42h com a convenção; nenhuma passa do limite da lei nem dos dias de trabalho × teto do dia.
+export function cargaEfetivaMin(pessoa, entradas, semana, config = CONFIG) {
+  const { opcoes } = entradas;
+  const { tempoIntegralH, semanalMin, folgasNaSemana } = config.limites;
+  const semanalH = semanalHDe(pessoa, entradas, semana);
+  const base = convencaoVale(semanalH, opcoes, semana, config) && semanalH === tempoIntegralH ? semanalMin : semanalH * 60;
+  return Math.min(base, limiteSemanalMin(opcoes.primeiraSemana, semana, config),
+    (7 - folgasNaSemana) * tetoDiarioMin(pessoa, entradas, semana, config));
 }

@@ -2,7 +2,7 @@ export const CONFIG = {
   limites: { semanalMin: 2520, semanalDepoisMin: 2400, viradaDoLimite: '2027-12-16',
              diarioMin: 480, diarioConvencaoMin: 504, descansoMin: 660,
              almocoMin: 60, almocoMaxMin: 120, seguidasMaxMin: 360, turnoMinimoMin: 240,
-             meioPeriodoMaxMin: 1800, tempoIntegralH: 40, cargaMinH: 4, cargaMaxH: 40, jornadaMaxH: 42, jornadasMax: 30,
+             meioPeriodoMaxMin: 1800, tempoIntegralH: 40, cargaMinH: 4, jornadaMaxH: 42, jornadasMax: 30,
              equipeMax: 30, semanas: 4, gradeMin: 30, gradeNoiteMin: 15, noiteInicio: 1320, noiteFim: 300,
              copiaMaxBytes: 1048576, folgasNaSemana: 2, domingosSeguidosMax: 2, pausaAcimaDeMin: 240 },
   noturno: true,                        // a chave única do horário noturno (§4)

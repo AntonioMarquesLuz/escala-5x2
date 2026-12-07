@@ -1,0 +1,6049 @@
+{
+ "casos": [
+  {
+   "nome": "sorteada-1",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 720,
+        "fim": 780
+       },
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 0,
+      "naoPode": [
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 12,
+      "folgaPreferida": null,
+      "naoPode": [
+       3,
+       5
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 12,
+      "folgaPreferida": null,
+      "naoPode": [
+       4
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 38,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 8,
+      "folgaPreferida": 6,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 29,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "ccf6b6c5caa18a49822f6b97d9664e116894e5a7b5edf7c57eaf60b451808301",
+   "achados": "582c25b8ee714bd92ce7f1acfdf7ff5377ded7740edd4121fed5b13badb38f2b"
+  },
+  {
+   "nome": "sorteada-2",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 900,
+       "pessoas": 4,
+       "picos": [
+        {
+         "inicio": 750,
+         "fim": 780,
+         "pessoas": 5
+        }
+       ]
+      },
+      {
+       "aberto": false,
+       "abre": 330,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 870,
+       "fecha": 1320,
+       "pessoas": 1,
+       "picos": [
+        {
+         "inicio": 1080,
+         "fim": 1140,
+         "pessoas": 3
+        }
+       ]
+      },
+      {
+       "aberto": true,
+       "abre": 300,
+       "fecha": 1260,
+       "pessoas": 1,
+       "picos": [
+        {
+         "inicio": 1230,
+         "fim": 1260,
+         "pessoas": 3
+        }
+       ]
+      },
+      {
+       "aberto": true,
+       "abre": 300,
+       "fecha": 570,
+       "pessoas": 4,
+       "picos": [
+        {
+         "inicio": 540,
+         "fim": 570,
+         "pessoas": 5
+        }
+       ]
+      },
+      {
+       "aberto": false,
+       "abre": 600,
+       "fecha": 1140,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 630,
+       "fecha": 960,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 750,
+        "fim": 870
+       },
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 5,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 37,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2027-11-29",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "7a80b5575a19c09204dc9b6a6851f156e811c3cf3795fa692429ff8fe35df706",
+   "achados": "3ea31c58189e16e393df8262e41e30520f45a1c2c42cf4839550c1807621f04c"
+  },
+  {
+   "nome": "sorteada-3",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 900,
+       "fecha": 1080,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 360,
+       "fecha": 1110,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 660,
+       "fecha": 1260,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 1110,
+       "fecha": 1230,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 330,
+       "fecha": 1320,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 330,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 18,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 27,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 3,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 10,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 39,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 33,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 9,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "e5522fa7e9e1f9646fa39b55fe7d1fc665b0197d9efe298bc838217fb67ebbb4",
+   "achados": "c5a2a5f8941ee886d03db32750b7147121d3f8edcf2748ac23291585602ff2ce"
+  },
+  {
+   "nome": "sorteada-4",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1230,
+       "pessoas": 4,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 16,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 7,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [
+       5,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 14,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 3,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "956d029a70efcbb541a050507234833899d6750139a63ccaafa08520a16bc98b",
+   "achados": "911026e9b6475b636a43b15c2f756c9dc701692e44e7ac3390ff92a2218dc2d5"
+  },
+  {
+   "nome": "sorteada-5",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 450,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 450,
+       "fecha": 990,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1170,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 300,
+       "fecha": 630,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 480,
+       "fecha": 780,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 780,
+       "fecha": 1320,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 1020,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 32,
+      "folgaPreferida": null,
+      "naoPode": [
+       5,
+       6
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "f091d8465cc393cc36a7b761b7ff78062474671cb23dbf6c1cd7dcf64badb4c6",
+   "achados": "22137fa60142d1759503ddafabd726e51ba8b4a1b787023ccd19b15c2608b3b5"
+  },
+  {
+   "nome": "sorteada-6",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 750
+       },
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 6,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 39,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": null,
+      "naoPode": [
+       2,
+       4
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       2
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       0,
+       3
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 6,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 9,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "5c4ccb372e68d3b6e0e16c47c067bf01682be0292a860e9a33b40e6bf8738c92",
+   "achados": "f3704dc099d4c434003b4d0c4de714a66bb1494826d2cd07767bfe82e0b21080"
+  },
+  {
+   "nome": "sorteada-7",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 900,
+       "fecha": 1140,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 570,
+       "fecha": 870,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1020,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 930,
+       "fecha": 1260,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 420,
+       "fecha": 660,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 630,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 330,
+       "fecha": 1290,
+       "pessoas": 3,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       2
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 0,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 37,
+      "folgaPreferida": null,
+      "naoPode": [
+       0,
+       2
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 39,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 23,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       4,
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 9,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p13",
+      "nome": "p13",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": null,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p14",
+      "nome": "p14",
+      "funcao": "",
+      "carga": 38,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p15",
+      "nome": "p15",
+      "funcao": "",
+      "carga": 10,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p16",
+      "nome": "p16",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 0,
+      "naoPode": [
+       3
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p17",
+      "nome": "p17",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       0,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p18",
+      "nome": "p18",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p19",
+      "nome": "p19",
+      "funcao": "",
+      "carga": 18,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p20",
+      "nome": "p20",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p21",
+      "nome": "p21",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p22",
+      "nome": "p22",
+      "funcao": "",
+      "carga": 18,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p23",
+      "nome": "p23",
+      "funcao": "",
+      "carga": 14,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p24",
+      "nome": "p24",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p25",
+      "nome": "p25",
+      "funcao": "",
+      "carga": 9,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p26",
+      "nome": "p26",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 0,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "804465cfa26f36f9a1a6f7f283f2c0606ffe2ca32900eea13c246ab7f4a2a7e5",
+   "achados": "2dee9b1d04eae4197ee2080318fc7e435133373257c2f26ac9fb90c2d76133bb"
+  },
+  {
+   "nome": "sorteada-8",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 780,
+       "fecha": 960,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 1050,
+       "fecha": 1290,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 570,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1110,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 300,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 1050,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 330,
+       "fecha": 930,
+       "pessoas": 4,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 27,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 24,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 12,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 10,
+      "folgaPreferida": 6,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       2
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "6e9466e0f24e1caff30b5081dc84271384874b5d2c74e2707f45238cf764f82c",
+   "achados": "9505369e516e930027b7900e34b6edd8092aa2b6c469c30983bf2a4cce2a4c44"
+  },
+  {
+   "nome": "sorteada-9",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1050,
+       "pessoas": 3,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 17,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 10,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2027-11-29",
+     "domingoComercio": false,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "8b8608b9994354f9414b94fd858c83600bb75b26ef72fb886fd681c31f894ca1",
+   "achados": "9f7ae38889ceed8041e10cee1a96fa330a0678efae0c1e546429d5298f96dbea"
+  },
+  {
+   "nome": "sorteada-10",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 840,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 780,
+       "fecha": 1290,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 450,
+       "fecha": 1320,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 690,
+       "fecha": 1170,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 990,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 600,
+       "fecha": 1050,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 870,
+       "pessoas": 1,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 660,
+        "fim": 720
+       },
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 32,
+      "folgaPreferida": 3,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 8,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 24,
+      "folgaPreferida": null,
+      "naoPode": [
+       4,
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 6,
+      "folgaPreferida": 2,
+      "naoPode": [
+       2,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 15,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 22,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "37ce8f514e15f9128bea86fe5c74564a520650b7522c74a0f20bf7926796a253",
+   "achados": "1dbf09fdeb0d3e3f9a784a337ff7468c6a5d1e96903579c8ec9c3561f717e883"
+  },
+  {
+   "nome": "sorteada-11",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 1110,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 19,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 13,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 34,
+      "folgaPreferida": 5,
+      "naoPode": [
+       2,
+       3
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       5
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 19,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 9,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 5,
+      "naoPode": [
+       2
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p13",
+      "nome": "p13",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [
+       4,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p14",
+      "nome": "p14",
+      "funcao": "",
+      "carga": 8,
+      "folgaPreferida": 4,
+      "naoPode": [
+       4,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "fe0fd3945e52d5f0aec2581b16a3e8ba5a514f34b641919a49bdeb1ae018685d",
+   "achados": "7220ab96576a66abf420be7bd8d5eafaf29680b33c33ce55c4f962851cb8ea17"
+  },
+  {
+   "nome": "sorteada-12",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 600,
+       "fecha": 1230,
+       "pessoas": 1,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 32,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 14,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 10,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       2
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 20,
+      "folgaPreferida": null,
+      "naoPode": [
+       4
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 38,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 12,
+      "folgaPreferida": null,
+      "naoPode": [
+       0,
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 8,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p13",
+      "nome": "p13",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p14",
+      "nome": "p14",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p15",
+      "nome": "p15",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 0,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p16",
+      "nome": "p16",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p17",
+      "nome": "p17",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "14d4ea08453c124351c37df468584fc6d73f2f7c1772e6a40c881d4355a7e676",
+   "achados": "56d3e2258ac0997052ca2afa8e9ad3ff4bc91b5d02de4770f9337ed5ef80f56c"
+  },
+  {
+   "nome": "sorteada-25",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 750,
+       "fecha": 900,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 360,
+       "fecha": 1170,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 540,
+       "fecha": 1020,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 1320,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 300,
+       "fecha": 1260,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 1020,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 780,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 15,
+      "folgaPreferida": null,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 1,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 1,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "b133c5db5857bfe64a33dd4afbb2de44f2946a65cefbe5cceb685c681b4e31eb",
+   "achados": "a1ae071a5bbba6a8e7f8a53ea860510dc8a802bb827f083347b40467f7a38103"
+  },
+  {
+   "nome": "sorteada-50",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 660,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 990,
+       "fecha": 1140,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 930,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 510,
+       "fecha": 1020,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 360,
+       "fecha": 1290,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 360,
+       "fecha": 1050,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 450,
+       "fecha": 870,
+       "pessoas": 4,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": {
+        "inicio": 690,
+        "fim": 780
+       },
+       "almocoRevezamento": 90
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 29,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "081cd5305f2aa29115002c8d6e106304b88cd22e977acb85c9a558c03b5f3b35",
+   "achados": "0579d46e3bed27bb52c1f98faa9761d788d18ac07e5751c61b1d979fc1ee3a9b"
+  },
+  {
+   "nome": "sorteada-75",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 570,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 1,
+      "naoPode": [
+       0
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 0,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 3,
+      "naoPode": [
+       2,
+       3
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 6,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 5,
+      "naoPode": [
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p13",
+      "nome": "p13",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p14",
+      "nome": "p14",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p15",
+      "nome": "p15",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p16",
+      "nome": "p16",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [
+       2,
+       4
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p17",
+      "nome": "p17",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p18",
+      "nome": "p18",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p19",
+      "nome": "p19",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p20",
+      "nome": "p20",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p21",
+      "nome": "p21",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p22",
+      "nome": "p22",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p23",
+      "nome": "p23",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [
+       2,
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p24",
+      "nome": "p24",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 6,
+      "naoPode": [
+       0,
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p25",
+      "nome": "p25",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 2,
+      "naoPode": [
+       1
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p26",
+      "nome": "p26",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [
+       0,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p27",
+      "nome": "p27",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": 0,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "8c266d9dd359ea41d20f628fc25aa7d93c2a89d1470c225be07d765b98148daf",
+   "achados": "88eb8002bee7bbb60911574a3a800bfdec006321f836d172235333945274ec0f"
+  },
+  {
+   "nome": "sorteada-100",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": [
+        {
+         "inicio": 690,
+         "fim": 780,
+         "pessoas": 9
+        }
+       ]
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 660,
+       "fecha": 990,
+       "pessoas": 3,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": 4,
+      "naoPode": [
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [
+       0,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       2,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       2
+      ],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2027-11-29",
+     "domingoComercio": true,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "6469a800fafe8e3750cb4f0a5b49b925586837c4ccdc160d11e371249fd37d9e",
+   "achados": "5aa6aadae2f069f8f1d2644702786b5b12ccf5dce38c5f678f62f3a281371f86"
+  },
+  {
+   "nome": "sorteada-125",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 390,
+       "fecha": 1260,
+       "pessoas": 4,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 38,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "21b0a1c7897448e74c79b055e06d41e8d638e201c1f17139644c821d4b372834",
+   "achados": "675c220bca4b92eee5093fe406766b5fdf3ffde3963d796778f61c2f3cb4182d"
+  },
+  {
+   "nome": "sorteada-noturno-1",
+   "config": "noturno",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 780,
+       "fecha": 1710,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 810,
+       "fecha": 1740,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 960,
+       "fecha": 1920,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 840,
+       "fecha": 1470,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 1080,
+       "fecha": 1920,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 840,
+       "fecha": 1860,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 1170,
+       "fecha": 1560,
+       "pessoas": 3,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [
+       0,
+       4
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "4271cee8a62fb6ec052aefe0546520da77debe0fecf2eb9e4eb8c322ea17a234",
+   "achados": "db5f156ac34bd47d15697dc8b0aabc65a8c683216796129e76caca638c034db6"
+  },
+  {
+   "nome": "sorteada-noturno-2",
+   "config": "noturno",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 90
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 6,
+      "naoPode": [
+       0
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 6,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 6,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 5,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 37,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 2,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p13",
+      "nome": "p13",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p14",
+      "nome": "p14",
+      "funcao": "",
+      "carga": 13,
+      "folgaPreferida": 4,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p15",
+      "nome": "p15",
+      "funcao": "",
+      "carga": 14,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p16",
+      "nome": "p16",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       4,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": true
+     },
+     {
+      "id": "p17",
+      "nome": "p17",
+      "funcao": "",
+      "carga": 29,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p18",
+      "nome": "p18",
+      "funcao": "",
+      "carga": 20,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       3
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p19",
+      "nome": "p19",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 1,
+      "naoPode": [
+       3,
+       4
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p20",
+      "nome": "p20",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p21",
+      "nome": "p21",
+      "funcao": "",
+      "carga": 17,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "6e501575bb6cb938b0a6a792d7169b38072e45b9b2c25875a43d3b758c09588d",
+   "achados": "41803749984d7a46308c0db479294df625ae6263758538f03f580bf09be5275f"
+  },
+  {
+   "nome": "sorteada-noturno-3",
+   "config": "noturno",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 4,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 3,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 18,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 27,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 35,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 3,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2027-11-29",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "9759e81e259f5fe7ed2210b074981ac25b2e382f784840d6986156e610446e4b",
+   "achados": "972d89a54ea9a4bd6d5dfd83f9acd8d27f4b63ea87dca7fd0a84e4c1519618f5"
+  },
+  {
+   "nome": "sorteada-noturno-4",
+   "config": "noturno",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja sorteada",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 0,
+       "fecha": 1440,
+       "pessoas": 3,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 120
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 19,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 16,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 7,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p5",
+      "nome": "p5",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p6",
+      "nome": "p6",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 4,
+      "naoPode": [
+       5,
+       6
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p7",
+      "nome": "p7",
+      "funcao": "",
+      "carga": 4,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p8",
+      "nome": "p8",
+      "funcao": "",
+      "carga": 14,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p9",
+      "nome": "p9",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 3,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p10",
+      "nome": "p10",
+      "funcao": "",
+      "carga": 26,
+      "folgaPreferida": 4,
+      "naoPode": [
+       4
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p11",
+      "nome": "p11",
+      "funcao": "",
+      "carga": 10,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p12",
+      "nome": "p12",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": 0,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p13",
+      "nome": "p13",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p14",
+      "nome": "p14",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p15",
+      "nome": "p15",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p16",
+      "nome": "p16",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [
+       1,
+       5
+      ],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p17",
+      "nome": "p17",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p18",
+      "nome": "p18",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p19",
+      "nome": "p19",
+      "funcao": "",
+      "carga": 19,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p20",
+      "nome": "p20",
+      "funcao": "",
+      "carga": 16,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p21",
+      "nome": "p21",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": true,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p22",
+      "nome": "p22",
+      "funcao": "",
+      "carga": 31,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p23",
+      "nome": "p23",
+      "funcao": "",
+      "carga": 25,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p24",
+      "nome": "p24",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": 5,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "d3485a9ab09c46a80a5628b0834dd1ee97b11c0c2e389cd7b053a1ba27cc203d",
+   "achados": "49d4a5861333c8e1739a50540afa92ffabc20fc62b58c844d7294d5e28b5ba6b"
+  },
+  {
+   "nome": "cargas-20-40-40",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja de teste",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 20,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "61e95cc77b576d8e878729b79468c5402b445c220a5aac307e118c90ac192d0c",
+   "achados": "b7efd616c79e9231150fcb5a88a3d99c9248018a316ca403608a4236a0faf684"
+  },
+  {
+   "nome": "cargas-30-20-30-40-convencao",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja de teste",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 420,
+       "fecha": 1260,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 20,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "d8ad76bd7b337a7297a4c19e321085aab1af31cdbb6c7ced6dea5d69048ec429",
+   "achados": "5d06b4b59cbeef4194c55f860e90311744d2bbe31f733507a0b595d21426d2d8"
+  },
+  {
+   "nome": "cargas-9-40-40-40-sem-domingo",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja de teste",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 9,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p4",
+      "nome": "p4",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": false,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "1bdc206309d780131c31b603926cce1aa0cd3cfd7e0699faac096a2c808831ba",
+   "achados": "0425a29b11b3e2f27e4b2545f8066ae27ae8b792ede860cc188aadced7daa569"
+  },
+  {
+   "nome": "virada-convencao",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja de teste",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2027-11-29",
+     "domingoComercio": true,
+     "convencao": true
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "c0d946e7ea364158e00887b7742770f130a4b2a12d24b67890cbb4bb16e67ada",
+   "achados": "67c1dfe526d1ecce7901953f3fc61a39d035ede6d1e90d213035efa43a80c75e"
+  },
+  {
+   "nome": "todos-30h",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja de teste",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1200,
+       "pessoas": 2,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": false,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p3",
+      "nome": "p3",
+      "funcao": "",
+      "carga": 30,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": null,
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "e6ba9bc33903bc2f482a54e574a33e0624a814a8635ff9327599055b1d3737d8",
+   "achados": "41b490a2118632fa89ca2b27ec24c73d288cf7b67c67211f6e12c99c598341fe"
+  },
+  {
+   "nome": "com-escala-ajustada",
+   "config": "referencia",
+   "dados": {
+    "formato": 2,
+    "rev": 0,
+    "loja": {
+     "nome": "Loja de teste",
+     "dias": [
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": true,
+       "abre": 480,
+       "fecha": 720,
+       "pessoas": 1,
+       "picos": []
+      },
+      {
+       "aberto": false,
+       "abre": 480,
+       "fecha": 1080,
+       "pessoas": 1,
+       "picos": []
+      }
+     ],
+     "horarioPorDia": true,
+     "almocoPorDia": false,
+     "almocos": [
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      },
+      {
+       "fechaAlmoco": null,
+       "almocoRevezamento": 60
+      }
+     ]
+    },
+    "equipe": [
+     {
+      "id": "p1",
+      "nome": "p1",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     },
+     {
+      "id": "p2",
+      "nome": "p2",
+      "funcao": "",
+      "carga": 40,
+      "folgaPreferida": null,
+      "naoPode": [],
+      "naoTrabalhaNoite": false,
+      "foraDaEscala": false
+     }
+    ],
+    "opcoes": {
+     "primeiraSemana": "2026-12-14",
+     "domingoComercio": true,
+     "convencao": false
+    },
+    "escala": {
+     "entradas": "[[[true,480,1080,1,[]],[true,480,1080,1,[]],[true,480,1080,1,[]],[true,480,1080,1,[]],[true,480,1080,1,[]],[true,480,720,1,[]],[false,480,1080,1,[]]],[[null,60],[null,60],[null,60],[null,60],[null,60],[null,60],[null,60]],[[\"p1\",40,null,[],false,false],[\"p2\",40,null,[],false,false]],true,false,\"2026-12-14\"]",
+     "turnos": [
+      {
+       "pessoaId": "p1",
+       "dia": 0,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": true
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 0,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 1,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 1,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 2,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 2,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 3,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 3,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 4,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 5,
+       "inicio": 480,
+       "fim": 720,
+       "intervalo": null,
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 7,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 7,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 8,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 8,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 9,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 9,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 10,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 10,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 11,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 12,
+       "inicio": 480,
+       "fim": 720,
+       "intervalo": null,
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 14,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 14,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 15,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 15,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 16,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 16,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 17,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 17,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 18,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 19,
+       "inicio": 480,
+       "fim": 720,
+       "intervalo": null,
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 21,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 21,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 22,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 22,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 23,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 23,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 24,
+       "inicio": 480,
+       "fim": 1020,
+       "intervalo": {
+        "inicio": 690,
+        "fim": 750
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 24,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p2",
+       "dia": 25,
+       "inicio": 540,
+       "fim": 1080,
+       "intervalo": {
+        "inicio": 750,
+        "fim": 810
+       },
+       "manual": false
+      },
+      {
+       "pessoaId": "p1",
+       "dia": 26,
+       "inicio": 480,
+       "fim": 720,
+       "intervalo": null,
+       "manual": false
+      }
+     ],
+     "ajustada": true
+    },
+    "equipeAlteradaEm": null,
+    "copiaSalvaEm": null
+   },
+   "turnos": "35942e4504af8eb5043baae4af85eca9bbc972071bf8b07b69727dc55431876f",
+   "achados": "17ee9e5bf1ad418afa2ac0334455da19f4bb5915a8e84021925f441b21226b52"
+  }
+ ]
+}

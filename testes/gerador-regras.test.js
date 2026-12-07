@@ -268,3 +268,15 @@ test('não pode: o turno não entra no dia seguinte', () => {
   const controle = gerarEscala(entradas(domingoNoturno(), [pessoa('p1')]));
   assert.ok(controle.some((t) => t.fim > 1440));
 });
+
+test('troca de jornada na semana 3: o gerador respeita a jornada de cada semana', () => {
+  const p1 = pessoa('p1', { jornadas: [{ desde: null, jornadaId: 'j1', rodizio: 0 }, { desde: '2026-12-28', jornadaId: 'j20', rodizio: 0 }] });
+  const e = entradas(lojaTodosOsDias('08:00', '20:00', 2), [p1, pessoa('p2'), pessoa('p3')]);
+  assert.deepEqual(e.jornadas.map((j) => [j.id, j.semanalH]), [['j1', 40], ['j20', 20]]);
+  const turnos = gerarEscala(e);
+  const naSemana = (s) => turnos.filter((t) => t.pessoaId === 'p1' && Math.floor(t.dia / 7) === s).reduce((x, t) => x + medirTurno(t).setimos, 0);
+  assert.ok(naSemana(0) > 1200 * 7);
+  for (const s of [2, 3]) assert.ok(naSemana(s) <= 1200 * 7, `semana ${s}`);
+  const limites = conferir(e, turnos).filter((a) => a.nivel === 'erro' && ['limite-semanal', 'limite-diario'].includes(a.regra));
+  assert.deepEqual(limites, []);
+});

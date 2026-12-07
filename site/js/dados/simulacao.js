@@ -5,6 +5,7 @@ import { gerarEscala } from '../motor/gerador/index.js';
 import { calcularCobertura } from '../motor/cobertura.js';
 import { fraseDeDecisao } from '../motor/veredito.js';
 import { almocosIguais, dadosVazios, validarDados } from './formato.js';
+import { jornadaPadrao } from './jornadas.js';
 import { lojaVazia, validarLoja } from './loja.js';
 
 /** @typedef {{ dias: object[], horarioPorDia: boolean, fechaAlmoco: {inicio: number, fim: number} | null, pessoas: number, equipe: number }} Simulacao */
@@ -25,12 +26,13 @@ export function validarSimulacao(sim, config = CONFIG) {
 
 export function entradasDaSimulacao(sim, hoje, config = CONFIG) {
   const equipe = Array.from({ length: sim.equipe }, (_, i) => ({
-    id: `p${i + 1}`, nome: `Pessoa ${i + 1}`, funcao: '', carga: config.limites.tempoIntegralH,
+    id: `p${i + 1}`, nome: `Pessoa ${i + 1}`, funcao: '', jornadas: [{ desde: null, jornadaId: 'j1', rodizio: 0 }],
     folgaPreferida: null, naoPode: [], naoTrabalhaNoite: false, foraDaEscala: false,
   }));
   return {
     loja: lojaDaSimulacao(sim, config), equipe,
     opcoes: { primeiraSemana: segundaPadrao(hoje), domingoComercio: true, convencao: false },
+    jornadas: [jornadaPadrao(config)],   // a simulação usa a jornada padrão
   };
 }
 
