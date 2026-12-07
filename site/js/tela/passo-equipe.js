@@ -1,7 +1,7 @@
 // Passo 3 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
 import { mostraCampoDaNoite, novaPessoa, podeAdicionar, removerPessoa, validarPessoa } from '../dados/equipe.js';
-import { letraDoRodizio, removerTroca, rodizioSugerido, rodizios, rotulosDosRodizios, trocarJornada, usaFolgaPreferida } from '../dados/jornadas.js';
-import { LONGOS, segundaEmCurso, segundaPadrao, somarDias } from '../motor/calendario.js';
+import { letraDoRodizio, rodizios } from '../dados/jornadas.js';
+import { LONGOS, segundaEmCurso } from '../motor/calendario.js';
 import { periodoEm } from '../motor/jornadas.js';
 import { salvarCopia } from './copia.js';
 import { passoAPasso } from './acesso.js';
@@ -13,9 +13,6 @@ import { textoDoErro } from './mensagens.js';
 const abertas = new Set();
 
 const SEM_NOME = 'informe o nome';
-
-const ddmmaaaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const ERRO_TROCA = 'escolha uma segunda-feira: a troca vale a partir dela';
 
 function textoDoDetalhe(p, jornadas, segunda) {
   const periodo = periodoEm(p, segunda);
@@ -97,111 +94,6 @@ function montarPessoa(ctx, p) {
     },
   });
 
-  // Jornada: o seletor mexe no primeiro período; a troca a partir de uma segunda entra no histórico
-  const nomeDaJornada = (jid) => ctx.dados.jornadas.find((j) => j.id === jid)?.nome ?? jid;
-  const opcoesDeJornada = (selecionada) => ctx.dados.jornadas.map((j) => el('option', { value: j.id, selected: j.id === selecionada }, j.nome));
-  const jornadaDe = (jid) => ctx.dados.jornadas.find((j) => j.id === jid);
-  const segunda = () => ctx.dados.opcoes.primeiraSemana || segundaPadrao(ctx.hoje());
-  const opcoesDeRodizio = (jid) => rotulosDosRodizios(ctx.dados, jid, id, segunda()).map((t, r) => el('option', { value: r }, t));
-  const nomeComRodizio = (x) => {
-    const j = jornadaDe(x.jornadaId);
-    return `${nomeDaJornada(x.jornadaId)}${j && rodizios(j) > 1 ? ` (rodízio ${letraDoRodizio(x.rodizio % rodizios(j))})` : ''}`;
-  };
-  const historicoArea = el('div', { id: `historico-area-${id}` });
-  const desenharHistorico = () => {
-    const per = guardada()?.jornadas ?? [];
-    historicoArea.replaceChildren(per.length < 2 ? '' : el('table', { id: `historico-${id}`, class: 'historico' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'De'), el('th', {}, 'Até'), el('th', {}, 'Jornada'), el('th', {}, ''))),
-      el('tbody', {}, per.map((x, k) => el('tr', {},
-        el('td', {}, x.desde === null ? 'início' : ddmmaaaa(x.desde)),
-        el('td', {}, k + 1 < per.length ? ddmmaaaa(somarDias(per[k + 1].desde, -1)) : '—'),
-        el('td', {}, nomeComRodizio(x)),
-        el('td', {}, k === 0 ? '' : el('button', {
-          id: `remover-troca-${id}-${k}`, type: 'button', class: 'botao-secundario',
-          click: () => { abertas.add(id); ctx.mudar((d) => { removerTroca(d.equipe.find((q) => q.id === id), k); d.equipeAlteradaEm = ctx.hoje().toISOString(); }); },
-        }, 'Remover')))))));
-  };
-  desenharHistorico();
-
-  // Rodízio do primeiro período: só para jornada com ciclo de mais de uma semana
-  const rodizioArea = el('div', { id: `rodizio-area-${id}` });
-  const desenharRodizio = () => {
-    const per = guardada()?.jornadas[0];
-    const j = per && jornadaDe(per.jornadaId);
-    if (!j || rodizios(j) < 2) { rodizioArea.replaceChildren(); return; }
-    const s = el('select', {
-      id: `rodizio-${id}`,
-      change: () => {
-        const nova = alterar((q) => { q.jornadas[0].rodizio = Number(s.value); });
-        if (!nova) return;
-        s.replaceChildren(...opcoesDeRodizio(j.id)); // as contagens mudaram
-        s.value = String(nova.jornadas[0].rodizio);
-        atualizarCabecalho();
-        desenharHistorico();
-      },
-    }, opcoesDeRodizio(j.id));
-    s.value = String(per.rodizio % rodizios(j));
-    rodizioArea.replaceChildren(campo(`rodizio-${id}`, 'Rodízio', s, 'campo',
-      el('p', { class: 'ajuda' }, 'quem está em rodízios diferentes folga em dias diferentes; o sugerido é o que tem menos gente')));
-  };
-  desenharRodizio();
-  const folgaArea = el('div', { id: `folga-area-${id}` });
-  const desenharFolga = () => folgaArea.replaceChildren(...(usaFolgaPreferida(guardada(), ctx.dados.jornadas) ? [campo(`folga-${id}`, 'Folga preferida (opcional)', folga)] : []));
-  const jornada = el('select', {
-    id: `jornada-${id}`,
-    change: () => {
-      const nova = alterar((q, d) => {
-        const j = d.jornadas.find((x) => x.id === jornada.value);
-        Object.assign(q.jornadas[0], { jornadaId: j.id, rodizio: rodizios(j) > 1 ? rodizioSugerido(d.equipe, j, id) : 0 });
-      });
-      if (!nova) return;
-      jornada.value = nova.jornadas[0].jornadaId;
-      atualizarCabecalho();
-      desenharHistorico();
-      desenharRodizio();
-      desenharFolga();
-    },
-  }, opcoesDeJornada(p.jornadas[0].jornadaId));
-
-  const erroDaTroca = el('p', { id: `troca-${id}-erro`, class: 'erro', role: 'alert' });
-  const trocaData = el('input', { id: `troca-data-${id}`, type: 'date' });
-  const trocaRodizio = el('select', { id: `troca-rodizio-${id}` });
-  const trocaRodizioCampo = campo(`troca-rodizio-${id}`, 'Rodízio', trocaRodizio);
-  const refazerTrocaRodizio = () => {
-    const j = jornadaDe(trocaJornada.value);
-    trocaRodizioCampo.hidden = trocaRodizio.hidden = rodizios(j) < 2;
-    trocaRodizio.replaceChildren(...(trocaRodizio.hidden ? [] : opcoesDeRodizio(j.id)));
-    trocaRodizio.value = String(trocaRodizio.hidden ? 0 : rodizioSugerido(ctx.dados.equipe, j, id));
-  };
-  const trocaJornada = el('select', { id: `troca-jornada-${id}`, change: refazerTrocaRodizio }, opcoesDeJornada(ctx.dados.jornadas[0].id));
-  trocaJornada.value = ctx.dados.jornadas[0].id;
-  refazerTrocaRodizio();
-  const incluirTroca = el('button', {
-    id: `incluir-troca-${id}`, type: 'button', class: 'botao-secundario',
-    click: () => {
-      const g = guardada();
-      if (!g) return;
-      const rodizio = Number(trocaRodizio.value);
-      erroDaTroca.textContent = trocarJornada(structuredClone(g), trocaData.value, trocaJornada.value, rodizio) ? ERRO_TROCA : '';
-      marcarErro(trocaData, erroDaTroca.textContent !== '', erroDaTroca.id);
-      if (erroDaTroca.textContent) return;
-      abertas.add(id);
-      ctx.mudar((d) => { trocarJornada(d.equipe.find((q) => q.id === id), trocaData.value, trocaJornada.value, rodizio); d.equipeAlteradaEm = ctx.hoje().toISOString(); });
-    },
-  }, 'Incluir troca');
-
-  // Folga preferida (o campo só aparece para quem tem período sem ciclo)
-  const folga = el('select', {
-    id: `folga-${id}`,
-    change: () => {
-      const nova = alterar((q) => { q.folgaPreferida = folga.value === '' ? null : Number(folga.value); });
-      if (nova) folga.value = nova.folgaPreferida === null ? '' : String(nova.folgaPreferida);
-    },
-  }, el('option', { value: '', selected: p.folgaPreferida === null }, 'Sem preferência'),
-  LONGOS.map((dia, i) => el('option', { value: i, selected: p.folgaPreferida === i }, dia)));
-
-  desenharFolga();
-
   // Dias em que não pode
   const dias = LONGOS.map((dia, i) => {
     const rotulo = marcar(`naopode-${id}-${i}`, dia, p.naoPode.includes(i), (marcado) => {
@@ -260,18 +152,6 @@ function montarPessoa(ctx, p) {
   const campos = el('div', { id: `campos-${id}`, class: 'pessoa-campos', hidden: !aberta },
     campo(`nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
     campo(`funcao-${id}`, 'Função (opcional)', funcao, 'campo', el('p', { class: 'ajuda' }, 'aparece ao lado do nome na escala; exemplos: Caixa, Vendedor')),
-    campo(`jornada-${id}`, 'Jornada', jornada, 'campo', el('p', { class: 'ajuda' }, ctx.dados.jornadas.length >= 2
-      ? 'as jornadas ficam no passo 2; para mudar a partir de uma data, use "Incluir troca de jornada"'
-      : 'as jornadas ficam no passo 2; com duas ou mais, dá para incluir uma troca a partir de uma data')),
-    rodizioArea,
-    historicoArea,
-    ctx.dados.jornadas.length >= 2 && el('fieldset', { class: 'troca-jornada' },
-      el('legend', {}, 'Incluir troca de jornada'),
-      campo(`troca-data-${id}`, 'A partir de (uma segunda-feira)', trocaData, 'campo', erroDaTroca),
-      campo(`troca-jornada-${id}`, 'Jornada', trocaJornada),
-      trocaRodizioCampo,
-      incluirTroca),
-    folgaArea,
     el('fieldset', { class: 'dias-nao-pode' },
       el('legend', {}, 'Dias em que não pode trabalhar (opcional)'),
       el('p', { class: 'ajuda' }, 'dias fixos da semana, por exemplo: nunca às quartas'),
@@ -337,7 +217,7 @@ export function montar(ctx) {
   return [
     indicadorDePassos(ctx, '#/equipe', pendente),
     el('h1', {}, 'Equipe'),
-    el('p', {}, 'Cadastre quem trabalha na loja. Cada pessoa entra na primeira jornada da lista e sem restrição; toque em “Editar” para mudar a jornada, as folgas e o resto.'),
+    el('p', {}, 'Cadastre quem trabalha na loja. Cada pessoa entra na primeira jornada da lista. Para trocar a jornada, gere a escala e clique no nome da pessoa.'),
     equipe.length === 0
       ? el('p', { class: 'ajuda' }, 'Nenhuma pessoa cadastrada ainda.')
       : el('ul', { class: 'equipe' }, equipe.map((p) => montarPessoa(ctx, p))),

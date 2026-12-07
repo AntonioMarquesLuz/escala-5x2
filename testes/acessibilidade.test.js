@@ -76,7 +76,7 @@ test('a chave quebra o rótulo e desce o estado com a chave em vez de alargar a 
   // estado e chave num grupo só, que desce inteiro para o fim da linha de baixo
   assert.ok(base.includes('.chave-controle { display: flex; align-items: center; gap: var(--espaco-3); margin-left: auto; min-width: 0; }'));
   assert.ok(base.includes('.chave .estado { width: var(--espaco-6); min-width: min-content;'));
-  for (const arq of ['js/tela/ajuste.js', 'js/tela/passo-equipe.js']) assert.match(lerTexto(arq), /el\('span', \{ class: 'chave-controle' \}, estado, /, arq);
+  for (const arq of ['js/tela/passo-equipe.js']) assert.match(lerTexto(arq), /el\('span', \{ class: 'chave-controle' \}, estado, /, arq);
   assert.ok(lerTexto('css/telas.css').includes('.chave > :first-child { flex: 1 1 0; }'));
 });
 

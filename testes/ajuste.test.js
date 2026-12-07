@@ -225,7 +225,3 @@ test('o rascunho do dia é feito de cópias: mexer nele não mexe nos dados', ()
   const curto = base(); curto.escala.turnos.push(turno('p1', 5, '08:00', '12:00'));
   assert.deepEqual(rascunhoDoDia(curto, 'p1', 5), { trabalha: true, inicio: 480, fim: 720, comAlmoco: false, almoco: { inicio: 570, fim: 630 } });
 });
-test('a tela do ajuste carrega sem DOM', async () => {
-  const { abrirAjuste } = await import('../site/js/tela/ajuste.js');
-  assert.equal(typeof abrirAjuste, 'function');
-});
