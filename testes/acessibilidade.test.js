@@ -83,6 +83,7 @@ test('a chave quebra o rótulo e desce o estado com a chave em vez de alargar a 
 test('na tabela, a célula de trabalho mostra só as horas do dia; o horário e o almoço vão no title e no nome', async () => {
   const { dadosComEscala } = await import('./apoio/fixtures.js');
   const { montarVista } = await import('../site/js/tela/vista-escala.js');
+  const { medirTurno, formatarTrabalho } = await import('../site/js/motor/tempo.js');
   const { CONFIG } = await import('../site/js/config.js');
   const d = dadosComEscala();
   const t = d.escala.turnos.find((x) => x.intervalo);
@@ -92,17 +93,40 @@ test('na tabela, a célula de trabalho mostra só as horas do dia; o horário e 
     setAttribute(k, v) { this.atributos[k] = String(v); }, addEventListener() {}, append(...f) { this.filhos.push(...f); },
   });
   globalThis.document = { createElement: cria, createElementNS: (_, tag) => cria(tag) };
+  const achar = (no, teste) => (typeof no === 'string' ? [] : [...(teste(no) ? [no] : []), ...no.filhos.flatMap((f) => achar(f, teste))]);
+  const texto = (no) => (typeof no === 'string' ? no : no.filhos.map(texto).join(''));
+  const faixa = (f) => `${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
+  const horario = `${faixa(t.inicio)}–${faixa(t.fim)}`, almoco = `almoço ${faixa(t.intervalo.inicio)}–${faixa(t.intervalo.fim)}`;
+  const monta = (turnos, aoTocarNoDia) => montarVista({ config: CONFIG, tela: { semana: Math.floor(t.dia / 7), dia: t.dia % 7 }, redesenhar() {} },
+    { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas }, turnos, { aoTocarNoDia, achados: [] });
+  const porId = (nos, id) => nos.flatMap((n) => achar(n, (x) => x.atributos.id === id));
   try {
-    const ctx = { config: CONFIG, tela: { semana: Math.floor(t.dia / 7), dia: 0 }, redesenhar() {} };
-    const nos = montarVista(ctx, { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas }, d.escala.turnos, { aoTocarNoDia() {}, achados: [] });
-    const achar = (no, teste) => (typeof no === 'string' ? [] : [...(teste(no) ? [no] : []), ...no.filhos.flatMap((f) => achar(f, teste))]);
-    const texto = (no) => (typeof no === 'string' ? no : no.filhos.map(texto).join(''));
-    const [celula] = nos.flatMap((n) => achar(n, (x) => x.atributos.id === `celula-${t.pessoaId}-${t.dia % 7}`));
-    const faixa = (f) => `${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
-    const horario = `${faixa(t.inicio)}–${faixa(t.fim)}`, almoco = `almoço ${faixa(t.intervalo.inicio)}–${faixa(t.intervalo.fim)}`;
-    assert.match(texto(celula), /^\d+h(\d+min)?(\d+s)?$/);
+    const nos = monta(d.escala.turnos, () => {});
+    const [celula] = porId(nos, `celula-${t.pessoaId}-${t.dia % 7}`);
+    assert.equal(texto(celula), formatarTrabalho(medirTurno(t, CONFIG).setimos));
     assert.ok(!texto(celula).includes(horario));
     assert.equal(celula.atributos.title, `${horario} · ${almoco}`);
     assert.ok(celula.atributos['aria-label'].includes(horario) && celula.atributos['aria-label'].includes(almoco));
+
+    // folga: etiqueta, sem horas
+    const etiqueta = nos.flatMap((n) => achar(n, (x) => x.atributos.class === 'etiqueta folga'))[0];
+    assert.equal(texto(etiqueta), 'Folga');
+
+    // sem almoço: title só com o horário
+    const semAlmoco = d.escala.turnos.map((x) => (x === t ? { ...x, intervalo: null } : x));
+    const [c2] = porId(monta(semAlmoco, () => {}), `celula-${t.pessoaId}-${t.dia % 7}`);
+    assert.equal(c2.atributos.title, horario);
+
+    // sem botão: o td leva o title
+    const sem = monta(d.escala.turnos);
+    assert.equal(sem.flatMap((n) => achar(n, (x) => x.atributos.class === 'celula')).length, 0);
+    const tds = sem.flatMap((n) => achar(n, (x) => x.tag === 'td' && x.atributos.title === `${horario} · ${almoco}`));
+    assert.ok(tds.length >= 1);
+    assert.equal(texto(tds[0]), formatarTrabalho(medirTurno(t, CONFIG).setimos));
+
+    // celular: o cartão do dia segue com horário e almoço completos
+    const [toque] = porId(nos, `toque-${t.pessoaId}-${t.dia % 7}`);
+    assert.ok(texto(toque).includes(horario.split('–')[0]) && texto(toque).includes(horario.split('–')[1]));
+    assert.ok(texto(toque).includes(almoco.replace(/^almoço /, '')));
   } finally { globalThis.document = guardado; }
 });
