@@ -1,7 +1,7 @@
 // Regras e edição das jornadas. Puro: só mexe no que recebe.
 import { CONFIG } from '../config.js';
-import { LONGOS, ehSegunda, segundaEmCurso, somarDias } from '../motor/calendario.js';
-import { turnoDoHorario } from '../motor/fixos.js';
+import { CURTOS, LONGOS, ehSegunda, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { faseDoCiclo, turnoDoHorario } from '../motor/fixos.js';
 import { formatarMinutos as h, medirTurno } from '../motor/tempo.js';
 
 const ddmmaaaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -117,6 +117,17 @@ export function rodizioSugerido(equipe, j, excetoId = null) {
 }
 
 export const letraDoRodizio = (r) => String.fromCharCode(65 + r);
+
+// Um rótulo por rodízio da jornada: as folgas dele na semana de `segunda`, quantos já estão nele e qual é o sugerido para a pessoa.
+export function rotulosDosRodizios(dados, jornadaId, pessoaId, segunda) {
+  const j = dados.jornadas.find((x) => x.id === jornadaId), n = rodizios(j);
+  const sugerido = rodizioSugerido(dados.equipe, j, pessoaId);
+  return pessoasNoRodizio(dados.equipe, jornadaId, n).map((c, r) => {
+    const quem = c === 0 ? 'ninguém' : c === 1 ? '1 pessoa' : `${c} pessoas`;
+    const dias = j.ciclo[faseDoCiclo(dados.loja.inicioDoCiclo, segunda, r, n)].map((wd) => CURTOS[wd]).join(' e ');
+    return `${letraDoRodizio(r)} · ${quem} · folgas na semana de ${segunda.slice(8, 10)}/${segunda.slice(5, 7)}: ${dias}${r === sugerido ? ' (sugerido)' : ''}`;
+  });
+}
 
 export const usaFolgaPreferida = (pessoa, jornadas) =>
   pessoa.jornadas.some((per) => !jornadas.find((j) => j.id === per.jornadaId)?.ciclo);

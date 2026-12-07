@@ -7,7 +7,7 @@ import { jornadaNaSemana, periodoEm, segundaDaSemana } from '../site/js/motor/jo
 import {
   alternarFolga, avisosDaJornada, avisosDoCiclo, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, horasDoCiclo, jornadaPadrao,
   lerHoras, letraDoRodizio, mudarSemanasDoCiclo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
-  regrasDaJornada, removerTroca, rodizioSugerido, rodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
+  regrasDaJornada, removerTroca, rodizioSugerido, rodizios, rotulosDosRodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
 } from '../site/js/dados/jornadas.js';
 
 const per = (desde, jornadaId) => ({ desde, jornadaId, rodizio: 0 });
@@ -206,4 +206,16 @@ test('horas e avisos do ciclo', () => {
   assert.deepEqual(avisosDoCiclo(j, lojaTodosOsDias('08:00', '18:00')), []);
   assert.deepEqual(horasDoCiclo(jornadaPadrao(), loja), []);
   assert.deepEqual(avisosDoCiclo(jornadaPadrao(), loja), []);
+});
+
+test('rótulos dos rodízios: folgas da semana, quantos e o sugerido', () => {
+  const d = dadosComEscala();
+  d.jornadas.push({ ...jornadaPadrao(), id: 'j2', nome: 'Ciclo', ciclo: [[5, 6], [2, 6], [0, 6]], horario: horarioPadrao() });
+  d.loja.inicioDoCiclo = '2026-12-14';
+  d.equipe[1].jornadas[0].jornadaId = 'j2';
+  assert.deepEqual(rotulosDosRodizios(d, 'j2', 'p1', '2026-12-14'), [
+    'A · 1 pessoa · folgas na semana de 14/12: Sáb e Dom',
+    'B · ninguém · folgas na semana de 14/12: Qua e Dom (sugerido)',
+    'C · ninguém · folgas na semana de 14/12: Seg e Dom']);
+  assert.ok(rotulosDosRodizios(d, 'j2', 'p1', '2026-12-21')[0].endsWith('folgas na semana de 21/12: Qua e Dom'));
 });

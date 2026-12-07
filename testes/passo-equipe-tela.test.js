@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
 import { instalarDom } from './apoio/dom-minimo.js';
+import { horarioPadrao, jornadaPadrao } from '../site/js/dados/jornadas.js';
 import { montar } from '../site/js/tela/passo-equipe.js';
 
 const ctxDe = (hoje = '2026-12-10T12:00') => {
@@ -86,4 +87,68 @@ test('com uma só jornada o formulário de troca não aparece; com histórico, a
   ctx.dados.equipe[0].jornadas.push({ desde: '2026-12-28', jornadaId: 'j1', rodizio: 0 });
   ctx.dados.jornadas.pop();
   comTela(ctx, () => { assert.equal(id('incluir-troca-p1'), null); assert.ok(id('historico-p1')); });
+});
+
+// p2 já está no rodízio A da jornada de ciclo j2
+const ctxCiclo = () => {
+  const ctx = ctxDe();
+  ctx.dados.jornadas[1] = { ...jornadaPadrao(), id: 'j2', nome: 'Ciclo', ciclo: [[5, 6], [2, 6], [0, 6]], horario: horarioPadrao() };
+  ctx.dados.loja.inicioDoCiclo = '2026-12-14';
+  ctx.dados.equipe[1].jornadas[0].jornadaId = 'j2';
+  return ctx;
+};
+const escolher = (campo, valor) => { id(campo).value = valor; id(campo).dispatch('change'); };
+
+test('escolher jornada de ciclo sugere o rodízio com menos gente', () => {
+  const ctx = ctxCiclo();
+  comTela(ctx, () => {
+    assert.equal(id('rodizio-p1'), null);
+    escolher('jornada-p1', 'j2');
+    assert.deepEqual(ctx.dados.equipe[0].jornadas[0], { desde: null, jornadaId: 'j2', rodizio: 1 });
+    remontar(ctx);
+    assert.equal(id('rodizio-p1').querySelectorAll('option').length, 3);
+    assert.equal(id('rodizio-p1').value, '1');
+    assert.ok(id('cabecalho-p1').textContent.includes('Ciclo · rodízio B'));
+  });
+});
+
+test('mudar o rodízio grava no primeiro período', () => {
+  const ctx = ctxCiclo();
+  comTela(ctx, () => {
+    escolher('jornada-p1', 'j2');
+    escolher('rodizio-p1', '2');
+    assert.equal(ctx.dados.equipe[0].jornadas[0].rodizio, 2);
+    assert.ok(id('rodizio-p1').querySelectorAll('option')[2].textContent.startsWith('C · 1 pessoa'));
+    escolher('jornada-p1', 'j1');
+    assert.equal(ctx.dados.equipe[0].jornadas[0].rodizio, 0);
+    assert.equal(id('rodizio-p1'), null);
+  });
+});
+
+test('folga preferida some quando todos os períodos são de ciclo', () => {
+  const ctx = ctxCiclo();
+  comTela(ctx, () => {
+    assert.equal(id('folga-p2'), null);
+    assert.ok(id('folga-p1'));
+    escolher('jornada-p1', 'j2');
+    assert.equal(id('folga-p1'), null);
+  });
+});
+
+test('troca para jornada de ciclo leva o rodízio', () => {
+  const ctx = ctxCiclo();
+  comTela(ctx, () => {
+    id('troca-data-p1').value = '2026-12-28';
+    escolher('troca-jornada-p1', 'j2');
+    assert.equal(id('troca-rodizio-p1').hidden, false);
+    assert.equal(id('troca-rodizio-p1').querySelectorAll('option').length, 3);
+    assert.equal(id('troca-rodizio-p1').value, '1');
+    id('troca-rodizio-p1').value = '2';
+    id('incluir-troca-p1').dispatch('click');
+    assert.deepEqual(ctx.dados.equipe[0].jornadas[1], { desde: '2026-12-28', jornadaId: 'j2', rodizio: 2 });
+    remontar(ctx);
+    assert.ok(id('historico-p1').textContent.includes('Ciclo (rodízio C)'));
+    escolher('troca-jornada-p1', 'j1');
+    assert.equal(id('troca-rodizio-p1').hidden, true);
+  });
 });
