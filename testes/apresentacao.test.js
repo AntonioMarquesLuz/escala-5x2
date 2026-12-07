@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { montarSemana } from '../site/js/motor/apresentacao.js';
+import { medirTurno, formatarTrabalho } from '../site/js/motor/tempo.js';
 import { COM_NOTURNO, lojaTodosOsDias, pessoa, entradas, turno, escalaFeitaAMao } from './apoio/fixtures.js';
 
 const { entradas: e, turnos } = escalaFeitaAMao('07:00', '21:00');
@@ -54,4 +55,12 @@ test('dia aberto com fecha antes de abre: a semana monta sem lançar', () => {
   const l = lojaTodosOsDias('07:00', '21:00'); Object.assign(l.dias[5], { abre: 780, fecha: 720 });
   const m = montarSemana(entradas(l, [pessoa('p1')]), [turno('p1', 0, '07:00', '16:00')], 0);
   assert.deepEqual(m.dias[5].faltas, []);
+});
+test('linha.horas: horas de trabalho do dia; noturno converte; folga é nula', () => {
+  const m = montarSemana(entradas(lojaTodosOsDias('07:00', '21:00'), [pessoa('p1')]), [turno('p1', 0, '08:00', '17:00', ['12:00', '13:00'])], 0);
+  assert.equal(m.dias[0].linhas[0].horas, '8h'); assert.equal(m.dias[1].linhas[0].horas, null);
+  const noite = entradas(lojaTodosOsDias('00:00', '00:00'), [pessoa('p1')]);
+  const t = turno('p1', 0, '22:00', '05:00', ['02:00', '03:00']);
+  const n = montarSemana(noite, [t], 0, COM_NOTURNO).dias[0].linhas[0];
+  assert.equal(n.horas, formatarTrabalho(medirTurno(t, COM_NOTURNO).setimos)); assert.notEqual(n.horas, '6h');
 });

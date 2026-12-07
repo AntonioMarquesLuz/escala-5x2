@@ -79,3 +79,30 @@ test('a chave quebra o rótulo e desce o estado com a chave em vez de alargar a 
   for (const arq of ['js/tela/ajuste.js', 'js/tela/passo-equipe.js']) assert.match(lerTexto(arq), /el\('span', \{ class: 'chave-controle' \}, estado, /, arq);
   assert.ok(lerTexto('css/telas.css').includes('.chave > :first-child { flex: 1 1 0; }'));
 });
+
+test('na tabela, a célula de trabalho mostra só as horas do dia; o horário e o almoço vão no title e no nome', async () => {
+  const { dadosComEscala } = await import('./apoio/fixtures.js');
+  const { montarVista } = await import('../site/js/tela/vista-escala.js');
+  const { CONFIG } = await import('../site/js/config.js');
+  const d = dadosComEscala();
+  const t = d.escala.turnos.find((x) => x.intervalo);
+  const guardado = globalThis.document;
+  const cria = (tag) => ({
+    tag, atributos: {}, filhos: [],
+    setAttribute(k, v) { this.atributos[k] = String(v); }, addEventListener() {}, append(...f) { this.filhos.push(...f); },
+  });
+  globalThis.document = { createElement: cria, createElementNS: (_, tag) => cria(tag) };
+  try {
+    const ctx = { config: CONFIG, tela: { semana: Math.floor(t.dia / 7), dia: 0 }, redesenhar() {} };
+    const nos = montarVista(ctx, { loja: d.loja, equipe: d.equipe, opcoes: d.opcoes, jornadas: d.jornadas }, d.escala.turnos, { aoTocarNoDia() {}, achados: [] });
+    const achar = (no, teste) => (typeof no === 'string' ? [] : [...(teste(no) ? [no] : []), ...no.filhos.flatMap((f) => achar(f, teste))]);
+    const texto = (no) => (typeof no === 'string' ? no : no.filhos.map(texto).join(''));
+    const [celula] = nos.flatMap((n) => achar(n, (x) => x.atributos.id === `celula-${t.pessoaId}-${t.dia % 7}`));
+    const faixa = (f) => `${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`;
+    const horario = `${faixa(t.inicio)}–${faixa(t.fim)}`, almoco = `almoço ${faixa(t.intervalo.inicio)}–${faixa(t.intervalo.fim)}`;
+    assert.match(texto(celula), /^\d+h(\d+min)?(\d+s)?$/);
+    assert.ok(!texto(celula).includes(horario));
+    assert.equal(celula.atributos.title, `${horario} · ${almoco}`);
+    assert.ok(celula.atributos['aria-label'].includes(horario) && celula.atributos['aria-label'].includes(almoco));
+  } finally { globalThis.document = guardado; }
+});

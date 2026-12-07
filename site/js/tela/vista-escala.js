@@ -131,13 +131,14 @@ function celulaDaPessoa(l, d, aoTocarNoDia, achados, config) {
   const erros = achados.length;
   const trabalha = l.tipo === 'trabalho' && l.horario;
   const conteudo = trabalha
-    ? [el('span', {}, l.horario), l.almoco && el('small', {}, l.almoco)]
+    ? [el('span', {}, l.horas)]
     : l.tipo === 'trabalho' ? [] : [el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo])];
   const classe = [l.tipo === 'trabalho' && 'trabalho', !d.aberto && 'sem-expediente', erros > 0 && 'com-erro'].filter(Boolean).join(' ');
   if (erros > 0) conteudo.unshift(marcaDeErro());
-  if (!aoTocarNoDia || !d.aberto) return el('td', { class: classe || false }, ...conteudo);
+  const title = trabalha ? `${l.horario}${l.almoco ? ` · ${l.almoco}` : ''}` : false;
+  if (!aoTocarNoDia || !d.aberto) return el('td', { class: classe || false, title }, ...conteudo);
   return el('td', { class: classe || false }, el('button', {
-    id: `celula-${l.pessoaId}-${d.dia}`, type: 'button', class: 'celula',
+    id: `celula-${l.pessoaId}-${d.dia}`, type: 'button', class: 'celula', title,
     'aria-label': nomeDoToque(l, d, erros, achados.map((a) => corpoDoAchado(a, config))), 'aria-describedby': 'ajuste-dica', click: () => aoTocarNoDia(l.pessoaId, d.dia),
   }, ...conteudo));
 }

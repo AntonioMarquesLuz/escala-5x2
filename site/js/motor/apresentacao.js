@@ -30,11 +30,12 @@ export function montarSemana(entradas, turnos, semana, config = CONFIG) {
     const dia = 7 * semana + i, d = loja.dias[i];
     const linhas = gente.map((p) => {
       const tipo = porPessoa.get(p.id).rotulos[dia], t = tipo === 'trabalho' ? doDia(p.id, dia) : null;
-      const linha = { pessoaId: p.id, nome: p.nome, funcao: p.funcao, tipo, horario: null, almoco: null, conta: null };
+      const linha = { pessoaId: p.id, nome: p.nome, funcao: p.funcao, tipo, horario: null, almoco: null, conta: null, horas: null };
       if (!t) return linha;
       linha.horario = faixa(t);
       if (t.intervalo) linha.almoco = `almoço ${faixa(t.intervalo)}`;
       const m = medirTurno(t, config);
+      linha.horas = formatarTrabalho(m.setimos);
       if (m.reduzidosMin > 0) linha.conta = `${formatarMinutos(m.relogioMin)} de relógio = ${formatarTrabalho(m.setimos)} de trabalho (hora noturna)`;
       return linha;
     });
