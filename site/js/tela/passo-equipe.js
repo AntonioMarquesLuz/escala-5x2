@@ -1,6 +1,8 @@
 // Passo 2 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
 import { mostraCampoDaNoite, novaPessoa, podeAdicionar, removerPessoa, validarPessoa } from '../dados/equipe.js';
-import { LONGOS } from '../motor/calendario.js';
+import { removerTroca, trocarJornada } from '../dados/jornadas.js';
+import { LONGOS, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { periodoEm } from '../motor/jornadas.js';
 import { salvarCopia } from './copia.js';
 import { passoAPasso } from './acesso.js';
 import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
@@ -12,17 +14,20 @@ const abertas = new Set();
 
 const SEM_NOME = 'informe o nome';
 
-function textoDoDetalhe(p, config) {
+const ddmmaaaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const ERRO_TROCA = 'escolha uma segunda-feira: a troca vale a partir dela';
+
+function textoDoDetalhe(p, jornadas, segunda) {
+  const id = periodoEm(p, segunda).jornadaId;
   return [
     p.foraDaEscala && 'fora desta escala',
     p.funcao,
-    p.carga === config.limites.tempoIntegralH ? 'tempo integral' : `${p.carga}h por semana`,
+    jornadas.find((j) => j.id === id)?.nome,
   ].filter(Boolean).join(' · ');
 }
 
 function montarPessoa(ctx, p) {
   const { id } = p;
-  const { cargaMinH, cargaMaxH, tempoIntegralH } = ctx.config.limites;
   const guardada = () => ctx.dados.equipe.find((x) => x.id === id);
   // Grava e devolve a pessoa como ficou guardada (null quando a gravação não valeu).
   const alterar = (fn) => {
@@ -40,7 +45,7 @@ function montarPessoa(ctx, p) {
     const g = guardada();
     if (!g) return;
     nomeNoCabecalho.textContent = g.nome || 'Pessoa sem nome';
-    detalhe.textContent = textoDoDetalhe(g, ctx.config);
+    detalhe.textContent = textoDoDetalhe(g, ctx.dados.jornadas, segundaEmCurso(ctx.hoje()));
   };
   atualizarCabecalho();
 
@@ -91,21 +96,50 @@ function montarPessoa(ctx, p) {
     },
   });
 
-  // Carga
-  const cargas = Array.from({ length: cargaMaxH - cargaMinH + 1 }, (_, i) => cargaMinH + i);
-  const carga = el('select', {
-    id: `carga-${id}`,
+  // Jornada: o seletor mexe no primeiro período; a troca a partir de uma segunda entra no histórico
+  const nomeDaJornada = (jid) => ctx.dados.jornadas.find((j) => j.id === jid)?.nome ?? jid;
+  const opcoesDeJornada = (selecionada) => ctx.dados.jornadas.map((j) => el('option', { value: j.id, selected: j.id === selecionada }, j.nome));
+  const historicoArea = el('div', { id: `historico-area-${id}` });
+  const desenharHistorico = () => {
+    const per = guardada()?.jornadas ?? [];
+    historicoArea.replaceChildren(per.length < 2 ? '' : el('table', { id: `historico-${id}`, class: 'historico' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'De'), el('th', {}, 'Até'), el('th', {}, 'Jornada'), el('th', {}, ''))),
+      el('tbody', {}, per.map((x, k) => el('tr', {},
+        el('td', {}, x.desde === null ? 'início' : ddmmaaaa(x.desde)),
+        el('td', {}, k + 1 < per.length ? ddmmaaaa(somarDias(per[k + 1].desde, -1)) : '—'),
+        el('td', {}, nomeDaJornada(x.jornadaId)),
+        el('td', {}, k === 0 ? '' : el('button', {
+          id: `remover-troca-${id}-${k}`, type: 'button', class: 'botao-secundario',
+          click: () => { abertas.add(id); ctx.mudar((d) => { removerTroca(d.equipe.find((q) => q.id === id), k); d.equipeAlteradaEm = ctx.hoje().toISOString(); }); },
+        }, 'Remover')))))));
+  };
+  desenharHistorico();
+  const jornada = el('select', {
+    id: `jornada-${id}`,
     change: () => {
+      const nova = alterar((q) => { q.jornadas[0].jornadaId = jornada.value; });
+      if (!nova) return;
+      jornada.value = nova.jornadas[0].jornadaId;
+      atualizarCabecalho();
+      desenharHistorico();
+    },
+  }, opcoesDeJornada(p.jornadas[0].jornadaId));
+
+  const erroDaTroca = el('p', { id: `troca-${id}-erro`, class: 'erro', role: 'alert' });
+  const trocaData = el('input', { id: `troca-data-${id}`, type: 'date' });
+  const trocaJornada = el('select', { id: `troca-jornada-${id}` }, opcoesDeJornada(ctx.dados.jornadas[0].id));
+  const incluirTroca = el('button', {
+    id: `incluir-troca-${id}`, type: 'button', class: 'botao-secundario',
+    click: () => {
       const g = guardada();
       if (!g) return;
-      const n = Number(carga.value);
-      if (validarPessoa({ ...g, carga: n }, ctx.config).includes('carga-fora')) { carga.value = String(g.carga); return; }
-      const nova = alterar((q) => { q.carga = n; });
-      if (!nova) return;
-      carga.value = String(nova.carga);
-      atualizarCabecalho();
+      erroDaTroca.textContent = trocarJornada(structuredClone(g), trocaData.value, trocaJornada.value) ? ERRO_TROCA : '';
+      marcarErro(trocaData, erroDaTroca.textContent !== '', erroDaTroca.id);
+      if (erroDaTroca.textContent) return;
+      abertas.add(id);
+      ctx.mudar((d) => { trocarJornada(d.equipe.find((q) => q.id === id), trocaData.value, trocaJornada.value); d.equipeAlteradaEm = ctx.hoje().toISOString(); });
     },
-  }, cargas.map((h) => el('option', { value: h, selected: h === p.carga }, h === tempoIntegralH ? `${h} horas (tempo integral)` : `${h} horas`)));
+  }, 'Incluir troca');
 
   // Folga preferida
   const folga = el('select', {
@@ -175,7 +209,13 @@ function montarPessoa(ctx, p) {
   const campos = el('div', { id: `campos-${id}`, class: 'pessoa-campos', hidden: !aberta },
     campo(`nome-${id}`, 'Nome', nome, 'campo', erroDoNome),
     campo(`funcao-${id}`, 'Função (opcional)', funcao, 'campo', el('p', { class: 'ajuda' }, 'aparece ao lado do nome na escala; exemplos: Caixa, Vendedor')),
-    campo(`carga-${id}`, 'Carga horária por semana', carga, 'campo', el('p', { class: 'ajuda' }, 'Sem acordo, o máximo é 40h (8h por dia, 5 dias). Se a sua convenção coletiva permite passar de 8h por dia, marque essa opção no passo Escala: o tempo integral vira 42h sozinho.')),
+    campo(`jornada-${id}`, 'Jornada', jornada, 'campo', el('p', { class: 'ajuda' }, 'as jornadas ficam no passo 2; para mudar a partir de uma data, use "Incluir troca de jornada"')),
+    historicoArea,
+    el('fieldset', { class: 'troca-jornada' },
+      el('legend', {}, 'Incluir troca de jornada'),
+      campo(`troca-data-${id}`, 'A partir de (uma segunda-feira)', trocaData, 'campo', erroDaTroca),
+      campo(`troca-jornada-${id}`, 'Jornada', trocaJornada),
+      incluirTroca),
     campo(`folga-${id}`, 'Folga preferida (opcional)', folga),
     el('fieldset', { class: 'dias-nao-pode' },
       el('legend', {}, 'Dias em que não pode trabalhar (opcional)'),
@@ -242,7 +282,7 @@ export function montar(ctx) {
   return [
     indicadorDePassos(ctx, '#/equipe', pendente),
     el('h1', {}, 'Equipe'),
-    el('p', {}, 'Cadastre quem trabalha na loja. Cada pessoa entra como tempo integral e sem restrição; toque em “Editar” para mudar a carga horária, as folgas e o resto.'),
+    el('p', {}, 'Cadastre quem trabalha na loja. Cada pessoa entra na primeira jornada da lista e sem restrição; toque em “Editar” para mudar a jornada, as folgas e o resto.'),
     equipe.length === 0
       ? el('p', { class: 'ajuda' }, 'Nenhuma pessoa cadastrada ainda.')
       : el('ul', { class: 'equipe' }, equipe.map((p) => montarPessoa(ctx, p))),
