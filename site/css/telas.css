@@ -75,8 +75,8 @@ main > .alerta:first-child { margin-top: 0; }
   .vista-computador { display: block; }
 }
 .feriados-da-semana { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
-.cartao-dia .linha { display: block; width: 100%; min-height: var(--altura-linha-pessoa); }
-.cartao-dia button.linha { padding: 0; background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cartao-dia .linha, .cartao-dia .toque { display: block; width: 100%; min-height: var(--altura-linha-pessoa); }
+.cartao-dia button.linha, .cartao-dia button.toque { padding: 0; background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .cartao-dia .nome { display: block; }
 .cartao-dia .funcao, .cartao-dia .conta { display: block; font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .celula { display: block; width: 100%; height: 100%; min-height: var(--alvo-toque-min); padding: var(--espaco-2) var(--espaco-3); background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }

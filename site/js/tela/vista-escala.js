@@ -86,7 +86,8 @@ const nomeDaPessoa = (pessoaId, nome, aoTocarNoNome, id) => (aoTocarNoNome
 
 function linhaDoCartao(l, d, aoTocarNoDia, erros, aoTocarNoNome) {
   const dia = d.dia;
-  const conteudo = [el('span', { class: 'nome' }, nomeDaPessoa(l.pessoaId, l.nome, aoTocarNoNome, `nome-cartao-${l.pessoaId}`)), l.funcao && el('span', { class: 'funcao' }, l.funcao)];
+  const nome = el('span', { class: 'nome' }, nomeDaPessoa(l.pessoaId, l.nome, aoTocarNoNome, `nome-cartao-${l.pessoaId}`));
+  const conteudo = [l.funcao && el('span', { class: 'funcao' }, l.funcao)];
   if (l.tipo === 'trabalho') {
     if (l.horario) {
       const [entrada, saida] = l.horario.split('–');
@@ -96,12 +97,13 @@ function linhaDoCartao(l, d, aoTocarNoDia, erros, aoTocarNoNome) {
       if (l.conta) conteudo.push(el('span', { class: 'conta' }, l.conta));
     }
   } else conteudo.push(el('span', { class: `etiqueta ${l.tipo}` }, ROTULOS[l.tipo]));
-  return aoTocarNoDia
-    ? el('button', {
-      id: `toque-${l.pessoaId}-${dia}`, type: 'button', class: 'linha', 'aria-label': nomeDoToque(l, d, erros), 'aria-describedby': 'ajuste-dica',
-      click: () => aoTocarNoDia(l.pessoaId, dia),
-    }, ...conteudo)
-    : el('div', { class: 'linha' }, ...conteudo);
+  if (!aoTocarNoDia) return el('div', { class: 'linha' }, nome, ...conteudo);
+  // O nome-botão fica ao lado do botão do dia, nunca dentro dele (botão dentro de botão é inválido e os dois toques disparariam).
+  const botao = (classe, filhos) => el('button', {
+    id: `toque-${l.pessoaId}-${dia}`, type: 'button', class: classe, 'aria-label': nomeDoToque(l, d, erros), 'aria-describedby': 'ajuste-dica',
+    click: () => aoTocarNoDia(l.pessoaId, dia),
+  }, ...filhos);
+  return aoTocarNoNome ? el('div', { class: 'linha' }, nome, botao('toque', conteudo)) : botao('linha', [nome, ...conteudo]);
 }
 
 // A falta do dia numa linha, com a lista por horário atrás do "Ver por horário" (<details> abre por toque e por teclado)

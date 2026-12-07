@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
 import { instalarDom } from './apoio/dom-minimo.js';
 import { CONFIG } from '../site/js/config.js';
-import { horarioPadrao } from '../site/js/dados/jornadas.js';
+import { horarioPadrao, validarJornada } from '../site/js/dados/jornadas.js';
 import { textoDoDiaDaLoja, textoDoHorarioDaLoja } from '../site/js/dados/loja.js';
 import { gerarEscala } from '../site/js/motor/gerador/index.js';
 import { montar } from '../site/js/tela/passo-jornadas.js';
@@ -299,6 +299,66 @@ test('almoço fixo por dia: grava só no dia; a saída que o deixa fora mostra o
   assert.deepEqual(h()[2].almoco, { inicio: 780, fim: 840 });
   assert.match($('jornada-horario-j1-msg').textContent, /entre a entrada e a saída/);
   assert.equal($('jornada-almoco-inicio-j1-2').getAttribute('aria-invalid'), 'true');
+});
+
+const sabadoCurto = () => {
+  comCicloGravado();
+  marcar('jornada-mesmo-horario-j1', false);
+  digitar('jornada-saida-j1-5', '12:00');
+};
+
+test('almoço fixo: dia curto fica sem almoço, os outros recebem o da loja e nada é bloqueado', () => {
+  sabadoCurto();
+  marcar('jornada-almoco-fixo-j1', true);
+  const h = ctx.dados.jornadas[0].horario;
+  assert.ok(h[0].almoco && h[4].almoco);
+  assert.equal(h[5].almoco, null);
+  assert.equal($('jornada-almoco-inicio-j1-5'), null);
+  assert.ok($('jornada-almoco-inicio-j1-0'));
+  assert.equal($('jornada-horario-j1-msg').textContent, '');
+  assert.deepEqual(validarJornada(ctx.dados.jornadas[0], ctx.config).filter((e) => e.startsWith('almoco')), []);
+});
+
+test('almoço fixo por dia: edição válida em outro dia mantém o erro do dia inválido', () => {
+  sabadoCurto();
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-saida-j1-0', '11:00'); // segunda: almoço fica fora, erro gravado
+  assert.equal($('jornada-almoco-inicio-j1-0').getAttribute('aria-invalid'), 'true');
+  digitar('jornada-almoco-inicio-j1-2', '12:30');
+  assert.match($('jornada-horario-j1-msg').textContent, /entre a entrada e a saída/);
+  assert.equal($('jornada-almoco-inicio-j1-0').getAttribute('aria-invalid'), 'true');
+});
+
+test('Salvar jornada recusa almoço gravado inválido e foca o campo', () => {
+  sabadoCurto();
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-saida-j1-0', '11:00');
+  for (const p of ['inicio', 'fim']) $(`jornada-almoco-${p}-j1-0`).removeAttribute('aria-invalid');
+  $('campos-jornada-j1').hidden = false;
+  $('salvar-jornada-j1').dispatch('click');
+  assert.equal($('campos-jornada-j1').hidden, false);
+  assert.ok(document.activeElement === $('jornada-almoco-inicio-j1-0'), document.activeElement?.id);
+});
+
+test('almoço fixo: digitar de volta o valor gravado limpa o erro', () => {
+  comCicloGravado();
+  marcar('jornada-almoco-fixo-j1', true);
+  digitar('jornada-almoco-inicio-j1', '07:00');
+  assert.equal($('jornada-almoco-inicio-j1').getAttribute('aria-invalid'), 'true');
+  digitar('jornada-almoco-inicio-j1', '12:00');
+  assert.equal($('jornada-almoco-inicio-j1').getAttribute('aria-invalid'), null);
+  assert.equal($('jornada-horario-j1-msg').textContent, '');
+});
+
+test('horário gravado com almoço só em alguns dias abre sem erro', () => {
+  comCicloGravado();
+  ctx.dados.jornadas[0].horario[2].almoco = { inicio: 720, fim: 780 };
+  ctx.dados.jornadas[0].horarioPorDia = true;
+  assert.doesNotThrow(() => montarDe(ctx));
+  assert.ok($('jornada-almoco-inicio-j1-2'));
+  assert.equal($('jornada-almoco-inicio-j1-3'), null);
+  ctx.dados.jornadas[0].horarioPorDia = false;
+  assert.doesNotThrow(() => montarDe(ctx));
 });
 
 test('Duplicar e Excluir ficam na mesma linha e a ajuda vem depois', () => {

@@ -187,6 +187,7 @@ function montarJornada(ctx, j) {
   }
 
   // Horário fixo: o mesmo nos 7 dias ou um por dia; o almoço é o da loja, ou um horário fixo, se marcado.
+  const TODOS = [0, 1, 2, 3, 4, 5, 6];
   function blocoDoHorario() {
     const { depoisDaMeiaNoite, minimo, maximo } = opcoesDoHorario(ctx.config);
     const { gradeMin } = ctx.config.limites;
@@ -237,7 +238,7 @@ function montarJornada(ctx, j) {
       msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
       for (const ref of refs) marcarErro(ref.input, false, msg.id);
       sincronizar();
-      erroDosAlmocos(dias);
+      erroDosAlmocos(TODOS);
       atualizarCiclo();
     }
     const hora = (dias, parte, idDoCampo, rotulo, idAjuda) => {
@@ -250,6 +251,12 @@ function montarJornada(ctx, j) {
     function mudarAlmoco(dias, parte, input, terminou) {
       const g = guardada(), h = g?.horario?.[dias[0]];
       if (!h?.almoco) return;
+      if (input.value === hhmm(h.almoco[parte])) { // digitou de volta o valor gravado: o erro dele passou
+        msg.textContent = '';
+        marcarErro(input, false, msg.id);
+        erroDosAlmocos(TODOS);
+        return;
+      }
       const r = lerHora(input, h.almoco[parte], terminou, ctx.config);
       if (!r) return;
       let v = r.valor; // depois da meia-noite, como a saída
@@ -264,8 +271,8 @@ function montarJornada(ctx, j) {
       }
       if (!alterar((q) => { for (const i of dias) q.horario[i].almoco = { ...novo }; })) return;
       msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
-      for (const ref of refsAlmoco) marcarErro(ref.input, false, msg.id);
       sincronizar();
+      erroDosAlmocos(TODOS); // outro dia pode continuar inválido
       atualizarCiclo();
     }
     const horaDoAlmoco = (dias, parte, idDoCampo, rotulo) => {
@@ -274,10 +281,10 @@ function montarJornada(ctx, j) {
       return no;
     };
     function desenhar() {
-      const mesmo = !guardada().horarioPorDia, todos = [0, 1, 2, 3, 4, 5, 6];
+      const mesmo = !guardada().horarioPorDia, todos = TODOS;
       refs.length = 0; refsAlmoco.length = 0;
       const fixo = guardada().horario.some((h) => h.almoco);
-      const almoco = (dias, sufixo) => (fixo ? [el('div', { class: 'horas' },
+      const almoco = (dias, sufixo) => (guardada().horario[dias[0]].almoco ? [el('div', { class: 'horas' },
         horaDoAlmoco(dias, 'inicio', `jornada-almoco-inicio-${id}${sufixo}`, 'Almoço das'), horaDoAlmoco(dias, 'fim', `jornada-almoco-fim-${id}${sufixo}`, 'até'))] : []);
       raiz.replaceChildren(
         el('p', { class: 'ajuda' }, 'Horário fixo: a pessoa entra e sai nestas horas; o almoço é o da loja em cada dia, ou um horário fixo, se marcado abaixo'),
@@ -294,9 +301,13 @@ function montarJornada(ctx, j) {
         }),
         marcar(`jornada-almoco-fixo-${id}`, 'Almoço em horário fixo', fixo, (liga) => {
           alterar((q) => {
-            const inicial = (d) => turnoDoHorario(ctx.dados.loja, d, { inicio: q.horario[d].inicio, fim: q.horario[d].fim }, ctx.config).intervalo ?? { inicio: 720, fim: 780 };
-            const base = inicial(0);
-            q.horario.forEach((h, d) => { h.almoco = liga ? { ...(q.horarioPorDia ? inicial(d) : base) } : null; });
+            const da = (d) => q.horario[d];
+            const daLoja = (d) => turnoDoHorario(ctx.dados.loja, d, { inicio: da(d).inicio, fim: da(d).fim }, ctx.config).intervalo ?? null;
+            const cabe = (d) => (da(d).inicio < 720 && 780 < da(d).fim ? { inicio: 720, fim: 780 } : null);
+            const lojas = TODOS.map(daLoja);
+            // dia sem almoço da loja fica sem almoço; se nenhum dia tem, tenta 12:00-13:00 onde cabe
+            const achado = lojas.some(Boolean) ? lojas : TODOS.map(cabe);
+            q.horario.forEach((h, d) => { const a = liga ? achado[q.horarioPorDia ? d : 0] : null; h.almoco = a ? { ...a } : null; });
           });
           desenhar();
           msg.textContent = '';
@@ -445,6 +456,11 @@ function montarJornada(ctx, j) {
     click: () => {
       const invalido = campos.querySelector('[aria-invalid="true"]');
       if (invalido) { invalido.focus(); return; }
+      if (validarJornada(guardada(), ctx.config).some((e) => e.startsWith('almoco'))) {
+        const g = guardada(), ruim = g.horarioPorDia ? g.horario.findIndex((h) => erroDoAlmocoFixo(h, ctx.config)) : -1;
+        document.getElementById(`jornada-almoco-inicio-${id}${ruim < 0 ? '' : `-${ruim}`}`)?.focus();
+        return;
+      }
       alternar(false);
       salvo.textContent = 'Jornada salva';
       cabecalho.focus();

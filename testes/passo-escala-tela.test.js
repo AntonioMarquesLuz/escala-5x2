@@ -213,8 +213,22 @@ test('com erro na conferência, só o rascunho sai, e em imagens marcadas', asyn
 
 test('a dica diz que o dia é para ver e o nome troca a jornada', () => {
   const $ = tela();
-  assert.equal($('ajuste-dica').textContent, 'Clique no dia de uma pessoa para ver a entrada, o almoço e a saída. Clique no nome para trocar a jornada. Os horários se mudam em Jornadas.');
+  assert.equal($('ajuste-dica').textContent, 'Toque ou clique no dia de uma pessoa para ver a entrada, o almoço e a saída. No nome, troca a jornada. Os horários se mudam em Jornadas.');
   assert.ok([...document.body.todos()].some((n) => /^toque-/.test(n.id) && n.tagName === 'BUTTON'), 'no celular a linha do cartão é botão');
+});
+
+test('no cartão do celular o nome e o dia são botões irmãos: cada toque abre só a sua janela', () => {
+  const $ = tela();
+  const botoes = [...document.body.todos()].filter((n) => n.tagName === 'BUTTON');
+  assert.ok(botoes.every((b) => !b.parent || !b.parent.closest('button')), 'nenhum botão dentro de botão');
+  assert.equal($('nome-cartao-p1').parent.closest('button'), null);
+  assert.equal($('toque-p1-0').parent, $('nome-cartao-p1').parent.parent);
+  tocar($('toque-p1-0'));
+  assert.ok($('dia')); assert.equal($('pessoa'), null);
+  tocar($('dia-fechar'));
+  $.ctx.mudar = (fn) => { const c = structuredClone($.ctx.dados); fn(c); $.ctx.dados = c; return true; };
+  tocar($('nome-cartao-p1'));
+  assert.ok($('pessoa')); assert.equal($('dia'), null);
 });
 
 test('no computador o dia mostra só as horas e abre o detalhe só para ver; o foco volta à célula', () => {
@@ -232,6 +246,12 @@ test('no computador o dia mostra só as horas e abre o detalhe só para ver; o f
   tocar($('dia-fechar'));
   assert.equal($('dia'), null);
   assert.equal(document.activeElement, celula);
+});
+
+test('o dia de quem está sem nome abre com "Pessoa sem nome" no título', () => {
+  const $ = tela((d) => { d.equipe[0].nome = ''; });
+  tocar($('toque-p1-0'));
+  assert.ok($('dia-titulo').textContent.startsWith('Pessoa sem nome · '));
 });
 
 test('o dia de folga abre o detalhe com "Folga"', () => {

@@ -230,8 +230,8 @@ function resultado(ctx, s, entradas) {
     el('h2', { id: 'resultado-titulo', tabindex: '-1' },
       `Escala de ${periodoDaSemana(opcoes.primeiraSemana, 0).inicioCompleto} a ${periodoDaSemana(opcoes.primeiraSemana, ctx.config.limites.semanas - 1).fimCompleto}`),
     el('p', { id: 'ajuste-dica', class: 'ajuda' }, s.podeAjustar
-      ? 'Clique no dia de uma pessoa para ver a entrada, o almoço e a saída. Clique no nome para trocar a jornada. Os horários se mudam em Jornadas.'
-      : 'Clique no nome de uma pessoa para trocar a jornada dela. Os horários se mudam em Jornadas.'),
+      ? 'Toque ou clique no dia de uma pessoa para ver a entrada, o almoço e a saída. No nome, troca a jornada. Os horários se mudam em Jornadas.'
+      : 'Toque ou clique no nome de uma pessoa para trocar a jornada dela. Os horários se mudam em Jornadas.'),
     ...montarVista(ctx, entradas, escala.turnos, {
       aoTocarNoDia: s.podeAjustar ? (pessoaId, dia) => abrirDia(ctx, pessoaId, dia) : undefined,
       aoTocarNoNome: (pessoaId) => abrirPessoa(ctx, pessoaId),

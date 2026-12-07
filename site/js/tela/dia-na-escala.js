@@ -11,7 +11,7 @@ export function abrirDia(ctx, pessoaId, dia) {
     : [ROTULOS[l.tipo] ?? 'Trabalho'];
 
   const dialogo = el('dialog', { id: 'dia', class: 'confirmacao', 'aria-labelledby': 'dia-titulo' },
-    el('h2', { id: 'dia-titulo' }, `${l.nome} · ${d.longo}, ${d.data}`),
+    el('h2', { id: 'dia-titulo' }, `${l.nome || 'Pessoa sem nome'} · ${d.longo}, ${d.data}`),
     linhas.filter(Boolean).map((t) => el('p', {}, t)),
     el('div', { class: 'acoes' },
       el('button', { id: 'dia-fechar', type: 'button', class: 'botao-primario', click: () => dialogo.close() }, 'Fechar')));
