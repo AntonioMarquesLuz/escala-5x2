@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entradas, pessoa, lojaTodosOsDias, lojaDoAtalho, jornadaDeCiclo } from './apoio/fixtures.js';
-import { faseDoCiclo, folgasDoCicloNaSemana, semanaPronta, turnoDoHorario, turnosProntos } from '../site/js/motor/fixos.js';
+import { entradas, pessoa, lojaTodosOsDias, lojaDoAtalho, jornadaDeCiclo, jornada12x36 } from './apoio/fixtures.js';
+import { faseDoCiclo, folgasDoCicloNaSemana, semanaPronta, turnoDoHorario, turnoDoPlantao, turnosProntos } from '../site/js/motor/fixos.js';
 
 // Três pessoas; quem está em `rodizios` (id → rodízio) fica na jornada de ciclo 'j9'.
 function comCiclo(loja, ciclo, rodizios, opcoesDaJornada) {
@@ -84,4 +84,44 @@ test('só a partir da troca; ciclo sem horário e quem está fora não têm turn
   p2.jornadas = [{ desde: null, jornadaId: 'j9', rodizio: 0 }];
   p2.foraDaEscala = true;
   assert.deepEqual(dias(turnosProntos(e), 'p2'), []);
+});
+
+// ---- 12x36: p1 no rodízio A, p2 no B, p3 na jornada padrão
+function com12x36(loja) {
+  const e = entradas(loja, [pessoa('p1'), pessoa('p2'), pessoa('p3')]);
+  e.jornadas.push(jornada12x36('j9'));
+  e.loja.inicioDoCiclo = '2026-12-14';
+  e.equipe[0].jornadas = [{ desde: null, jornadaId: 'j9', rodizio: 0 }];
+  e.equipe[1].jornadas = [{ desde: null, jornadaId: 'j9', rodizio: 1 }];
+  return e;
+}
+const PARES = Array.from({ length: 14 }, (_, i) => 2 * i), IMPARES = PARES.map((d) => d + 1);
+
+test('plantão: 12 h da entrada, intervalo de 1 h no meio ou indenizado', () => {
+  assert.deepEqual(turnoDoPlantao(jornada12x36('j9')), { inicio: 420, fim: 1140, intervalo: { inicio: 750, fim: 810 } });
+  assert.deepEqual(turnoDoPlantao(jornada12x36('j9', { entrada: 1140 })), { inicio: 1140, fim: 1860, intervalo: { inicio: 1470, fim: 1530 } });
+  assert.deepEqual(turnoDoPlantao(jornada12x36('j9', { indenizado: true })), { inicio: 420, fim: 1140, intervalo: null });
+});
+
+test('dia sim, dia não: A na data do início do ciclo', () => {
+  const e = com12x36(lojaTodosOsDias('07:00', '19:00'));
+  const [p1] = e.equipe;
+  const prontos = turnosProntos(e);
+  assert.deepEqual(dias(prontos, 'p1'), PARES);
+  assert.deepEqual(dias(prontos, 'p2'), IMPARES);
+  assert.deepEqual(dias(prontos, 'p3'), []);
+  for (const t of prontos.filter((x) => x.pessoaId === 'p1')) {
+    assert.deepEqual(t, { pessoaId: 'p1', dia: t.dia, inicio: 420, fim: 1140, intervalo: { inicio: 750, fim: 810 }, manual: false });
+  }
+  e.loja.inicioDoCiclo = '2026-12-07';
+  assert.deepEqual(dias(turnosProntos(e), 'p1'), IMPARES);
+  e.loja.inicioDoCiclo = '2026-12-14';
+  p1.jornadas[0].rodizio = 2;   // vindo de um ciclo de 3 semanas: 2 mod 2 = A
+  assert.deepEqual(dias(turnosProntos(e), 'p1'), PARES);
+  assert.deepEqual([0, 1, 2, 3].map((s) => semanaPronta(e, p1, s)), [true, true, true, true]);
+});
+
+test('loja fechada no dia do plantão: sem plantão', () => {
+  const e = com12x36(lojaDoAtalho('loja'));
+  assert.deepEqual(dias(turnosProntos(e), 'p1'), PARES.filter((d) => d % 7 !== 6));
 });

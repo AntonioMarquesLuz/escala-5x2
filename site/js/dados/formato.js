@@ -4,7 +4,7 @@ import { CONFIG } from '../config.js';
 import { isoDe } from '../motor/calendario.js';
 import { jornadaPadrao, usaInicioDoCiclo } from './jornadas.js';
 
-export const FORMATO = 4;
+export const FORMATO = 5;
 
 /** O mesmo almoço nos 7 dias, em objetos independentes. */
 export const almocosIguais = (fechaAlmoco, almocoRevezamento) =>
@@ -31,6 +31,8 @@ export const CONVERSORES = {
   // Jornada 5x2 ganha ciclo, horário e "cada dia separado"; a loja ganha o início do ciclo. A escala em dia é reassinada por converter.
   3: (d) => ({ ...d, loja: { ...d.loja, inicioDoCiclo: null },
     jornadas: d.jornadas.map((j) => ({ ...j, ciclo: null, horario: null, horarioPorDia: false })) }),
+  // O formato 5 só acrescenta a jornada 12x36: nada a converter.
+  4: (d) => d,
 };
 
 const INVALIDO = Object.freeze({ ok: false, erro: 'invalido' });
@@ -135,12 +137,13 @@ function horarioValido(h) {
 
 function jornadaValida(j, lim) {
   j = objeto(j);
+  const id = typeof j.id === 'string' && /^j\d{1,6}$/.test(j.id) ? j.id : falha(), nome = limpar(j.nome, 60);
+  if (j.tipo === '12x36') return { id, nome, tipo: j.tipo, entrada: inteiro(j.entrada, 0, 1439), indenizado: booleano(j.indenizado) };
   const h = j.semanalH;
   const ciclo = cicloValido(j.ciclo, lim), horario = horarioValido(j.horario);
   if (horario && !ciclo) falha();
   return {
-    id: typeof j.id === 'string' && /^j\d{1,6}$/.test(j.id) ? j.id : falha(),
-    nome: limpar(j.nome, 60),
+    id, nome,
     tipo: j.tipo === '5x2' ? j.tipo : falha(),
     semanalH: typeof h === 'number' && Number.isInteger(h * 2) && h >= lim.cargaMinH && h <= lim.jornadaMaxH ? h : falha(),
     ciclo, horario, horarioPorDia: booleano(j.horarioPorDia),
@@ -239,6 +242,7 @@ function assinaturaDoFormato2(dados) {
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
   ]);
 }
+// formatos 4 e 5 têm a mesma assinatura: a onda que mudar a assinatura congela a atual como ASSINATURAS[4] e [5]
 const ASSINATURAS = { 1: assinaturaFormato1, 2: assinaturaDoFormato2, 3: assinaturaFormato3 };
 
 // Congelada: o que a escala em dia do formato 3 assinou.
@@ -266,8 +270,10 @@ export function assinaturaDasEntradas(dados) {
     equipe.map((p) => [p.id, p.jornadas.map((x) => [x.desde, x.jornadaId, x.rodizio]), p.folgaPreferida,
       [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
-    jornadas.filter((j) => usadas.has(j.id)).map((j) => [j.id, j.tipo, j.semanalH, j.ciclo, j.horario && j.horario.map((h) => [h.inicio, h.fim])]),
-    jornadas.some((j) => usadas.has(j.id) && j.ciclo) ? loja.inicioDoCiclo : null,   // sem ciclo em uso, a data não muda o que o gerador lê
+    jornadas.filter((j) => usadas.has(j.id)).map((j) => (j.tipo === '12x36' ? [j.id, j.tipo, j.entrada, j.indenizado]
+      : [j.id, j.tipo, j.semanalH, j.ciclo, j.horario && j.horario.map((h) => [h.inicio, h.fim])])),
+    // sem ciclo nem 12x36 em uso, a data não muda o que o gerador lê
+    jornadas.some((j) => usadas.has(j.id) && (j.ciclo || j.tipo === '12x36')) ? loja.inicioDoCiclo : null,
   ]);
 }
 

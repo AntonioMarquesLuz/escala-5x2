@@ -138,6 +138,14 @@ test('textos da conferência: erros com a semana, avisos com a semana, sem falta
   assert.equal(r.avisos.length, achados.filter((a) => a.nivel === 'aviso' && a.regra !== 'falta-cobertura').length);
 });
 
+test('textos do 12x36: plantão de 12 h e descanso de 36 h', () => {
+  const e = entradas(lojaDoAtalho('loja'), [pessoa('p1')]);
+  assert.equal(textoDoAchado({ nivel: 'erro', regra: 'plantao-12h', semana: 0, dia: 0, pessoaId: 'p1', dados: { relogioMin: 750 } }, e),
+    'Semana 1, segunda 14/12, p1: plantão de 12h30 de relógio; no 12x36 o máximo é 12h');
+  assert.equal(textoDoAchado({ nivel: 'erro', regra: 'descanso-36h', semana: 0, dia: 1, pessoaId: 'p1', dados: { livreMin: 720 } }, e),
+    'Semana 1, terça 15/12, p1: só 12h de descanso desde o plantão anterior; no 12x36 o mínimo é 36h');
+});
+
 test('almoço inválido igual de segunda a sexta, agrupado, sai uma vez só; diferente, cada dia diz o seu', () => {
   const l = lojaDoAtalho('loja');
   l.horarioPorDia = false; l.almocoPorDia = true;

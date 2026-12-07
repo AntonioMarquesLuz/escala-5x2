@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
+import { COM_NOTURNO, dadosComEscala, jornada12x36 } from './apoio/fixtures.js';
 import { instalarDom } from './apoio/dom-minimo.js';
 import { horarioPadrao, jornadaPadrao } from '../site/js/dados/jornadas.js';
 import { montar } from '../site/js/tela/passo-equipe.js';
@@ -170,5 +170,21 @@ test('troca para jornada de ciclo leva o rodízio', () => {
     assert.ok(id('historico-p1').textContent.includes('Ciclo (rodízio C)'));
     escolher('troca-jornada-p1', 'j1');
     assert.equal(id('troca-rodizio-p1').hidden, true);
+  });
+});
+
+test('12x36: rodízio A ou B com os plantões da semana', () => {
+  const ctx = ctxDe();
+  ctx.dados.jornadas[1] = jornada12x36('j2');
+  ctx.dados.loja.inicioDoCiclo = '2026-12-14';
+  ctx.dados.equipe[1].jornadas[0].jornadaId = 'j2';
+  comTela(ctx, () => {
+    escolher('jornada-p1', 'j2');
+    assert.equal(ctx.dados.equipe[0].jornadas[0].rodizio, 1);
+    remontar(ctx);
+    assert.equal(id('rodizio-p1').querySelectorAll('option').length, 2);
+    assert.equal(id('rodizio-p1').value, '1');
+    assert.match(id('rodizio-p1').querySelectorAll('option')[0].textContent, /^A · 1 pessoa · plantões na semana de \d\d\/12: Seg/);
+    assert.equal(id('folga-p1'), null);
   });
 });

@@ -1,12 +1,13 @@
-import { dadosComEscala, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
+import { dadosComEscala, jornada12x36, jornadaDeCiclo, lojaDoAtalho, lojaTodosOsDias } from './apoio/fixtures.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../site/js/config.js';
 import { diasEntre, ehSegunda } from '../site/js/motor/calendario.js';
 import { jornadaNaSemana, periodoEm, segundaDaSemana } from '../site/js/motor/jornadas.js';
+import { validarDados } from '../site/js/dados/formato.js';
 import {
   alternarFolga, avisosDaJornada, avisosDoCiclo, cicloCompleto, comCiclo, comDomingo, duplicarJornada, excluirJornada, horarioPadrao, horasDoCiclo, jornadaPadrao,
-  lerHoras, letraDoRodizio, mudarSemanasDoCiclo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
+  lerHoras, letraDoRodizio, mudarSemanasDoCiclo, mudarTipo, novaJornada, pessoasNaJornada, pessoasNoRodizio, podeExcluirJornada, podeIncluirJornada,
   regrasDaJornada, removerTroca, rodizioSugerido, rodizios, rotulosDosRodizios, semCiclo, trocarJornada, usaFolgaPreferida, usaInicioDoCiclo, validarJornada,
 } from '../site/js/dados/jornadas.js';
 
@@ -220,4 +221,55 @@ test('rótulos dos rodízios: folgas da semana, quantos e o sugerido', () => {
     'B · ninguém · folgas na semana de 14/12: Qua e Dom (sugerido)',
     'C · ninguém · folgas na semana de 14/12: Seg e Dom']);
   assert.ok(rotulosDosRodizios(d, 'j2', 'p1', '2026-12-21')[0].endsWith('folgas na semana de 21/12: Qua e Dom'));
+});
+
+test('mudarTipo: 12x36 e de volta', () => {
+  const d = dadosComEscala(); d.loja.inicioDoCiclo = null;
+  mudarTipo(d, 'j1', '12x36', new Date(2026, 11, 9));
+  assert.deepEqual(d.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '12x36', entrada: 420, indenizado: false });
+  assert.equal(d.loja.inicioDoCiclo, '2026-12-14');
+  assert.equal(validarDados(d).ok, true);
+  assert.equal(rodizios(d.jornadas[0]), 2);
+  assert.equal(usaInicioDoCiclo(d.jornadas), true);
+  assert.equal(usaFolgaPreferida(d.equipe[0], d.jornadas), false);
+  assert.deepEqual(validarJornada({ ...d.jornadas[0], nome: ' ' }), ['nome-vazio']);
+  assert.deepEqual(avisosDaJornada(d.jornadas[0], { ...d.opcoes, convencao: true }), []);
+  const antes = structuredClone(d);
+  mudarTipo(d, 'j1', '12x36', new Date(2026, 11, 9));
+  assert.deepEqual(d, antes);   // mesmo tipo: nada muda
+  mudarTipo(d, 'j1', '5x2', new Date(2026, 11, 9));
+  assert.deepEqual(d.jornadas[0], { id: 'j1', nome: 'Jornada padrão', tipo: '5x2', semanalH: 40, ciclo: null, horario: null, horarioPorDia: false });
+  assert.equal(validarDados(d).ok, true);
+});
+
+test('12x36: regras, avisos da loja e rótulos dos rodízios', () => {
+  assert.deepEqual(regrasDaJornada(jornada12x36('j9')), [
+    'Plantão de 12h de relógio, dia sim, dia não, nos rodízios A e B',
+    '36h de descanso entre um plantão e o seguinte',
+    'Intervalo de 1h dentro do plantão, salvo se o intervalo for indenizado',
+    'Hora noturna conta nas horas mostradas, não no limite de 12h',
+    'Não valem para o 12x36: o limite por dia e por semana, as 2 folgas por semana, o domingo do comércio e o limite de dias seguidos',
+  ]);
+  assert.deepEqual(avisosDoCiclo(jornada12x36('j9'), lojaDoAtalho('loja')), [
+    'o ciclo manda trabalhar em dia em que a loja fecha (Domingo); nesse dia não há plantão',
+    'plantão fora do horário da loja (Segunda, Terça, Quarta, Quinta, Sexta e Sábado); o plantão entra como está']);
+  assert.deepEqual(avisosDoCiclo(jornada12x36('j9'), lojaTodosOsDias('07:00', '19:00')), []);
+  const noite = jornada12x36('j9', { entrada: 1140 });
+  assert.deepEqual(avisosDoCiclo(noite, lojaTodosOsDias('00:00', '00:00')), []);
+  assert.match(avisosDoCiclo(noite, lojaTodosOsDias('08:00', '18:00'))[0], /Segunda, Terça, Quarta, Quinta, Sexta, Sábado e Domingo/);
+  assert.match(avisosDoCiclo(noite, lojaTodosOsDias('08:00', '02:00'))[0], /plantão fora do horário da loja/);
+  const semDomingo = lojaTodosOsDias('00:00', '00:00');
+  semDomingo.dias[6] = { ...semDomingo.dias[6], aberto: false };
+  assert.match(avisosDoCiclo(noite, semDomingo).at(-1), /plantão fora do horário da loja \(Sábado\)/);
+  const fixa = (inicio, fim) => jornadaDeCiclo('j8', [[5, 6]], { inicio, fim });
+  assert.deepEqual(avisosDoCiclo(fixa(1320, 1800), lojaTodosOsDias('00:00', '00:00')), []);
+  assert.match(avisosDoCiclo(fixa(480, 1140), lojaTodosOsDias('08:00', '18:00'))[0], /^horário fixo fora do horário da loja/);
+  const d = dadosComEscala();
+  d.jornadas.push(jornada12x36('j9'));
+  d.loja.inicioDoCiclo = '2026-12-14';
+  d.equipe[1].jornadas[0].jornadaId = 'j9';
+  assert.deepEqual(rotulosDosRodizios(d, 'j9', 'p1', '2026-12-14'), [
+    'A · 1 pessoa · plantões na semana de 14/12: Seg, Qua, Sex e Dom',
+    'B · ninguém · plantões na semana de 14/12: Ter, Qui e Sáb (sugerido)']);
+  assert.ok(rotulosDosRodizios(d, 'j9', 'p1', '2026-12-21')[0].endsWith('plantões na semana de 21/12: Ter, Qui e Sáb'));
 });

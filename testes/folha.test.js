@@ -1,3 +1,4 @@
+import { CONFIG } from '../site/js/config.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALTURA, LARGURA, MARGEM, FONTE_MIN_PX, alturaDaFolha, alturaDaPessoa, alturasDasLinhas, folhaDaSemana, larguraAproximada, linhasDaLista, linhasDoTexto, nomeNaLista, partirEmPartes } from '../site/js/saidas/folha.js';
@@ -174,4 +175,16 @@ test('a folha do contador: mesmo topo, sem logo, nada cortado', async () => {
   const { textos } = conferirDesenho(desenharFolhaDoContador, folhaDoContador(dadosComEscala(), COM_NOTURNO));
   assert.ok(textos.some((t) => t.t === 'Folha para o contador' && Math.abs(caixa(t).x0 + t.largura / 2 - LARGURA / 2) < 1));
   assert.ok(!textos.some((t) => /taina estenio$/i.test(t.t)));
+});
+test('a folha do contador com a regra do 12x36 e a hora noturna continua cabendo', async () => {
+  const { desenharFolhaDoContador } = await import('../site/js/saidas/imagem-escala.js');
+  const d = dadosComEscala();
+  d.jornadas.push({ id: 'j2', nome: 'Plantão', tipo: '12x36', entrada: 420, indenizado: false });
+  d.loja.inicioDoCiclo = '2026-12-14';
+  d.equipe[1].jornadas[0].jornadaId = 'j2';
+  for (const config of [CONFIG, COM_NOTURNO]) {
+    const r = conferirDesenho(desenharFolhaDoContador, folhaDoContador(d, config));
+    assert.ok(r.textos.some((t) => t.t.startsWith('12x36: plantão')));
+    conferirRodape(r);
+  }
 });
