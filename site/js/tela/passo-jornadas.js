@@ -3,7 +3,7 @@ import {
   alternarFolga, avisosDaJornada, avisosDoCiclo, comCiclo, comDomingo, duplicarJornada, excluirJornada, horasDoCiclo, lerHoras, mudarSemanasDoCiclo,
   novaJornada, pessoasNaJornada, podeExcluirJornada, podeIncluirJornada, regrasDaJornada, semCiclo, usaInicioDoCiclo, validarJornada,
 } from '../dados/jornadas.js';
-import { opcoesDoHorario } from '../dados/loja.js';
+import { opcoesDoHorario, textoDoDiaDaLoja, textoDoHorarioDaLoja } from '../dados/loja.js';
 import { CURTOS, LONGOS, ehSegunda } from '../motor/calendario.js';
 import { formatarTrabalho, hhmm } from '../motor/tempo.js';
 import { confirmar, el, icone, indicadorDePassos, voltarAoInicio } from './dom.js';
@@ -229,6 +229,7 @@ function montarJornada(ctx, j) {
       refs.length = 0;
       raiz.replaceChildren(
         el('p', { class: 'ajuda' }, 'Horário fixo: a pessoa entra e sai nestas horas; o almoço é o da loja em cada dia'),
+        el('p', { id: `jornada-horario-loja-${id}`, class: 'ajuda' }, textoDoHorarioDaLoja(ctx.dados.loja)),
         marcar(`jornada-mesmo-horario-${id}`, 'Mesmo horário todos os dias', mesmo, (liga) => {
           alterar((q) => {
             q.horarioPorDia = !liga;
@@ -243,7 +244,8 @@ function montarJornada(ctx, j) {
           ? [el('div', { class: 'horas' }, hora(todos, 'inicio', `jornada-entrada-${id}`, 'Entra às'), hora(todos, 'fim', `jornada-saida-${id}`, 'Sai às'))]
           : LONGOS.map((nome, d) => el('fieldset', { class: 'dia-horario' },
             el('legend', {}, nome),
-            el('div', { class: 'horas' }, hora([d], 'inicio', `jornada-entrada-${id}-${d}`, 'Entra às'), hora([d], 'fim', `jornada-saida-${id}-${d}`, 'Sai às'))))),
+            el('div', { class: 'horas' }, hora([d], 'inicio', `jornada-entrada-${id}-${d}`, 'Entra às'), hora([d], 'fim', `jornada-saida-${id}-${d}`, 'Sai às')),
+            el('p', { class: 'ajuda' }, textoDoDiaDaLoja(ctx.dados.loja, d))))),
         msg);
     }
     desenhar();
@@ -272,10 +274,11 @@ function montarJornada(ctx, j) {
   // Excluir
   const emUso = pessoasNaJornada(ctx.dados.equipe, id);
   const podeExcluir = podeExcluirJornada(ctx.dados.jornadas, ctx.dados.equipe, id);
-  const ajudaExcluir = !podeExcluir && el('p', { class: 'ajuda' },
+  const ajudaExcluir = !podeExcluir && el('p', { id: `excluir-jornada-${id}-ajuda`, class: 'ajuda' },
     ctx.dados.jornadas.length <= 1 ? 'é a única jornada' : `em uso por ${quantas(emUso)}`);
   const excluir = el('button', {
     id: `excluir-jornada-${id}`, type: 'button', class: 'botao-secundario destrutivo', disabled: !podeExcluir,
+    ...(ajudaExcluir && { 'aria-describedby': `excluir-jornada-${id}-ajuda` }),
     click: async () => {
       const g = guardada();
       const ok = await confirmar({
@@ -313,8 +316,7 @@ function montarJornada(ctx, j) {
     j.ciclo && j.horario && blocoDoHorario(),
     j.ciclo && efetiva,
     avisos,
-    duplicar,
-    excluir,
+    el('div', { class: 'acoes' }, duplicar, excluir),
     ajudaExcluir);
 
   atualizarCiclo();

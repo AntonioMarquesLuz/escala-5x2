@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { lojaTodosOsDias, lojaDoAtalho, COM_NOTURNO } from './apoio/fixtures.js';
 import { almocosIguais, dadosVazios } from '../site/js/dados/formato.js';
 import {
-  aplicarAtalho, arredondarNaGrade, validarLoja, erroDoAlmoco, lojaTemNoturno, lojaVazia, opcoesDoHorario,
+  aplicarAtalho, arredondarNaGrade, validarLoja, erroDoAlmoco, lojaTemNoturno, lojaVazia, opcoesDoHorario, textoDoDiaDaLoja, textoDoHorarioDaLoja,
 } from '../site/js/dados/loja.js';
 
 test('o atalho preenche só o horário', () => {
@@ -76,4 +76,41 @@ test('loja com horário noturno e loja vazia', () => {
 test('fechar depois da meia-noite com o noturno desligado dá noturno-em-breve', () => {
   const l = lojaTodosOsDias('08:00', '18:00'); l.dias[0].fecha = 1500;
   assert.deepEqual(validarLoja(l), [{ dia: 0, erro: 'noturno-em-breve' }]);
+});
+
+function lojaDaSemana(rev = 120, fechaAlmoco = null) {
+  const loja = lojaTodosOsDias('08:00', '18:00', 1);
+  loja.dias[5] = { ...loja.dias[5], fecha: 780 };
+  loja.dias[6] = { ...loja.dias[6], aberto: false };
+  loja.almocos = almocosIguais(fechaAlmoco, rev);
+  return loja;
+}
+
+test('texto do horário da loja: grupos e almoço igual em todos os dias', () => {
+  assert.equal(textoDoHorarioDaLoja(lojaDaSemana()),
+    'Horário da loja: seg a sex 08:00–18:00 · sáb 08:00–13:00 · dom fechada; almoço em revezamento de 2 horas');
+  assert.ok(textoDoHorarioDaLoja(lojaDaSemana(120, { inicio: 720, fim: 780 })).endsWith('; almoço: a loja fecha 12:00–13:00'));
+});
+
+test('texto do horário da loja: almoços diferentes ficam em cada grupo', () => {
+  const loja = lojaDaSemana();
+  loja.almocos = loja.almocos.map((a, i) => (i === 5 ? { ...a, almocoRevezamento: 60 } : a));
+  assert.equal(textoDoHorarioDaLoja(loja),
+    'Horário da loja: seg a sex 08:00–18:00, revezamento de 2 horas · sáb 08:00–13:00, revezamento de 1 hora · dom fechada');
+});
+
+test('texto do horário da loja: 24 horas, dois dias e após a meia-noite', () => {
+  const loja = lojaTodosOsDias('00:00', '24:00', 1);
+  loja.almocos = almocosIguais(null, 120);
+  assert.equal(textoDoHorarioDaLoja(loja), 'Horário da loja: seg a dom 24 horas; almoço em revezamento de 2 horas');
+  loja.dias[5].fecha = 1560;
+  loja.dias[6].fecha = 1560;
+  assert.match(textoDoHorarioDaLoja(loja), /sáb e dom 00:00–02:00/);
+});
+
+test('texto do dia da loja', () => {
+  const loja = lojaDaSemana();
+  assert.equal(textoDoDiaDaLoja(loja, 0), 'loja: 08:00–18:00');
+  assert.equal(textoDoDiaDaLoja(loja, 6), 'loja fechada');
+  assert.equal(textoDoDiaDaLoja(lojaTodosOsDias('00:00', '24:00', 1), 2), 'loja: 24 horas');
 });

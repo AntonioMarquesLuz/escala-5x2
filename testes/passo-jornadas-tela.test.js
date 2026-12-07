@@ -4,6 +4,7 @@ import { COM_NOTURNO, dadosComEscala } from './apoio/fixtures.js';
 import { instalarDom } from './apoio/dom-minimo.js';
 import { CONFIG } from '../site/js/config.js';
 import { horarioPadrao } from '../site/js/dados/jornadas.js';
+import { textoDoDiaDaLoja, textoDoHorarioDaLoja } from '../site/js/dados/loja.js';
 import { montar } from '../site/js/tela/passo-jornadas.js';
 
 let desinstalar, ctx;
@@ -216,4 +217,28 @@ test('jornada com ciclo e sem horário (cópia editada à mão) abre mostrando o
   assert.doesNotThrow(() => montarDe(ctx));
   assert.ok($('jornada-semanas-j1'));
   assert.equal($('jornada-entrada-j1'), null);
+});
+
+test('horário fixo mostra o horário da loja', () => {
+  comCicloGravado();
+  const p = $('jornada-horario-loja-j1');
+  assert.equal(p.textContent, textoDoHorarioDaLoja(ctx.dados.loja));
+  const filhos = p.parent.children, i = filhos.indexOf(p);
+  assert.match(filhos[i - 1].textContent, /^Horário fixo:/);
+  assert.ok(filhos.indexOf($('jornada-mesmo-horario-j1').closest('label') ?? $('jornada-mesmo-horario-j1')) > i);
+  marcar('jornada-mesmo-horario-j1', false);
+  for (let d = 0; d < 7; d++) {
+    const grupo = $(`jornada-entrada-j1-${d}`).closest('fieldset');
+    assert.ok(grupo.querySelectorAll('p.ajuda').some((a) => a.textContent === textoDoDiaDaLoja(ctx.dados.loja, d)));
+  }
+});
+
+test('Duplicar e Excluir ficam na mesma linha e a ajuda vem depois', () => {
+  const dup = $('duplicar-jornada-j1'), exc = $('excluir-jornada-j1'), ajuda = $('excluir-jornada-j1-ajuda');
+  assert.equal(dup.parent, exc.parent);
+  assert.ok(dup.parent.classes.includes('acoes'));
+  assert.equal(ajuda.textContent, 'é a única jornada');
+  const irmaos = dup.parent.parent.children;
+  assert.ok(irmaos.indexOf(ajuda) > irmaos.indexOf(dup.parent));
+  assert.equal(exc.getAttribute('aria-describedby'), 'excluir-jornada-j1-ajuda');
 });
