@@ -58,8 +58,8 @@ function folhaDaSemanaImpressa(f) {
       el('div', { class: 'linha2' }, el('span', {}, f.rodape.aviso), el('span', {}, f.rodape.assinatura))));
 }
 
-function folhaDoContadorImpressa(c) {
-  return el('section', { class: 'folha contador' },
+function folhaDoContadorImpressa(c, classe = 'folha contador') {
+  return el('section', { class: classe },
     topo(c.loja, c.titulo),
     el('div', { class: 'colunas' }, partesDaFolhaDoContador(c).map((p) => el('section', {},
       el('h3', {}, p.titulo),
@@ -77,7 +77,7 @@ export function montarImpressao(dados, { comFolhaDoContador, rascunho = null }, 
     folhaDaSemanaImpressa(marcar(folhaDaSemana(loja.nome || 'Loja', montarSemana({ loja, equipe, opcoes }, dados.escala.turnos, s, config), s, config))));
   if (rascunho) {
     return el('div', { id: 'impressao' }, folhaDoContadorImpressa(marcar(folhaDoContador(dados, config))),
-      ...folhasDaConferencia(dados, rascunho, config).map((f) => folhaDoContadorImpressa(marcar(f))), ...semanas);
+      ...folhasDaConferencia(dados, rascunho, config).map((f) => folhaDoContadorImpressa(marcar(f), 'folha contador conferencia')), ...semanas);
   }
   return el('div', { id: 'impressao' }, ...semanas, comFolhaDoContador === true && folhaDoContadorImpressa(folhaDoContador(dados, config)));
 }

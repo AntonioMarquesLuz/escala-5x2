@@ -3,7 +3,7 @@ import { almocosIguais } from '../dados/formato.js';
 import { lojaVazia } from '../dados/loja.js';
 import { levarParaALoja, simulacaoDe } from '../dados/simulacao.js';
 import { LONGOS } from '../motor/calendario.js';
-import { el, indicadorDePassos, voltarAoInicio } from './dom.js';
+import { confirmar, el, indicadorDePassos, voltarAoInicio } from './dom.js';
 import { campo, marcar, montarFechaAlmoco, montarHorario } from './horario.js';
 
 const REVEZAMENTOS = [[60, '1 hora'], [90, '1 hora e 30 minutos'], [120, '2 horas']];
@@ -46,11 +46,17 @@ export function montar(ctx) {
     return c;
   };
   const abertos = (l) => l.dias.flatMap((d, i) => (d.aberto ? [i] : []));
+  const almocosDiferem = (l) => abertos(l).some((i) => JSON.stringify(l.almocos[i]) !== JSON.stringify(almocoBase(l)));
 
   const blocoAlmoco = el('div', { id: 'bloco-almoco' });
   function desenharAlmoco() {
     const l = ctx.dados.loja;
-    const mesmo = marcar('mesmo-almoco', 'Mesmo almoço todos os dias', !l.almocoPorDia, (liga) => {
+    const mesmo = marcar('mesmo-almoco', 'Mesmo almoço todos os dias', !l.almocoPorDia, async (liga) => {
+      if (liga && almocosDiferem(ctx.dados.loja) && !await confirmar({
+        titulo: 'Usar o almoço do primeiro dia aberto em todos os dias?',
+        texto: 'Todos os dias passam a ter o almoço do primeiro dia aberto. O que foi ajustado nos outros dias se perde. Não dá para desfazer.',
+        acao: 'Usar o mesmo almoço', destrutiva: true,
+      })) { blocoAlmoco.querySelector('[id="mesmo-almoco"]').checked = false; return; }
       gravar((d) => {
         d.loja.almocoPorDia = !liga;
         if (liga) { const b = almocoBase(d.loja); d.loja.almocos = almocosIguais(b.fechaAlmoco, b.almocoRevezamento); }

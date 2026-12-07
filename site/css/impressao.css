@@ -81,6 +81,9 @@ body:has(#impressao) main { max-width: none; padding: 0; }
 
 .contador .colunas { columns: 2; column-gap: 10mm; }
 .contador .colunas section { break-inside: avoid; margin-bottom: 4mm; }
+/* Folha da conferência (rascunho): a lista longa corre pelas colunas; só cada item fica inteiro. */
+.conferencia .colunas section { break-inside: auto; }
+.conferencia li { break-inside: avoid; }
 .contador h3 { margin: 0 0 1mm; font-size: var(--impressao-texto); }
 .contador ul { margin-block: 0; }
 .contador .pauta { height: 9mm; border-bottom: var(--impressao-linha) solid var(--impressao-tinta); }

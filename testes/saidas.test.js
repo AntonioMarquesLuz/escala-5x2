@@ -210,3 +210,19 @@ test('a folha do contador sem rascunho não muda', () => {
   assert.equal(partesDaFolhaDoContador(folhaDoContador(d)).length, 5);
   comDomFalso(() => assert.ok(!texto(montarImpressao(d, { comFolhaDoContador: true })).includes('RASCUNHO')));
 });
+test('só a folha da conferência impressa leva a classe "conferencia"; a do contador oficial não', () => {
+  comDomFalso(() => {
+    const d = dadosComEscala();
+    const oficial = achar(montarImpressao(d, { comFolhaDoContador: true }), classe('contador'));
+    assert.equal(oficial.length, 1);
+    assert.ok(!classe('conferencia')(oficial[0]));
+    const raiz = montarImpressao(d, { comFolhaDoContador: false, rascunho: { erros: ['x'], avisos: [] } });
+    const folhas = achar(raiz, classe('contador'));
+    assert.equal(folhas.length, 2);
+    assert.ok(!classe('conferencia')(folhas[0]), 'a folha do contador do rascunho segue igual');
+    assert.ok(classe('conferencia')(folhas[1]), 'a da conferência leva a classe');
+  });
+  const css = lerTexto('css/impressao.css');
+  assert.match(css, /\.conferencia \.colunas section \{ break-inside: auto/);
+  assert.match(css, /\.conferencia li \{ break-inside: avoid/);
+});

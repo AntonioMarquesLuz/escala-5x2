@@ -147,9 +147,9 @@ function saidas(ctx, s, entradas) {
   const nome = ctx.dados.loja.nome || 'Loja';
   // o rascunho vem sempre da conferência destes mesmos dados: o envio é guardado por `dados`
   const textos = s.podeRascunho ? textosDaConferencia(s.achados, entradas, ctx.config) : null;
-  // no atalho, as imagens são preparadas já, para o toque compartilhar na hora; as do Imprimir primeiro
+  // no atalho, as imagens são preparadas já, para o toque compartilhar na hora; as do Imprimir primeiro, depois as do rascunho
   if (imagem && s.podeSair) [false, true].forEach((c) => envioDaEscala(ctx.dados, c, ctx.config));
-  if (imagem && textos && !s.podeSair) envioDaEscala(ctx.dados, true, ctx.config, textos);
+  if (imagem && textos) envioDaEscala(ctx.dados, true, ctx.config, textos);
   let recusado = null; // qual envio o aparelho não compartilhou (com ou sem contador, ou o rascunho) e o texto das imagens dele; o envio em si pode ter sido descartado
   const abrir = el('button', {
     id: 'abrir-para-imprimir', type: 'button', class: 'botao-secundario', hidden: true,

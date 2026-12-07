@@ -215,3 +215,15 @@ test('sem erro, o rascunho também sai', () => {
   const $ = tela();
   assert.equal($('rascunho').hasAttribute('disabled'), false);
 });
+
+test('no atalho, com a escala sem erro, as imagens do rascunho já são preparadas antes do toque', async () => {
+  const nomes = [], FileOriginal = globalThis.File;
+  globalThis.File = class extends FileOriginal { constructor(partes, nome, opcoes) { super(partes, nome, opcoes); nomes.push(nome); } };
+  try {
+    const $ = tela();
+    assert.equal($('imprimir').hasAttribute('disabled'), false, 'a escala está sem erro');
+    for (let i = 0; i < 200 && !nomes.includes('rascunho-folha-contador.png'); i++) await new Promise((r) => setTimeout(r, 10));
+    assert.ok(nomes.includes('rascunho-folha-contador.png'), 'o rascunho foi desenhado sem ninguém tocar');
+    assert.equal(partilhas.length, 0, 'nada foi compartilhado ainda');
+  } finally { globalThis.File = FileOriginal; }
+});
