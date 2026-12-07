@@ -2,11 +2,12 @@
 import { almocosIguais } from '../dados/formato.js';
 import { lojaVazia } from '../dados/loja.js';
 import { levarParaALoja, simulacaoDe } from '../dados/simulacao.js';
+import { LONGOS } from '../motor/calendario.js';
 import { el, indicadorDePassos, voltarAoInicio } from './dom.js';
-import { campo, montarFechaAlmoco, montarHorario } from './horario.js';
+import { campo, marcar, montarFechaAlmoco, montarHorario } from './horario.js';
 
 const REVEZAMENTOS = [[60, '1 hora'], [90, '1 hora e 30 minutos'], [120, '2 horas']];
-// Provisório: o almoço do primeiro dia aberto vale para os 7.
+// "Mesmo almoço todos os dias": o do primeiro dia aberto vale para os 7.
 const almocoBase = (loja) => loja.almocos[Math.max(0, loja.dias.findIndex((d) => d.aberto))];
 const SEM_DIA_ABERTO = 'A loja precisa abrir em pelo menos um dia: toque num tipo de negócio ou desmarque “Fechado”.';
 
@@ -34,17 +35,58 @@ export function montar(ctx) {
 
   const mensagem = el('p', { id: 'loja-msg', class: 'ajuda', role: 'status' }, lojaVazia(loja) ? SEM_DIA_ABERTO : '');
 
-  const revezamento = el('select', {
-    id: 'almoco-revezamento',
-    change: () => {
-      gravar((d) => { d.loja.almocos = almocosIguais(almocoBase(d.loja).fechaAlmoco, Number(revezamento.value)); });
-      revezamento.value = String(almocoBase(ctx.dados.loja).almocoRevezamento);
-    },
-  }, REVEZAMENTOS.map(([min, texto]) => el('option', { value: min, selected: min === almocoBase(loja).almocoRevezamento }, texto)));
-  const campoRevezamento = campo('almoco-revezamento', 'Duração do almoço em revezamento', revezamento, 'campo',
-    el('p', { class: 'ajuda' }, 'cada pessoa almoça num horário, e a loja segue aberta'));
-  campoRevezamento.id = 'campo-revezamento';
-  campoRevezamento.hidden = almocoBase(loja).fechaAlmoco !== null;
+  // Duração do almoço em revezamento: `sufixo` separa os ids quando há um por dia.
+  const duracao = (sufixo, atual, semFechar, aoMudar) => {
+    const select = el('select', { id: `almoco-revezamento${sufixo}`, change: () => aoMudar(Number(select.value)) },
+      REVEZAMENTOS.map(([min, texto]) => el('option', { value: min, selected: min === atual }, texto)));
+    const c = campo(`almoco-revezamento${sufixo}`, 'Duração do almoço em revezamento', select, 'campo',
+      el('p', { class: 'ajuda' }, 'cada pessoa almoça num horário, e a loja segue aberta'));
+    c.id = `campo-revezamento${sufixo}`;
+    c.hidden = !semFechar;
+    return c;
+  };
+  const abertos = (l) => l.dias.flatMap((d, i) => (d.aberto ? [i] : []));
+
+  const blocoAlmoco = el('div', { id: 'bloco-almoco' });
+  function desenharAlmoco() {
+    const l = ctx.dados.loja;
+    const mesmo = marcar('mesmo-almoco', 'Mesmo almoço todos os dias', !l.almocoPorDia, (liga) => {
+      gravar((d) => {
+        d.loja.almocoPorDia = !liga;
+        if (liga) { const b = almocoBase(d.loja); d.loja.almocos = almocosIguais(b.fechaAlmoco, b.almocoRevezamento); }
+      });
+      desenharAlmoco();
+      blocoAlmoco.querySelector('[id="mesmo-almoco"]').focus({ preventScroll: true });
+    });
+    if (!l.almocoPorDia) {
+      const base = almocoBase(l);
+      const rev = duracao('', base.almocoRevezamento, base.fechaAlmoco === null, (min) => {
+        gravar((d) => { d.loja.almocos = almocosIguais(almocoBase(d.loja).fechaAlmoco, min); });
+      });
+      blocoAlmoco.replaceChildren(mesmo,
+        montarFechaAlmoco({
+          fechaAlmoco: base.fechaAlmoco, config: ctx.config,
+          aoMudar: (fechaAlmoco) => {
+            gravar((d) => { d.loja.almocos = almocosIguais(fechaAlmoco, almocoBase(d.loja).almocoRevezamento); });
+            rev.hidden = fechaAlmoco !== null;
+          },
+        }), rev);
+      return;
+    }
+    blocoAlmoco.replaceChildren(mesmo, ...abertos(l).map((i) => {
+      const sufixo = `-${i}`, { fechaAlmoco, almocoRevezamento } = l.almocos[i];
+      const rev = duracao(sufixo, almocoRevezamento, fechaAlmoco === null, (min) => {
+        gravar((d) => { d.loja.almocos[i].almocoRevezamento = min; });
+      });
+      return el('fieldset', { class: 'dia-horario' }, el('legend', {}, LONGOS[i]),
+        montarFechaAlmoco({
+          fechaAlmoco, config: ctx.config, sufixo,
+          aoMudar: (fa) => { gravar((d) => { d.loja.almocos[i].fechaAlmoco = fa; }); rev.hidden = fa !== null; },
+        }), rev);
+    }));
+  }
+  desenharAlmoco();
+  let diasAbertos = abertos(loja).join();
 
   return [
     indicadorDePassos(ctx, '#/loja'),
@@ -57,17 +99,11 @@ export function montar(ctx) {
         aoMudar: (dias, horarioPorDia) => {
           gravar((d) => { d.loja.dias = dias; d.loja.horarioPorDia = horarioPorDia; });
           mensagem.textContent = lojaVazia(ctx.dados.loja) ? SEM_DIA_ABERTO : '';
+          const agora = abertos(ctx.dados.loja).join();
+          if (agora !== diasAbertos && ctx.dados.loja.almocoPorDia) desenharAlmoco();
+          diasAbertos = agora;
         },
-        antesDosDias: [
-          montarFechaAlmoco({
-            fechaAlmoco: almocoBase(loja).fechaAlmoco, config: ctx.config,
-            aoMudar: (fechaAlmoco) => {
-              gravar((d) => { d.loja.almocos = almocosIguais(fechaAlmoco, almocoBase(d.loja).almocoRevezamento); });
-              campoRevezamento.hidden = almocoBase(ctx.dados.loja).fechaAlmoco !== null;
-            },
-          }),
-          campoRevezamento,
-        ],
+        antesDosDias: blocoAlmoco,
       }),
       mensagem),
     el('div', { class: 'acoes' },

@@ -248,16 +248,16 @@ export function montarHorario({ dias: diasRecebidos, horarioPorDia: porDiaRecebi
   return raiz;
 }
 
-/** "A loja fecha para o almoço": um marcador e, marcado, a hora de fechar e a de reabrir. */
-export function montarFechaAlmoco({ fechaAlmoco, config, aoMudar }) {
+/** "A loja fecha para o almoço": um marcador e, marcado, a hora de fechar e a de reabrir. `sufixo` separa os ids quando há uma por dia. */
+export function montarFechaAlmoco({ fechaAlmoco, config, aoMudar, sufixo = '' }) {
   let fa = structuredClone(fechaAlmoco);
   const raiz = el('div', { class: 'fecha-almoco' });
-  const noCampo = (id) => raiz.querySelector(`[id="${id}"]`);
+  const noCampo = (id) => raiz.querySelector(`[id="${id}${sufixo}"]`);
 
   function atualizar() {
     const erro = fa && erroDoAlmoco(fa, config);
     noCampo('almoco-msg').textContent = erro ? textoDoErro(erro, config) : '';
-    for (const id of ['almoco-inicio', 'almoco-fim']) marcarErro(noCampo(id), Boolean(erro), 'almoco-msg');
+    for (const id of ['almoco-inicio', 'almoco-fim']) marcarErro(noCampo(id), Boolean(erro), `almoco-msg${sufixo}`);
   }
   function mudarHora(parte, input, terminou) {
     const r = lerHora(input, fa[parte], terminou, config);
@@ -270,17 +270,17 @@ export function montarFechaAlmoco({ fechaAlmoco, config, aoMudar }) {
   }
   function desenhar() {
     raiz.replaceChildren(...[
-      marcar('fecha-almoco', 'A loja fecha para o almoço', fa !== null, (liga) => {
+      marcar(`fecha-almoco${sufixo}`, 'A loja fecha para o almoço', fa !== null, (liga) => {
         fa = liga ? { inicio: 720, fim: 780 } : null;
         desenhar();
         noCampo('fecha-almoco').focus({ preventScroll: true });
         aoMudar(structuredClone(fa));
       }),
       fa && el('div', { class: 'horas' },
-        campoHora('almoco-inicio', 'Fecha às', fa.inicio, (i, t) => mudarHora('inicio', i, t)),
-        campoHora('almoco-fim', 'Reabre às', fa.fim, (i, t) => mudarHora('fim', i, t))),
-      el('p', { id: 'almoco-msg', class: 'erro', role: 'alert' }),
-      el('p', { id: 'almoco-nota', class: 'ajuda', role: 'status' }),
+        campoHora(`almoco-inicio${sufixo}`, 'Fecha às', fa.inicio, (i, t) => mudarHora('inicio', i, t)),
+        campoHora(`almoco-fim${sufixo}`, 'Reabre às', fa.fim, (i, t) => mudarHora('fim', i, t))),
+      el('p', { id: `almoco-msg${sufixo}`, class: 'erro', role: 'alert' }),
+      el('p', { id: `almoco-nota${sufixo}`, class: 'ajuda', role: 'status' }),
     ].filter(Boolean));
     atualizar();
   }

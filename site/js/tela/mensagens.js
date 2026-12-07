@@ -46,8 +46,8 @@ export function textoDoErro(erro, config = CONFIG) {
 
 // Sem "Horário diferente em cada dia", segunda a sexta são cópias: um erro só, não cinco.
 export function textoDosErrosDaLoja(loja, config = CONFIG) {
-  const lugar = (dia) => (dia === null ? '' : `${loja.horarioPorDia || dia > 4 ? LONGOS[dia] : 'Segunda a sexta'}: `);
-  return [...new Set(validarLoja(loja, config).map((e) => lugar(e.dia) + textoDoErro(e.erro, config)))].join('; ');
+  const lugar = (dia, erro) => (dia === null ? '' : `${loja.horarioPorDia || dia > 4 || erro.startsWith('almoco') ? LONGOS[dia] : 'Segunda a sexta'}: `);
+  return [...new Set(validarLoja(loja, config).map((e) => lugar(e.dia, e.erro) + textoDoErro(e.erro, config)))].join('; ');
 }
 
 export const textoDoArredondamento = (valor, grade = 30) =>
