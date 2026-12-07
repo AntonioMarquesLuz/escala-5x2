@@ -182,12 +182,38 @@ test('início do ciclo só numa segunda-feira', () => {
   assert.equal($('inicio-do-ciclo-erro').textContent, '');
 });
 
-test('"O gerador escolhe" tira ciclo e horário', () => {
+const responder = async (cls) => {
+  await new Promise(setImmediate);
+  document.body.querySelector(`dialog.confirmacao ${cls}`).dispatch('click');
+  await new Promise(setImmediate);
+};
+
+test('"O gerador escolhe" pergunta antes e, confirmado, tira ciclo e horário', async () => {
   comCicloGravado();
   digitar('jornada-folgas-j1', 'gerador');
+  assert.match(document.body.querySelector('dialog.confirmacao').textContent, /folgas do ciclo e o horário fixo/);
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[5, 6]]);   // ainda não mudou
+  await responder('button.destrutivo');
   assert.equal(ctx.dados.jornadas[0].ciclo, null);
   assert.equal(ctx.dados.jornadas[0].horario, null);
   montarDe(ctx);
   assert.equal($('jornada-semanas-j1'), null);
   assert.equal($('inicio-do-ciclo'), null);
+});
+
+test('"O gerador escolhe": cancelar não muda nada e o campo volta para "Ciclo fixo"', async () => {
+  comCicloGravado([[0, 6]]);
+  digitar('jornada-folgas-j1', 'gerador');
+  await responder('button');
+  assert.deepEqual(ctx.dados.jornadas[0].ciclo, [[0, 6]]);
+  assert.deepEqual(ctx.dados.jornadas[0].horario, horarioPadrao());
+  assert.equal($('jornada-folgas-j1').value, 'ciclo');
+});
+
+test('jornada com ciclo e sem horário (cópia editada à mão) abre mostrando o ciclo', () => {
+  Object.assign(ctx.dados.jornadas[0], { ciclo: [[5, 6]], horario: null });
+  ctx.dados.loja.inicioDoCiclo = '2026-12-14';
+  assert.doesNotThrow(() => montarDe(ctx));
+  assert.ok($('jornada-semanas-j1'));
+  assert.equal($('jornada-entrada-j1'), null);
 });

@@ -1,6 +1,6 @@
 // Regras e edição das jornadas. Puro: só mexe no que recebe.
 import { CONFIG } from '../config.js';
-import { CURTOS, LONGOS, ehSegunda, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { CURTOS, LONGOS, ehSegunda, segundaPadrao, somarDias } from '../motor/calendario.js';
 import { faseDoCiclo, turnoDoHorario } from '../motor/fixos.js';
 import { formatarMinutos as h, medirTurno } from '../motor/tempo.js';
 
@@ -50,7 +50,7 @@ export const usaInicioDoCiclo = (jornadas) => jornadas.some((j) => j.ciclo);
 export function comCiclo(d, id, hoje) {
   const j = d.jornadas.find((x) => x.id === id);
   j.ciclo = [[5, 6]]; j.horario = horarioPadrao(); j.horarioPorDia = false;
-  if (d.loja.inicioDoCiclo === null) d.loja.inicioDoCiclo = d.opcoes.primeiraSemana || segundaEmCurso(hoje);
+  if (d.loja.inicioDoCiclo === null) d.loja.inicioDoCiclo = d.opcoes.primeiraSemana || segundaPadrao(hoje);
 }
 
 export function semCiclo(d, id) {

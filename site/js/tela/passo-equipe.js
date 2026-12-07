@@ -1,7 +1,7 @@
 // Passo 3 do modo completo: a equipe. Cada mudança é gravada na hora; só o toque num botão mexe no desenho da tela.
 import { mostraCampoDaNoite, novaPessoa, podeAdicionar, removerPessoa, validarPessoa } from '../dados/equipe.js';
 import { letraDoRodizio, removerTroca, rodizioSugerido, rodizios, rotulosDosRodizios, trocarJornada, usaFolgaPreferida } from '../dados/jornadas.js';
-import { LONGOS, segundaEmCurso, somarDias } from '../motor/calendario.js';
+import { LONGOS, segundaEmCurso, segundaPadrao, somarDias } from '../motor/calendario.js';
 import { periodoEm } from '../motor/jornadas.js';
 import { salvarCopia } from './copia.js';
 import { passoAPasso } from './acesso.js';
@@ -101,7 +101,7 @@ function montarPessoa(ctx, p) {
   const nomeDaJornada = (jid) => ctx.dados.jornadas.find((j) => j.id === jid)?.nome ?? jid;
   const opcoesDeJornada = (selecionada) => ctx.dados.jornadas.map((j) => el('option', { value: j.id, selected: j.id === selecionada }, j.nome));
   const jornadaDe = (jid) => ctx.dados.jornadas.find((j) => j.id === jid);
-  const segunda = () => ctx.dados.opcoes.primeiraSemana || segundaEmCurso(ctx.hoje());
+  const segunda = () => ctx.dados.opcoes.primeiraSemana || segundaPadrao(ctx.hoje());
   const opcoesDeRodizio = (jid) => rotulosDosRodizios(ctx.dados, jid, id, segunda()).map((t, r) => el('option', { value: r }, t));
   const nomeComRodizio = (x) => {
     const j = jornadaDe(x.jornadaId);
@@ -137,6 +137,7 @@ function montarPessoa(ctx, p) {
         s.replaceChildren(...opcoesDeRodizio(j.id)); // as contagens mudaram
         s.value = String(nova.jornadas[0].rodizio);
         atualizarCabecalho();
+        desenharHistorico();
       },
     }, opcoesDeRodizio(j.id));
     s.value = String(per.rodizio % rodizios(j));

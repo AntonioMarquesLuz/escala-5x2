@@ -30,7 +30,22 @@ test('jornada nova com ciclo que ninguém usa não desatualiza', () => {
   d.jornadas.push({ id: 'j9', nome: 'Nova', tipo: '5x2', semanalH: 30, ciclo: [[5, 6]], horario: horarioPadrao(), horarioPorDia: false });
   assert.equal(escalaDesatualizada(d), false);
   d.loja.inicioDoCiclo = '2026-12-14';
-  assert.equal(escalaDesatualizada(d), true);   // o início do ciclo entra na assinatura
+  assert.equal(escalaDesatualizada(d), false);   // ninguém usa a jornada: o início do ciclo não conta
+});
+test('jornada usada que ganha ciclo e volta ao gerador: a escala continua em dia', () => {
+  const d = dadosComEscala();
+  d.jornadas[0].ciclo = [[5, 6]]; d.jornadas[0].horario = horarioPadrao(); d.loja.inicioDoCiclo = '2026-12-14';
+  assert.equal(escalaDesatualizada(d), true);
+  Object.assign(d.jornadas[0], { ciclo: null, horario: null });   // o início do ciclo fica gravado
+  assert.equal(escalaDesatualizada(d), false);
+});
+test('jornada usada com ciclo: mudar o início do ciclo desatualiza', () => {
+  const d = dadosComEscala();
+  Object.assign(d.jornadas[0], { ciclo: [[5, 6]], horario: horarioPadrao() }); d.loja.inicioDoCiclo = '2026-12-14';
+  d.escala.entradas = assinaturaDasEntradas(d);
+  assert.equal(escalaDesatualizada(d), false);
+  d.loja.inicioDoCiclo = '2026-12-21';
+  assert.equal(escalaDesatualizada(d), true);
 });
 const comCicloUsado = (d, ciclo = [[5, 6]]) => {
   Object.assign(d.jornadas[0], { ciclo, horario: horarioPadrao() });

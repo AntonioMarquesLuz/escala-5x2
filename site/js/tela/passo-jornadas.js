@@ -252,10 +252,20 @@ function montarJornada(ctx, j) {
 
   const folgas = el('select', {
     id: `jornada-folgas-${id}`,
-    change: () => ctx.mudar((d) => {
-      if (folgas.value === 'ciclo') comCiclo(d, id, ctx.hoje()); else semCiclo(d, id);
-      d.equipeAlteradaEm = ctx.hoje().toISOString();
-    }),
+    change: async () => {
+      if (folgas.value === 'gerador' && guardada().ciclo) {
+        const ok = await confirmar({
+          titulo: 'Voltar para "O gerador escolhe"?',
+          texto: 'As folgas do ciclo e o horário fixo desta jornada serão apagados.',
+          acao: 'Voltar', destrutiva: true,
+        });
+        if (!ok) { folgas.value = 'ciclo'; return; }
+      }
+      ctx.mudar((d) => {
+        if (folgas.value === 'ciclo') comCiclo(d, id, ctx.hoje()); else semCiclo(d, id);
+        d.equipeAlteradaEm = ctx.hoje().toISOString();
+      });
+    },
   }, el('option', { value: 'gerador' }, 'O gerador escolhe'), el('option', { value: 'ciclo' }, 'Ciclo fixo'));
   folgas.value = j.ciclo ? 'ciclo' : 'gerador';
 
@@ -300,7 +310,7 @@ function montarJornada(ctx, j) {
     campo(`jornada-horas-${id}`, 'Horas por semana (no máximo)', horas, 'campo', erroDasHoras),
     campo(`jornada-folgas-${id}`, 'Folgas', folgas),
     j.ciclo && blocoDoCiclo(),
-    j.ciclo && blocoDoHorario(),
+    j.ciclo && j.horario && blocoDoHorario(),
     j.ciclo && efetiva,
     avisos,
     duplicar,

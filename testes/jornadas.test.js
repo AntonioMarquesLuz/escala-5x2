@@ -161,7 +161,9 @@ test('comCiclo grava ciclo, horário padrão e o início do ciclo uma vez só', 
   assert.equal(d.jornadas[0].horarioPorDia, false);
   assert.equal(d.loja.inicioDoCiclo, '2026-12-14');
   const e = dadosComEscala(); e.opcoes.primeiraSemana = ''; comCiclo(e, 'j1', new Date(2026, 11, 9));
-  assert.equal(e.loja.inicioDoCiclo, '2026-12-07');
+  assert.equal(e.loja.inicioDoCiclo, '2026-12-14');   // a segunda que o passo Escala sugere (de terça em diante, a próxima)
+  const g = dadosComEscala(); g.opcoes.primeiraSemana = ''; comCiclo(g, 'j1', new Date(2026, 11, 7));
+  assert.equal(g.loja.inicioDoCiclo, '2026-12-07');   // numa segunda, a própria
   const f = dadosComEscala(); f.loja.inicioDoCiclo = '2026-12-21'; comCiclo(f, 'j1', new Date(2026, 11, 9));
   assert.equal(f.loja.inicioDoCiclo, '2026-12-21');
   semCiclo(f, 'j1');

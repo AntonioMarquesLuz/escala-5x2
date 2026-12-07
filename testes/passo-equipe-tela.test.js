@@ -125,6 +125,26 @@ test('mudar o rodízio grava no primeiro período', () => {
   });
 });
 
+test('mudar o rodízio redesenha o histórico', () => {
+  const ctx = ctxCiclo();
+  ctx.dados.equipe[0].jornadas = [{ desde: null, jornadaId: 'j2', rodizio: 0 }, { desde: '2026-12-28', jornadaId: 'j2', rodizio: 0 }];
+  comTela(ctx, () => {
+    assert.ok(id('historico-p1').textContent.includes('Ciclo (rodízio A)'));
+    escolher('rodizio-p1', '2');
+    assert.ok(id('historico-p1').textContent.includes('Ciclo (rodízio C)'));
+  });
+});
+
+test('sem escala, os rótulos do rodízio usam a segunda que a Escala sugere', () => {
+  const ctx = ctxCiclo();
+  ctx.dados.opcoes.primeiraSemana = '';
+  comTela(ctx, () => {
+    escolher('jornada-p1', 'j2');
+    remontar(ctx);
+    assert.ok(id('rodizio-p1').querySelectorAll('option')[0].textContent.includes('folgas na semana de 14/12: Sáb e Dom'));
+  });
+});
+
 test('folga preferida some quando todos os períodos são de ciclo', () => {
   const ctx = ctxCiclo();
   comTela(ctx, () => {

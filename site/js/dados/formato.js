@@ -267,7 +267,7 @@ export function assinaturaDasEntradas(dados) {
       [...p.naoPode].sort((a, b) => a - b), p.naoTrabalhaNoite, p.foraDaEscala]),
     opcoes.domingoComercio, opcoes.convencao, opcoes.primeiraSemana,
     jornadas.filter((j) => usadas.has(j.id)).map((j) => [j.id, j.tipo, j.semanalH, j.ciclo, j.horario && j.horario.map((h) => [h.inicio, h.fim])]),
-    loja.inicioDoCiclo,
+    jornadas.some((j) => usadas.has(j.id) && j.ciclo) ? loja.inicioDoCiclo : null,   // sem ciclo em uso, a data não muda o que o gerador lê
   ]);
 }
 
