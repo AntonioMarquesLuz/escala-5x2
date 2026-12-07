@@ -173,7 +173,8 @@ function montarJornada(ctx, j) {
       campo(`jornada-semanas-${id}`, 'Semanas no ciclo', semanas),
       domingo,
       el('table', { class: 'grade-ciclo' },
-        el('thead', {}, el('tr', {}, el('th', {}, 'Folgas'), CURTOS.map((c) => el('th', {}, c)))),
+        el('caption', {}, 'Folgas de cada semana'),
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Semana'), CURTOS.map((c) => el('th', { scope: 'col' }, c)))),
         corpo),
       msg);
   }
@@ -200,6 +201,7 @@ function montarJornada(ctx, j) {
         if (!terminou) return;
         input.value = hhmm(antigo);
         msg.textContent = ctx.config.textos.noturnoEmBreve;
+        marcarErro(input, true, msg.id);
         return;
       }
       const v = parte === 'inicio' ? Math.min(r.valor, 1440 - gradeMin) : r.valor;
@@ -213,6 +215,7 @@ function montarJornada(ctx, j) {
       });
       if (!nova) return;
       msg.textContent = r.mudou ? textoDoArredondamento(r.valor) : '';
+      for (const ref of refs) marcarErro(ref.input, false, msg.id);
       sincronizar();
       atualizarCiclo();
     }
@@ -232,6 +235,7 @@ function montarJornada(ctx, j) {
             if (liga) q.horario = q.horario.map(() => ({ ...q.horario[0] }));
           });
           desenhar();
+          msg.textContent = '';
           document.getElementById(`jornada-mesmo-horario-${id}`)?.focus({ preventScroll: true });
           atualizarCiclo();
         }),

@@ -55,9 +55,9 @@ main > .alerta:first-child { margin-top: 0; }
 .pico { align-items: flex-end; margin-bottom: var(--espaco-3); }
 .dia-horario > button { margin-bottom: var(--espaco-2); }
 .pico > .campo:not(.campo-hora) { width: var(--largura-campo-hora); }
-.dia-horario > .erro, .fecha-almoco > .erro, .ajuste > .erro { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
+.dia-horario > .erro, .fecha-almoco > .erro, .ajuste > .erro, .ciclo-folgas > .erro, .horario-fixo > .erro { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-erro-texto); }
 .dia-horario > .ajuda, .fecha-almoco > .ajuda, .atalhos .ajuda, .ajuste .ajuda, #ajuste-dica { margin: 0 0 var(--espaco-2); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
-.dia-horario > .erro:empty, .dia-horario > .ajuda:empty, .fecha-almoco > .erro:empty, .fecha-almoco > .ajuda:empty, .ajuste > .erro:empty, .ajuste > .ajuda:empty { margin: 0; }
+.dia-horario > .erro:empty, .dia-horario > .ajuda:empty, .fecha-almoco > .erro:empty, .fecha-almoco > .ajuda:empty, .ajuste > .erro:empty, .ajuste > .ajuda:empty, .ciclo-folgas > .erro:empty, .horario-fixo > .erro:empty, .horario-fixo > .ajuda:empty { margin: 0; }
 .fecha-almoco { margin: var(--espaco-2) 0 var(--espaco-4); }
 
 /* Vista da escala */
@@ -138,6 +138,7 @@ details.faltas > ul > li, .cartao-dia details.faltas > ul > li { margin: 0; padd
 .historico th:last-child { width: 5.5em; }
 .historico .botao-secundario { padding: 0 var(--espaco-2); font-size: var(--texto-pequeno); white-space: nowrap; overflow-wrap: normal; }
 /* grade do ciclo: 8 colunas cabem em 375 px; a primeira é o nome da semana */
+.grade-ciclo caption { padding: 0 0 var(--espaco-1); text-align: left; color: var(--cor-texto-secundario); }
 .grade-ciclo { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); }
 .grade-ciclo th, .grade-ciclo td { padding: 0; text-align: center; vertical-align: middle; font-weight: normal; }
 .grade-ciclo th:first-child { width: 4.5em; text-align: left; }
@@ -150,7 +151,7 @@ details.faltas > ul > li, .cartao-dia details.faltas > ul > li { margin: 0; padd
 @media (min-width: 40rem) {
   .dias { grid-template-columns: repeat(4, 1fr); }
 }
-.pessoa-campos > .ajuda, .dias-nao-pode > .ajuda, #loja-msg { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
+.pessoa-campos > .ajuda, .dias-nao-pode > .ajuda, .horario-fixo > .ajuda, #loja-msg { margin: 0 0 var(--espaco-3); font-size: var(--texto-pequeno); color: var(--cor-texto-secundario); }
 .pessoa-campos > .ajuda:empty, .dias-nao-pode > .ajuda:empty, #loja-msg:empty { margin: 0; }
 /* base 0: a chave só desce de linha quando nem a palavra mais longa do rótulo cabe ao lado dela */
 .chave > :first-child { flex: 1 1 0; }

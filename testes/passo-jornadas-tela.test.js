@@ -138,6 +138,31 @@ test('horário fora de minimo..maximo sem o noturno volta ao guardado', () => {
   assert.equal(ctx.dados.jornadas[0].horario[0].inicio, 480);
   assert.equal($('jornada-entrada-j1').value, '08:00');
   assert.equal($('jornada-horario-j1-msg').textContent, CONFIG.textos.noturnoEmBreve);
+  assert.equal($('jornada-entrada-j1').getAttribute('aria-invalid'), 'true');
+  assert.equal($('jornada-entrada-j1').getAttribute('aria-describedby'), 'jornada-horario-j1-msg');
+  digitar('jornada-entrada-j1', '09:00');
+  assert.equal($('jornada-entrada-j1').getAttribute('aria-invalid'), null);
+  assert.equal($('jornada-entrada-j1').getAttribute('aria-describedby'), null);
+  assert.equal($('jornada-horario-j1-msg').textContent, '');
+});
+
+test('o erro de hora some ao trocar "Mesmo horário todos os dias"', () => {
+  ctx.config = CONFIG;
+  comCicloGravado();
+  digitar('jornada-entrada-j1', '03:00');
+  assert.notEqual($('jornada-horario-j1-msg').textContent, '');
+  marcar('jornada-mesmo-horario-j1', false);
+  assert.equal($('jornada-horario-j1-msg').textContent, '');
+});
+
+test('a grade de folgas tem legenda e cabeçalhos de coluna e de linha', () => {
+  comCicloGravado();
+  const grade = document.body.querySelector('table.grade-ciclo');
+  assert.equal(grade.querySelector('caption').textContent, 'Folgas de cada semana');
+  const cabecalhos = grade.querySelectorAll('thead th');
+  assert.equal(cabecalhos.length, 8);
+  assert.ok(cabecalhos.every((th) => th.getAttribute('scope') === 'col'));
+  assert.equal(grade.querySelector('tbody th').getAttribute('scope'), 'row');
 });
 
 test('avisos do ciclo na jornada', () => {
